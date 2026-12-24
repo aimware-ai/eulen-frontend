@@ -17,6 +17,7 @@ import { Placeholder } from "../../components/placeholder";
 import { SearchField } from "../../components/search-field";
 import { Select } from "../../components/select";
 import { StateMessage } from "../../components/state-message";
+import { useAddressSearch } from "../../lib/address-search";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useAttachmentCapabilities } from "../attachments";
@@ -44,9 +45,6 @@ import { uploadItem, useLibraryUploads, useUploadList } from "./uploads";
 import { isolate } from "../../lib/i18n/isolate";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
-
-/** How long typing rests before the search is asked for (26-library.md §5). */
-const SEARCH_DELAY_MS = 300;
 
 const KIND_WORDS = {
   files: "library.kind.files",
@@ -97,7 +95,18 @@ function ListPage() {
 
   const scroller = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = useState(query.q);
+  // Replaced, so Back leaves the Library.
+  const [typed, setTyped] = useAddressSearch(
+    query.q,
+    (next) =>
+      void navigate({
+        from: "/library/",
+        to: "/library",
+        search: (previous: LibrarySearch) =>
+          withSearch(previous, { q: next === "" ? undefined : next }),
+        replace: true,
+      }),
+  );
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dropping, setDropping] = useState(false);
@@ -107,30 +116,6 @@ function ListPage() {
   const [filing, setFiling] = useState(false);
   const fileButton = useRef<HTMLButtonElement>(null);
   const forCourses = usesCourses(useMe().data);
-
-  // Typing rests, then the search goes into the address (replaced, so Back leaves the Library).
-  useEffect(() => {
-    const next = typed.trim();
-    if (next === query.q) return undefined;
-    const timer = setTimeout(() => {
-      void navigate({
-        from: "/library/",
-        to: "/library",
-        search: (previous: LibrarySearch) =>
-          withSearch(previous, { q: next === "" ? undefined : next }),
-        replace: true,
-      });
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [typed, query.q, navigate]);
-
-  // The address changed some other way (Back, Clear): the field follows it, during this render. The
-  // search the field itself sent (trimmed) leaves the field as typed, spaces and all.
-  const [followed, setFollowed] = useState(query.q);
-  if (followed !== query.q) {
-    setFollowed(query.q);
-    if (query.q !== typed.trim()) setTyped(query.q);
-  }
 
   const list: LibraryItem[] = useMemo(() => {
     const seen = new Set<string>();

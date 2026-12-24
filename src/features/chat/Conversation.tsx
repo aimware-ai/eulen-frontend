@@ -25,6 +25,7 @@ import { ResearchSuggestion, ResearchTrailPlaceholder } from "../../components/r
 import { SourceList } from "../../components/source";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { useOnline } from "../../lib/network/online";
 import type { MessageId } from "../../lib/i18n/messages";
 import { Answer } from "../answer";
@@ -390,9 +391,10 @@ export function Conversation({
           : intl.formatMessage(
               { id: "chat.stopped.by" },
               {
-                name:
+                name: isolate(
                   members.find((member) => member.user_id === turn.stoppedBy)?.display_name ??
-                  intl.formatMessage({ id: "person.unnamed" }),
+                    intl.formatMessage({ id: "person.unnamed" }),
+                ),
               },
             );
       return { tone: "stopped", message: by, onDismiss: () => conversation.dismiss(turn.key) };
@@ -512,7 +514,6 @@ export function Conversation({
     label: intl.formatMessage({ id: words }),
   }));
 
-  /** Rates an answer at once; when saving fails, the rating before comes back and the toast says so. */
   /** Keeps an answer as a Writer document; its toast opens it. One press makes one document. */
   const saveToWriter = (messageId: string): void => {
     const toastId = `writer-save-${messageId}`;
@@ -526,7 +527,7 @@ export function Conversation({
             status: "success",
             title: intl.formatMessage(
               { id: "message.savedToWriter" },
-              { title: `⁨${saved.title}⁩` },
+              { title: isolate(saved.title) },
             ),
             action: {
               label: intl.formatMessage({ id: "message.savedToWriter.open" }),
@@ -554,6 +555,7 @@ export function Conversation({
       );
   };
 
+  /** Rates an answer at once; when saving fails, the rating before comes back and the toast says so. */
   const rate = (message: Message, rating: FeedbackRating | null) => {
     const input =
       rating === null ? null : { rating, reasons: [] as string[], note: null as string | null };

@@ -1,7 +1,7 @@
 # Component spec: Avatar
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, approved by the founders 2026-12-14 (D37)), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
-inputs: founder instructions of 2026-12-02 and 2026-12-03; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style); 06-color.md §2, §4; 09-motion.md (M5); CLAUDE.md §1.1, §4–§6; `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §16.6
+inputs: founder instructions of 2026-12-02 and 2026-12-03; `components/Button.md` (the drawing style); 06-color.md §2, §4; 09-motion.md (M5); CLAUDE.md §1.1, §4–§6; `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §16.6
 unknowns: where people and groups appear in the product (03-ia-map.md)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
 
@@ -53,7 +53,7 @@ The picture covers the surface (`object-fit: cover`, inside the same clip) and f
 
 ## Presence
 
-A mark at the lower inline-end corner, ringed in the surface it sits on (`--avatar-ring`, as the group's ring), about 27% of the avatar and never under 0.5 rem (0.8125 rem on the 3 rem avatar, 0.6875 on 2.5 rem, 0.5625 on 2 rem, the study's proportions). On a circle its centre sits on the edge at 45°, 83.5% across and down; on a square it overhangs the corner by its ring. It mirrors with the page in Arabic. **Each state has its own shape as well as its color** (WCAG 1.4.1), the shapes students know from the apps they use:
+A mark at the lower inline-end corner, ringed in the surface it sits on (`--avatar-ring`, as the group's ring), about 27% of the avatar and never under 0.5 rem (0.8125 rem on the 3 rem avatar, 0.6875 on 2.5 rem, 0.5625 on 2 rem). On a circle its centre sits on the edge at 45°, 83.5% across and down; on a square it overhangs the corner by its ring. It mirrors with the page in Arabic. **Each state has its own shape as well as its color** (WCAG 1.4.1), the shapes students know from the apps they use:
 
 | State | Shape | Color |
 |---|---|---|

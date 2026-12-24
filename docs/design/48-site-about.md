@@ -1,7 +1,7 @@
 # The marketing site's About page
 
 status: built 2026-12-21 at the founders' request, from what they told that day; for their review; on its review address only (`/preview/about`, `/ar/preview/about`), not yet at `/about`
-inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9.1 (Q3); wireframe sheet 07; `42-site-scroll-path.md` §5 (Moments' pen marks); `41-site-bridge-and-page.md` §2, §3; `eulen-backend/EULEN_VOICE.md` §1, §2, §5
+inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9.1 (Q3); `42-site-scroll-path.md` §5 (Moments' pen marks); `41-site-bridge-and-page.md` §2, §3; `eulen-backend/EULEN_VOICE.md` §1, §2, §5
 unknowns: final copy (working copy in `site/src/preview/about-words.ts`); whether the three contact addresses receive mail (given by the founders, not checked)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 1.4.11, WCAG 2.3.3, WCAG 2.4.7, WCAG 2.5.8
 
@@ -22,7 +22,7 @@ grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 1.4.11, WCAG 2.3.3, WCAG 2.4.7, WCAG 2.
 
 ## 2. The page (`site/src/components/about/About.tsx`)
 
-It is one reading column, 38rem wide, in the middle of the page, on the light ground. Its parts, in order (sheet 07):
+It is one reading column, 38rem wide, in the middle of the page, on the light ground. Its parts, in order:
 
 1. **Opening.** Eulen, idle, then the page's one `h1`: "Hi, I'm Eulen." Eulen's name is ringed.
 2. **Why I exist.** Four short paragraphs: the gap, what people ran into, what Eulen was made to be, what it would like. The first paragraph is in the primary text color; the rest are quieter. "Someone you study with" is underlined.

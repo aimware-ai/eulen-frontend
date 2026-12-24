@@ -367,7 +367,7 @@ The studies nudge that stood here (2026-12-09, N1–N7 and N10–N13) was remove
 
 ## 18. Sources, answer feedback and follow-up questions (2026-12-14)
 
-Three components from TUFFUI's sidebar, chosen and decided by the founders on 2026-12-14 (`research/2026-12-14-sources-feedback-follow-ups-study.md`): each built, documented, in the playground and used here in the same change.
+Three components from TUFFUI's sidebar, chosen and decided by the founders on 2026-12-14: each built, documented, in the playground and used here in the same change.
 
 ### 18.1 Sources
 

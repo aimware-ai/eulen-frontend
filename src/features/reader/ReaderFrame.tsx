@@ -6,7 +6,7 @@ import { Placeholder } from "../../components/placeholder";
 import { ProgressBar } from "../../components/progress-bar";
 import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
-import { ApiError } from "../../lib/api";
+import { ApiError, readFailure } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { reasonWords } from "../attachments/failures";
 import type { PassageQuestion } from "./ask";
@@ -132,13 +132,9 @@ export function ReaderFrame({
     </Button>
   );
 
-  if (file.isPending) return <Arriving received={0} total={null} />;
-
-  // A failed refresh of a file already open keeps it open (its next refresh, or the bytes' own renewal,
-  // recovers); only a file never read, or one the backend says is gone, shows the failure.
-  const gone = file.isError && file.error instanceof ApiError && file.error.code === "not_found";
-  if (file.isError && (file.data === undefined || gone)) {
-    const error = file.error;
+  // A failed refresh keeps an open file open: its next refresh, or the bytes' own renewal, recovers.
+  const error = readFailure(file);
+  if (error !== null) {
     if (error instanceof ApiError && error.code === "not_found") {
       return message({
         tone: "unavailable",

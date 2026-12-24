@@ -1,7 +1,7 @@
 # Component spec: Sources
 
 status: built 2026-12-14, in `src/components/source-picker/`, live in the design playground at `/preview#source-picker`; approved by the founders 2026-12-14 (D37). Used in the chat composer's bar (`src/features/chat/ComposerCapabilities.tsx`, fed by `ChatComposer.tsx`), after Skills.
-inputs: `research/2026-12-14-sources-feedback-follow-ups-study.md` (TUFFUI's Context Picker); 20-chat.md §5.5, §18.1 (the founders' decision); `eulen-backend` `ScopeRequest`, `ScopeKind`, `MAX_SCOPE_IDS` (`eulen/knowledge/scope.py`); `components/Popover.md`, `Tabs.md`, `Checkbox.md`, `Input.md`, `ComposerControls.md`; 09-motion.md; 15-sound.md §4; CLAUDE.md §4.2, §5, §6
+inputs: TUFFUI's Context Picker; 20-chat.md §5.5, §18.1 (the founders' decision); `eulen-backend` `ScopeRequest`, `ScopeKind`, `MAX_SCOPE_IDS` (`eulen/knowledge/scope.py`); `components/Popover.md`, `Tabs.md`, `Checkbox.md`, `Input.md`, `ComposerControls.md`; 09-motion.md; 15-sound.md §4; CLAUDE.md §4.2, §5, §6
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA tabs, checkbox group, non-modal dialog
 

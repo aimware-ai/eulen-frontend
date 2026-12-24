@@ -174,7 +174,7 @@ function BackLink() {
         iconOnly
         aria-label={t("writer.back")}
       >
-        <ArrowLeft strokeWidth={2} className="eulen-writer-mirror" />
+        <ArrowLeft strokeWidth={2} className="eulen-icon-directional" />
       </ButtonLink>
     </Tooltip>
   );

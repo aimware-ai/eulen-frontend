@@ -18,8 +18,10 @@ import { UsageHint, type UsagePool } from "../../components/usage-hint";
 import { WorkspaceDock } from "../../components/workspace-frame";
 import { RequestKey, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useOnline } from "../../lib/network/online";
+import { waitUntil } from "../../lib/wait-until";
 import {
   type Attachment,
   failureWords,
@@ -59,11 +61,15 @@ import {
   type DraftSource,
   type DraftAttachment,
   EMPTY_DRAFT,
+  leftAfter,
   NEW_DRAFT,
+  typedSince,
   useDraft,
   useDraftActions,
   useDraftsStore,
   useUploads,
+  withQuestion,
+  withRefused,
 } from "../drafts";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetAccountPreference, useSetReasoningDefault } from "../preferences";
@@ -308,15 +314,12 @@ export function ChatComposer({
   const [refusal, setRefusal] = useState<Refusal | null>(() => restoredRefusal(draftKey));
 
   /**
-   * A send the backend refused before accepting it (or could not be reached for): its words, files and
-   * narrowing go back into the composer if it is still empty, and why is said beside it.
+   * A send the backend refused before accepting it (or could not be reached for): `putBack` returns
+   * its words to the composer, and why is said beside it.
    */
-  const onEnded = (key: string, taken: Draft) => (turn: LiveTurn) => {
+  const onEnded = (key: string, putBack: (draft: Draft) => Draft) => (turn: LiveTurn) => {
     if (turn.phase !== "failed" || turn.requestId !== null) return;
-    const current = store.getState().drafts[key] ?? EMPTY_DRAFT;
-    if (current.text.trim() === "" && current.attachments.length === 0) {
-      actions.update(key, () => ({ ...taken, mode: "queue" }));
-    }
+    actions.update(key, putBack);
     const details = turn.failure?.details ?? null;
     const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
     const pool = details?.["pool"];
@@ -342,11 +345,7 @@ export function ChatComposer({
   // the backend reports them.
   useEffect(() => {
     if (refusal?.resetAt == null) return undefined;
-    const timer = setTimeout(
-      () => setRefusal(null),
-      Math.max(0, refusal.resetAt.getTime() - Date.now()),
-    );
-    return () => clearTimeout(timer);
+    return waitUntil(refusal.resetAt, () => setRefusal(null));
   }, [refusal]);
   const lifted =
     (refusal !== null &&
@@ -373,14 +372,10 @@ export function ChatComposer({
   const refetchUsage = usageQuery.refetch;
   useEffect(() => {
     if (blockEnds === null) return undefined;
-    const timer = setTimeout(
-      () => {
-        setPassed(blockEnds);
-        void refetchUsage();
-      },
-      Math.max(0, new Date(blockEnds).getTime() - Date.now()),
-    );
-    return () => clearTimeout(timer);
+    return waitUntil(new Date(blockEnds), () => {
+      setPassed(blockEnds);
+      void refetchUsage();
+    });
   }, [blockEnds, refetchUsage]);
   const standing = block === null || (blockEnds !== null && blockEnds === passed) ? null : block;
   /** When a message sent now is answered, where it is accepted and waits for its limit to reset. */
@@ -480,8 +475,14 @@ export function ChatComposer({
       bytes: attachment.size,
     }));
     for (const attachment of taken.attachments) uploads.forget(attachment.localId);
-    actions.update(id, () => EMPTY_DRAFT);
-    conversation.send(id, input, sent, onEnded(id, taken));
+    // What was added while its thread was being made stays, for the next message.
+    actions.update(id, (current) => leftAfter(current, taken));
+    conversation.send(
+      id,
+      input,
+      sent,
+      onEnded(id, (current) => withRefused(current, taken)),
+    );
     if (threadId === null) {
       // The new chat becomes its thread, without a step Back would return to (doc 19 §3).
       void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
@@ -605,7 +606,10 @@ export function ChatComposer({
             // The new chat's draft moves to its thread only once the session has started: refused,
             // the words stay on screen in the new chat, where Try again finds them.
             if (newChat) actions.move(NEW_DRAFT, id);
-            actions.update(id, (current) => ({ ...current, text: "" }));
+            actions.update(id, (current) => ({
+              ...current,
+              text: typedSince(current.text, taken.text),
+            }));
             setSendWith({ key: id, value: "message" });
             queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(id) }, (current) =>
               current === undefined ||
@@ -737,7 +741,10 @@ export function ChatComposer({
     const major = person.major?.name ?? null;
     const university = person.university?.name ?? null;
     if (major !== null && university !== null) {
-      return t("sourcePicker.course.both", { major, university });
+      return t("sourcePicker.course.both", {
+        major: isolate(major),
+        university: isolate(university),
+      });
     }
     return major ?? university;
   };
@@ -1028,9 +1035,7 @@ export function ChatComposer({
     if (threadId === null) return undefined;
     askRef.current = (question) => {
       if (unverified || limited) {
-        const current = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
-        if (current.text.trim() === "")
-          actions.update(draftKey, () => ({ ...current, text: question }));
+        actions.update(draftKey, (current) => withQuestion(current, question));
         return;
       }
       setRefusal(null);
@@ -1038,7 +1043,7 @@ export function ChatComposer({
         threadId,
         { content: question, ...(branch === null ? {} : { through_message_id: branch }) },
         [],
-        onEnded(threadId, { ...EMPTY_DRAFT, text: question }),
+        onEnded(threadId, (current) => withQuestion(current, question)),
       );
     };
     return () => {

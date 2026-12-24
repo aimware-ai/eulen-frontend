@@ -1,7 +1,7 @@
 # Component spec: Progress Bar
 
 status: built 2026-12-13, in `src/components/progress-bar/`, live in the design playground at `/preview#progress-bar`; approved by the founders 2026-12-14 (D37). First used by the reader while a file arrives (`src/features/reader/ReaderFrame.tsx`, `Arriving`), where it replaces a native `<progress>` and the CSS written for it alone.
-inputs: `research/2026-12-13-progress-drop-popover-study.md` (TUFFUI's Progress Bar); 12-design-system.md §2 (the state model), §3 (the feedback ladder) and §8; 06-color.md §1, §2, §4 rules 1 to 3 and 8, §5.7 (the pale track); 09-motion.md §4.2, §4.3, §4.4, §4.5 and §6; 15-sound.md §4 and §5; `components/Attachment.md` (sounds for changes only), `RunStatus.md` (progress exactly as the backend reports it), `Toast.md` (the outcome drawn in place); 35-reader.md §5.1; CLAUDE.md §4.2 (goal gradient, response time), §5, §6 item 3
+inputs: TUFFUI's Progress Bar; 12-design-system.md §2 (the state model), §3 (the feedback ladder) and §8; 06-color.md §1, §2, §4 rules 1 to 3 and 8, §5.7 (the pale track); 09-motion.md §4.2, §4.3, §4.4, §4.5 and §6; 15-sound.md §4 and §5; `components/Attachment.md` (sounds for changes only), `RunStatus.md` (progress exactly as the backend reports it), `Toast.md` (the outcome drawn in place); 35-reader.md §5.1; CLAUDE.md §4.2 (goal gradient, response time), §5, §6 item 3
 unknowns: which screens other than the reader adopt it (an upload's own page, an export) is each screen's decision
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 4.1.2, 4.1.3), WAI-ARIA 1.2 `progressbar` (`aria-valuenow` left out while the value is not known), HIG-RTL (progress runs in the reading direction; digits keep their order)
 

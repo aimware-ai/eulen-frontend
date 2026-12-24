@@ -64,7 +64,7 @@ export interface AboutProps {
 }
 
 /**
- * About (docs/design/48-site-about.md; wireframe sheet 07): why Eulen exists, told by Eulen in one
+ * About (docs/design/48-site-about.md): why Eulen exists, told by Eulen in one
  * reading column, the story of its name, what it keeps to, who makes it, in the makers' own words, and
  * how to reach them, then the site's closing. A pen marks it here and there, as a student marks a page:
  * Eulen's name ringed, a phrase underlined, a star before each principle, a brace joining the founders;

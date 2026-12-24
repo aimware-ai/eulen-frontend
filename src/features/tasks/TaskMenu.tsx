@@ -11,6 +11,7 @@ import {
 } from "../../components/dropdown";
 import { ConfirmModal } from "../../components/modal";
 import { Tooltip } from "../../components/tooltip";
+import { isolate } from "../../lib/i18n/isolate";
 import { isChangeable, useTaskActions } from "./actions";
 import { isStanding, type Task } from "./api";
 import type { MessageId } from "./messages";
@@ -58,7 +59,7 @@ export function TaskMenu({ task, focusAfterEnd }: TaskMenuProps) {
             size="sm"
             iconOnly
             // Isolated, so an instruction in the other direction cannot reorder the words around it.
-            label={t("tasks.menu", { title: `⁨${task.instruction}⁩` })}
+            label={t("tasks.menu", { title: isolate(task.instruction) })}
           >
             <Ellipsis strokeWidth={2} />
           </DropdownTrigger>
@@ -74,7 +75,7 @@ export function TaskMenu({ task, focusAfterEnd }: TaskMenuProps) {
           ) : null}
           {task.status === "paused" ? (
             <DropdownItem
-              icon={<Play strokeWidth={2} className="eulen-icon-directional" />}
+              icon={<Play strokeWidth={2} />}
               onClick={() => void act("resume").catch(() => undefined)}
             >
               {t("tasks.page.resume")}

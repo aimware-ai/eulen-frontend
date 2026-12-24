@@ -5,8 +5,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -260,6 +260,49 @@ function setup(path: "page" | "edit" = "page") {
   );
   return { router, queryClient };
 }
+
+/** The next reads of the task fail; what is on screen came from an earlier one. */
+function failReads() {
+  const answer = fetchMock.getMockImplementation();
+  fetchMock.mockImplementation((input, init) =>
+    new URL(urlOf(input)).pathname === `/v1/tasks/${TASK_ID}`
+      ? Promise.resolve(json({ error: { code: "not_available", message: null } }, 400))
+      : (answer?.(input, init) ?? Promise.reject(new Error("unanswered"))),
+  );
+}
+
+/** Reads the task again, and lets the page draw the outcome (the cache tells it a tick later). */
+function readAgain(queryClient: QueryClient) {
+  return act(async () => {
+    await queryClient.refetchQueries({ queryKey: ["tasks", "task", TASK_ID] });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+describe("a task read again without success", () => {
+  it("keeps the task on its page", async () => {
+    const { queryClient } = setup();
+    expect(await screen.findByRole("heading", { name: held.instruction })).toBeVisible();
+    failReads();
+    await readAgain(queryClient);
+    expect(queryClient.getQueryState(["tasks", "task", TASK_ID])?.status).toBe("error");
+    expect(screen.getByRole("heading", { name: held.instruction })).toBeVisible();
+  });
+
+  it("keeps what the student has changed in its form", async () => {
+    const { queryClient } = setup("edit");
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: /What should I look for/ });
+    await user.type(field, " and week 6");
+    failReads();
+    await readAgain(queryClient);
+    expect(screen.getByRole("textbox", { name: /What should I look for/ })).toHaveValue(
+      `${held.instruction} and week 6`,
+    );
+  });
+});
 
 async function endFromPage() {
   const user = userEvent.setup();

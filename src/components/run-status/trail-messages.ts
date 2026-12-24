@@ -38,7 +38,6 @@ const en = {
   "trail.state.unresolved": "No support found.",
   "trail.state.settled": "Looked into.",
   "trail.sources": "{count, plural, one {# source} other {# sources}}<hidden>, for {part}</hidden>",
-  "trail.sources.list": "Sources read for this",
   "trail.announce.supported": "Found support: {question}",
   "trail.announce.open": "Nothing solid yet: {question}",
   "trail.announce.unresolved": "No solid support found: {question}",
@@ -82,7 +81,6 @@ const ar: Record<TrailMessageId, string> = {
   "trail.state.settled": "تم البحث فيه.",
   "trail.sources":
     "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}<hidden>، عن {part}</hidden>",
-  "trail.sources.list": "المصادر التي قُرئت لهذا",
   "trail.announce.supported": "وُجد دعم: {question}",
   "trail.announce.open": "لا شيء مؤكد بعد: {question}",
   "trail.announce.unresolved": "لم يُعثر على دعم: {question}",

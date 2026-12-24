@@ -1,7 +1,7 @@
 # Component spec: Popover
 
 status: built 2026-12-13, in `src/components/popover/`, on Base UI Popover and the shared menu surface, live in the design playground at `/preview#popover`; approved by the founders 2026-12-14 (D37). Used by the Writer's locked New spreadsheet and New slides buttons (`src/features/writer/WriterScreen.tsx`, `LockedNewButton`) and by the Composer's locked Deep research (`src/components/composer-controls/ComposerControls.tsx`, `DeepResearchControl`), replacing the two popovers each had built by hand on Base UI and their CSS (`.eulen-writer-locked-pop*`, `.eulen-composer-locked*`).
-inputs: `research/2026-12-13-progress-drop-popover-study.md` (TUFFUI's Popover Panel); `components/Dropdown.md` (the menu surface, its motion, its forced-colors form), `Tooltip.md`, `Modal.md`, `DatePicker.md` (the other Base UI Popover), `ComposerControls.md`, `Button.md`; 20-chat.md C9 (locked capabilities explained in place); 32-writer.md §14.1 (the locked kinds); 08-interaction.md §4 (layers); 09-motion.md §4.1; 15-sound.md §4; FRONTEND_TECH_STACK.md §2.1; Base UI 1.9 Popover; CLAUDE.md §4.2, §4.3, §5
+inputs: TUFFUI's Popover Panel; `components/Dropdown.md` (the menu surface, its motion, its forced-colors form), `Tooltip.md`, `Modal.md`, `DatePicker.md` (the other Base UI Popover), `ComposerControls.md`, `Button.md`; 20-chat.md C9 (locked capabilities explained in place); 32-writer.md §14.1 (the locked kinds); 08-interaction.md §4 (layers); 09-motion.md §4.1; 15-sound.md §4; FRONTEND_TECH_STACK.md §2.1; Base UI 1.9 Popover; CLAUDE.md §4.2, §4.3, §5
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 1.4.13, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 4.1.2), WAI-ARIA 1.2 `dialog` (non-modal) with a named `aria-haspopup="dialog"` trigger
 

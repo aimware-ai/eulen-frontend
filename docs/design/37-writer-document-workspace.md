@@ -2,7 +2,6 @@
 
 - **Status:** the document's design (§1–§8) was **approved by the founders in all its details on 2026-12-16**, after their visual review, and named the reference for the other two kinds. The spreadsheet and the slides (§12) were built on it the same day at their instruction and **await their review**. The workspace is the Writer's screen at `/writer/$documentId` for all three kinds; it replaces the layout of `32-writer.md` §4.2 and §14.2–§14.3, and nothing those sections say a document does or says has changed.
 - **Inherits:** `32-writer.md` (everything the Writer does and says, unchanged), `31-writer-architecture.md` (saving, suggestions, history), `02-direction.md` ("Quiet Editorial": flat, hairlines and spacing, one brand colour kept for Eulen), `05-layout.md`, `08-interaction.md`, the component specs.
-- **Evidence:** `research/2026-12-16-document-editor-workspace-study.md`.
 
 ## 1. What was wrong
 
@@ -25,7 +24,7 @@ Found on the way, and ended by this design: the earlier screen had two top-level
 
 ## 3. The patterns taken, and why
 
-From the study's §3: the editor owns the content area and the text's width is the reader's choice; one thin band of chrome; a toolbar that never wraps; related commands in a menu; structure at the start and context at the end; optional panels; the document's actions at the top end; quiet status at the edge; one Tab stop for the toolbar. Not taken: pagination and rulers (the document has no page geometry, so drawn page breaks would be invented), a menu bar, formatting only on selection, and any product's look.
+From how other document editors lay out the workspace: the editor owns the content area and the text's width is the reader's choice; one thin band of chrome; a toolbar that never wraps; related commands in a menu; structure at the start and context at the end; optional panels; the document's actions at the top end; quiet status at the edge; one Tab stop for the toolbar. Not taken: pagination and rulers (the document has no page geometry, so drawn page breaks would be invented), a menu bar, formatting only on selection, and any product's look.
 
 ## 4. Composition
 

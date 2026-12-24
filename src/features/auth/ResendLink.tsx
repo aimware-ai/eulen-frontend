@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LinkButton } from "../../components/button";
 import { type AuthFailure, useAuth } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId } from "../../lib/i18n/messages";
 import { failureMessageId, useT } from "./copy";
 import type { Captcha } from "./useCaptcha";
@@ -46,7 +47,7 @@ export function ResendLink({
   };
 
   if (state.step === "sent") {
-    return <output className="eulen-auth-followup">{t(sent, { email })}</output>;
+    return <output className="eulen-auth-followup">{t(sent, { email: isolate(email) })}</output>;
   }
   return (
     <span className="eulen-auth-followup">
@@ -62,7 +63,7 @@ export function ResendLink({
         <span role="alert">
           {state.failure === "captcha_unavailable"
             ? t("auth.error.captchaUnavailable")
-            : t(failureMessageId(state.failure), { email })}
+            : t(failureMessageId(state.failure), { email: isolate(email) })}
         </span>
       ) : null}
     </span>

@@ -1,5 +1,5 @@
 status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11; D6–D8 and D10 decided). `motion.number` added 2026-12-03 for the Bar Chart and the shimmer revised the same day (§4.5); both approved by the founders on 2026-12-06 with the components that use them (D33). Implemented in `src/styles/tokens.css` and `src/styles/shimmer.css`.
-inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md §4.4
+inputs: 01-brief.md, 02-direction.md, FRONTEND_TECH_STACK.md, CLAUDE.md §4.4
 unknowns: the performance cost of subtle blur on low-end Android; how calming or distracting students find the motion (needs testing)
 grounding: HIG-MOTION, HIG-PRINCIPLES, WWDC18-803*, WCAG 2.2.2, WCAG 2.3.1
 
@@ -32,7 +32,7 @@ Motion in Eulen confirms; it does not perform (`02-direction.md`). This document
 
 ## 3. Tokens (named by job)
 
-Values were derived from the measured references (study §3–§5), moved toward calm, and confirmed in the playground review (2026-11-21). They live as CSS custom properties in `src/styles/tokens.css`; a component whose motion runs in Motion keeps its values beside it, naming this document (`12-design-system.md` §6, D32).
+Values were derived from the measured references, moved toward calm, and confirmed in the playground review (2026-11-21). They live as CSS custom properties in `src/styles/tokens.css`; a component whose motion runs in Motion keeps its values beside it, naming this document (`12-design-system.md` §6, D32).
 
 | Token | Job | Value | Reference measurement |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
 | `motion.toggle` | a thumb or indicator travelling | 300 ms; overshoot ≤ 1 px, then land | 350 ms, 1 px overshoot |
 | `motion.chip` | a chip's color and press (`components/Chip.md`) | 150 ms, `cubic-bezier(0.2, 0, 0, 1)`; press to 0.97 | 150 ms, the same curve, 0.97 (Reference A's chips) |
-| `motion.reorder` | rows of a table gliding to a new order (`components/DataTable.md`) | 320 ms, ease-out cubic `(0.33, 1, 0.68, 1)`, no overshoot; a row from far away starts just past the visible edge | Morphin's Data Table: 450 ms on the same curve (`research/2026-12-03-data-table-modal-study.md`); a strong ease-out lands a long move in a tenth of the time and reads as a jump |
+| `motion.reorder` | rows of a table gliding to a new order (`components/DataTable.md`) | 320 ms, ease-out cubic `(0.33, 1, 0.68, 1)`, no overshoot; a row from far away starts just past the visible edge | Morphin's Data Table: 450 ms on the same curve; a strong ease-out lands a long move in a tenth of the time and reads as a jump |
 | `motion.avatar-lift` | a group of avatars lifting under the mouse, and settling | 320 ms, strong ease-out, no overshoot; the pointed avatar rises 4 px and grows to 105%, each step away keeps 45% | 320 ms with a strong overshoot (not adopted, M5) |
 | `motion.number` | a number rolling to a new value: each changed digit turns on its own strip, in the interface's digits (`components/BarChart.md`, `components/UsageMeter.md`; `src/components/rolling-number/`) | 320 ms per digit, `cubic-bezier(0.2, 0, 0, 1)`; the last digit first, 30 ms apart, at most 120 ms of stagger, so a roll ends within 440 ms; no roll on first draw or for a value that follows the pointer | 550 ms per digit, 30 ms apart, at most 150 ms (Morphin's Bar Chart, not adopted: past the outcome budget) |
 

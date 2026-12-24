@@ -2,6 +2,7 @@ import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Input } from "../input";
 import "./inline-rename.css";
+import { isComposing } from "../../lib/composing";
 
 /**
  * How a rename ended: by a key (Enter or Escape), when the caller returns focus to what started it, or
@@ -75,7 +76,7 @@ export function InlineRename({
       finish(false, "key");
       return;
     }
-    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key !== "Enter" || isComposing(event)) return;
     event.preventDefault();
     if (draft.trim() === "") {
       setError(intl.formatMessage({ id: "inlineRename.empty" }));

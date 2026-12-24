@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { Button, LinkButton } from "../../components/button";
 import { Input } from "../../components/input";
 import { type AuthFailure, rememberSignUpReturn, useAuth } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import { useLocale } from "../../lib/i18n/preference";
 import { forgetKey, keepKey, normalizeKey, waitingKey } from "../institution/key";
 import type { KeyMessageId } from "../institution/key-messages";
@@ -125,7 +126,7 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
         title={t("auth.checkEmail.title")}
         lead={
           <>
-            <p>{t("auth.checkEmail.body", { email: sentTo })}</p>
+            <p>{t("auth.checkEmail.body", { email: isolate(sentTo) })}</p>
             {keyKept ? <p>{tk("key.checkEmail")}</p> : null}
           </>
         }

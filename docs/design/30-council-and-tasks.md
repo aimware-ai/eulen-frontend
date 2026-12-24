@@ -1,7 +1,7 @@
 # Council and tasks: design brief and architecture
 
 - **Status:** written, approved and built on 2026-12-09 under the founders' delivery assignment of that day. The assignment approved in advance every decision this area needs: product, design, architecture and merge (`CLAUDE.md` §2, named once here). Decisions K1–K16 are therefore recorded as founder-authorized in advance.
-- **Amended 2026-12-15 (D40):** Council is now a mode of Chat, turned on in the composer like Deep research (`12-design-system.md` D40, `20-chat.md` §19 and §21). Its standalone screens (§5), its rail entry, the thread menu's "Ask Council about this" and the account-stream relay (§7.1–§7.3) are removed; the sections below say where. Tasks are unchanged.
+- **Amended 2026-12-15 (D40):** Council is now a mode of Chat, turned on in the composer like Deep research (`12-design-system.md` D40, `20-chat.md` §19 and §21). What this document still says of Council is what it kept: the redirects, the backend contract and the plans row. Tasks are unchanged.
 - **Amended 2026-12-18 (K17, founder instruction):** a task the student ended is gone from their tasks: it leaves the list as soon as the list is read again and does not come back on a reload, ending from a task's own page leads back to a list drawn without it and without the count that included it, and the task's address says it is not there. What it found stays: in its conversation, on the Dashboard's findings and in the week's recap (`33-dashboard.md` D20). The list's second part is "Finished" alone. The empty view is the page's own, as every screen's is (`17-character.md` E6).
 - **Extends:** `19-workspace-architecture.md` §3, which reserved `/council` and `/council/$sessionId` and named the Dashboard's place for tasks. Also `03-ia-map.md` (addresses), `20-chat.md` (the thread menu, the composer, the run status card), `21-plans-usage-billing-architecture.md` P6 (the comparison's rows) and `27-notifications.md` N4 (rows without a destination).
 - **Sources, read for this document:** `eulen-backend` at `9084b04c`:
@@ -88,35 +88,7 @@ Made by a subagent under `CLAUDE.md` §1.3 and reviewed by the lead. Each one cl
 
 ## 5. Council
 
-> **Superseded by D40 (2026-12-15).** The Council screens below are removed and kept here as the record of what shipped on 2026-12-09. Council is a mode of Chat: it is turned on in the composer (`20-chat.md` §19), and the deliberation shows in the thread as the Council trail, the answer stored as the thread's message (`20-chat.md` §21; `components/CouncilTrail.md`, `PerspectiveRow.md`; `12-design-system.md` D40). `/council` and `/council/$sessionId` now redirect (§3).
-
-### 5.1 `/council`
-
-*Superseded by D40: asking happens in the thread's composer with Council on (`20-chat.md` §19).*
-
-- **The question first.** The Composer, as built, not floating. Its label is "Ask Council", with one primary action, Send. Its controls are Thinking (Council's own level, saved to `council_reasoning_default`, K5) and Skills (one per category). Enter sends; the draft survives a failure, and while offline it stays and sending waits.
-- **A conversation to go with it** (K4): opened from a thread's menu, "Ask Council about this" leads to `/council?thread=<id>`, and the composer carries the thread's title as a removable scope chip ("About: Thermo HW 3"). The backend reads that thread's recent messages under its own boundaries, so nothing private crosses into the session.
-- **How it works**, one line under the composer: "Four independent takes, each reviewed by the others, then one answer." The why, then the how (`CLAUDE.md` §4.2, narrative surfaces).
-- **Past sessions** below, newest first, virtualized, paged as the student scrolls. Each row shows the question (two lines, cut at the end), its state as a badge (Waiting, Thinking, Finished, Stopped, Didn't finish), and the day it was asked. The row is the link.
-- **Sending** posts with a fresh `Idempotency-Key` for this draft (kept until it succeeds, so Try again cannot start two), then goes to `/council/$id`. The draft is cleared only after the backend accepts.
-
-### 5.2 `/council/$sessionId`
-
-*Superseded by D40: the deliberation and the answer show in the session's thread (`20-chat.md` §21); this address redirects there.*
-
-In reading order:
-
-1. **The question** as the page's heading (`h2`, under the bar's "Council"), in its own direction, with the day it was asked and, while it runs, the run status card. The card stays once the session ends in front of the student, so its end is said and sounded; a session opened after it ended shows no card (visual QA, 2026-12-09: the card only repeated the question), and Ask again sits with Ask another question at the foot. The card shows real progress only: the last stage that finished ("Step 2 of 3", "Reviewing each take"), from the takes present and the `council_stage` event. It has Cancel while the session waits or runs, plays the working light under D8, and makes its sounds.
-2. **Eulen's answer** (the synthesis) under the heading "Answer", drawn by the Answer component (Markdown, code, formulas, the server's diagrams). It carries Copy and Export (Word, PDF; K8). Until the synthesis exists, this section says where things stand ("The answer comes after the takes are reviewed").
-3. **How Council got there** (K6): "Independent takes" and "Reviews", each a set of Tabs, one tab per perspective, in the backend's order: "Take 1: Precise", "Take 2: Lateral", "Take 3: Practical", "Take 4: Skeptical". The numbers matter because a review names "Take 2". A tab appears when its row is stored, so the deliberation visibly fills in. A perspective the app has no words for is shown as "Take N" (K7).
-
-**Live.** The `council_stage` event on the account's stream (shared with notifications, §7.3) and the session's own stream's ending each trigger one read of the session. Returning to a visible tab reads it once too. Nothing polls.
-
-**Endings.**
-- Finished: the answer is read out once (polite) and the `success` cue plays; it plays `ready` instead if the student is elsewhere, and the notification's toast says so there.
-- Stopped: "Stopped", with what had finished kept.
-- Didn't finish: "This session didn't finish. Nothing was charged for the part that didn't run.", only where the backend released the hold. A failed session's hold is released (`council.py` docstring), so this is true.
-- Ask again copies the question into `/council`'s composer.
+Council has no screens of its own (D40): it is a mode of Chat, turned on in the composer (`20-chat.md` §19), and its deliberation shows in the thread (`20-chat.md` §21; `components/CouncilTrail.md`, `PerspectiveRow.md`). `/council` and `/council/$sessionId` redirect (§3).
 
 ## 6. Tasks
 
@@ -172,22 +144,13 @@ The recurrence is built as an RFC 5545 rule the backend proves (`FREQ=DAILY` or 
 
 ### 7.1 From Chat
 
-*Amended by D40: "Ask Council about this" is removed; Council is turned on in the thread's own composer (`20-chat.md` §19). "Make this a task" stands.*
-
-The thread menu, in the header and the rail's rows, gains two items, each only where the plan includes it:
-- **Ask Council about this** → `/council?thread=<id>`. *(Removed by D40.)*
+The thread menu, in the header and the rail's rows, gains an item, where the plan includes it:
 - **Make this a task** → `/tasks/new?thread=<id>`, on the student's own conversations only (the backend takes a task's conversation from its creator alone; a shared one a member reads is not offered). The instruction is left for the student to write; inventing one would guess at what they meant (`CLAUDE.md` §4.2, input tolerance).
 
 ### 7.2 Notifications (`27-notifications.md` N4, amended)
 
 - `council_ready` leads to the session's thread (`notification.thread_id`), since D40. An older notification without a thread leads to `/council/$sessionId` (`payload.council_session_id`), which redirects to the session's thread, or to `/` when it has none (`27-notifications.md`).
 - `agent_task_result` keeps leading to the result's conversation when it has one. When it has none (a degraded run, a pause), it leads to `/tasks/$taskId` (`payload.task_id`), where the reason and Resume are.
-
-### 7.3 The account's stream, shared
-
-*Superseded by D40: the relay `src/lib/api/account-events.ts` is deleted, since nothing listens to it any more. `NotificationsStream` ignores every event that is not a notification; a session's progress reaches its student on the session's own stream and a member watching on the thread's activity stream (`council_progress`; `20-chat.md` §21).*
-
-`GET /v1/events` carries both notifications and Council's stages. It stays one connection per tab, owned by `NotificationsStream`. That stream now hands every event it does not handle itself to a small listener registry (`src/lib/api/account-events.ts`), and the Council page subscribes there. A second connection to the same stream would double the server's work for nothing.
 
 ### 7.4 Plans (`21-plans-usage-billing-architecture.md` P6)
 
@@ -197,8 +160,6 @@ The comparison gains two rows now that their surfaces exist: "Council" and "Task
 
 | Screen | States |
 |---|---|
-| `/council` (superseded by D40: a redirect; Council's states are `20-chat.md` §21.1) | the composer ready; sending (the button busy); refused (the reason in the composer's block, with its action: See plans, Add credits, Send a new link); offline (the draft kept, sending waits); not in the plan (a StateMessage with See plans, for a direct visit on another plan with no sessions); dormant (past sessions readable, the composer replaced by a Banner and See plans). Past sessions: loading (placeholders), empty ("Your sessions will appear here"), failed (in place, Try again, the reference), loading more |
-| `/council/$id` (superseded by D40: a redirect to the session's thread) | loading; not found; queued; running at each stage; cancelling; finished; stopped; didn't finish; failed to read (in place, Try again); a stage event while hidden (read when visible) |
 | `/tasks` | loading; empty (the three kinds; asleep and without them on a paused plan); standing and finished; at the limit; paused plan; failed (the page, or the Finished part alone, in place, and read again in place); offline (writes disabled, reads from cache) |
 | `/tasks/new`, edit | the form; each field's refusal; saving; saved; not editable; failed with the input kept; offline |
 | `/tasks/$id` | loading; not found (absent, another account's, or ended: K17); active; paused by the student; paused by failures; finished; dormant; each control pending and failed; history loading, empty, failed, loading more |
@@ -241,7 +202,6 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 
 ## 10. Accessibility
 
-- **Council's page** (superseded by D40; the Council trail's accessibility is in `components/CouncilTrail.md`): the question is the `h1`. "Answer", "Independent takes" and "Reviews" are `h2`. Tabs are Base UI Tabs (arrows, Home, End). The run status card's `output` is read at each step, and nothing else is announced.
 - **Lists:** a task's row is a link named by its instruction, with its state and date read after, and its menu after the link, named for the task. Tab moves through them in order, row by row: each row's link and then its menu is a stop, as in every paged list (`components/PagedList.md`: rows hold their own focusable content, and the list adds no stops and no arrow-key movement). Enter follows the link; Enter or Space opens the menu, which the arrow keys then move through.
 - **The form:** every control is labelled; the weekday checkboxes are a `fieldset` with a `legend`; an error is tied to its field (`aria-describedby`) and focus moves to the first one; time inputs accept either digit system.
 - **End task** is a destructive confirmation with focus on Keep task, the same from the task's page and from its row's menu. A row is a list item holding its link and its menu button as siblings; the menu button is named for its task.
@@ -253,13 +213,7 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 |---|---|---|---|
 | K1 | Where Council and Tasks sit in the rail | after Library, before Study groups; shown where the plan includes them or while dormant on a plan that does. Council's entry superseded by D40 (Council is turned on in the composer); Tasks' stands | blueprint §4.6 (absent, not greyed); dormant is "paused, not gone" (§14.5) |
 | K2 | Tasks' home | its own surface, `/tasks`; the Dashboard will link to it | the Dashboard is not built, and a list with history and controls is a surface in its own right |
-| K3 | Council's landing | the composer above the past sessions, on one page. Superseded by D40: Council is asked from the thread's composer | asking is the primary action; the list is how a session is found again (no other index exists) |
-| K4 | A conversation as context | from the thread menu, as a removable scope chip. Superseded by D40: the session belongs to the thread it is asked in | the backend supports it (`thread_id`); retyping a conversation is a chore |
 | K5 | Council's Thinking | the composer's Thinking control, writing `council_reasoning_default` | blueprint §7.6: Council's own dial; the start request takes no level, so the saved one is what runs |
-| K6 | Showing the deliberation | the answer first, then takes and reviews as Tabs, one per perspective. Superseded by D40: the Council trail in the thread (`20-chat.md` §21) | the answer is what the student came for; the deliberation stays visible (blueprint §7.6) and tabs compare perspectives without a wall of text |
-| K7 | Unknown perspective labels | "Take N". Superseded by D40: the Perspective row's own fallback (`components/PerspectiveRow.md`) | inventing a name would claim a meaning the backend did not give |
-| K8 | Export | the answer only, Word or PDF. Superseded by D40: the answer is a thread message, exported as a report is when the backend marks it one | the backend exports the synthesis (`COUNCIL_SESSION`, "synthesis only by default") |
-| K9 | Council's progress | stage events and the session stream, each one read; no polling. Superseded by D40: the session's stream for its student, the thread's activity stream (`council_progress`) for a member watching; still no polling | real progress only (`CLAUDE.md` §4.2, goal gradient) |
 | K10 | "Now" for research and preparation | `run_now` on the backend (B5) | blueprint §7.4 item 3 is work handed off now; a fake near-future time would be a client-side patch |
 | K11 | Where results go | the conversation the task came from, or a new one the backend opens | every result is read where answers are read, with sources and exports |
 | K12 | Create and edit | one form, the kind and the conversation fixed after create | the backend fixes them (`PUT` takes neither) |
@@ -270,8 +224,6 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 | K17 | A task the student ended | gone from their tasks: not in the list (it leaves when the list is read again, and a list arrived at from the task's own page is drawn without it and without the count of standing tasks that included it, until the backend gives the new figure), not after a reload, and its address (`/tasks/$taskId`, `/edit`) says "This task isn't here. It was ended, so it's no longer in your tasks." Ending from the task's page leads back to the list. An answer from the backend that says a task is ended (pausing one that was ended in another tab) is handled as ending it, and said as "Task ended". The backend keeps the record, as the account's export holds it; the app asks for `active`, `paused` and `completed` only, and treats a task read as `cancelled` as not there. The Dashboard's "Coming up" drops it too (the backend lists active tasks only); its findings and the week's recap still name it for what it found, by the founders' decision (`33-dashboard.md` D20): the backend does not filter them by a task's state, and the app must not. Amends §6.2's "Finished and cancelled" and the state "Cancelled" | founder instruction, 2026-12-18: a task left in a "Cancelled" state was clutter that no longer meant anything, and with it the list never reached its empty view. The backend's `status` filter already does the work, so nothing is reimplemented client-side, and no backend change was needed. Removing the record itself (run history, the export) is a larger step, left for the founders. Decided by them: the Dashboard's findings and the recap keep naming an ended task (`33-dashboard.md` D20). A result the backend kept only as an excerpt on a run (no conversation to post it to, or no digest written) is read on the task's page, so ending that task takes it out of the app, and a finding that cannot open a message leads to the ended task's address, which says it isn't there; the export holds it |
 
 ## 12. Verification
-
-*Amended by D40: the Council items below (the session page, the rail's Council gate, asking about a conversation, exporting a session) verified the removed screens. Council in the thread is verified as `20-chat.md` §21 and `components/CouncilTrail.md` describe; `e2e/backend/council.spec.ts` now covers Council as a Chat mode and the old addresses.*
 
 - **Unit (Vitest):** schedules to rules and back to words in both languages (DST and the week's first day); refusal codes to fields; run outcomes to words; the stage derived from takes; the rail's gate (entitled, dormant, other plans); notification destinations.
 - **Component:** the session page in every state; the form's validation, refusals and focus; the task page's controls and confirmation; the list's row menu in each state of a task, its actions' requests, the list after each, and where focus goes after ending; an ended task (never listed or read back; the empty view once the last is ended, and a paused plan's the same, asleep and without the ways to set up; none beside a Finished part that could not be read, which is read again in place with the standing tasks kept; and, from its own page, back to a list drawn without it and its count) (`TasksScreen.test.tsx`, `TaskScreen.test.tsx`). The row's focus handoff is pinned in real browsers only (`tasks.spec.ts`); jsdom does not tell it from a row that left early.

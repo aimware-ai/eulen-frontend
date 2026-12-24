@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { isolate } from "../../lib/i18n/isolate";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../dropdown";
@@ -348,7 +349,7 @@ export function AssistantMessage({
             : intl.formatMessage(
                 { id: "message.answeredFor" },
                 // Isolated, so a name in the other direction cannot reorder the words around it.
-                { name: `⁨${answeredFor.name}⁩` },
+                { name: isolate(answeredFor.name) },
               )}
         </p>
       ) : null}

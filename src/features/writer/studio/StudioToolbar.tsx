@@ -238,7 +238,7 @@ export function StudioToolbar({
         <div className="eulen-studio-toolbar-group">
           {/* The outline is about reading, not changing: it stays offered while editing is paused. */}
           <Control label={t("studio.outline.open")} pressed={outlineOpen} onPress={onOutline}>
-            <ListTree strokeWidth={2} className="eulen-writer-mirror" />
+            <ListTree strokeWidth={2} className="eulen-icon-directional" />
           </Control>
         </div>
         {tight ? null : (
@@ -252,7 +252,7 @@ export function StudioToolbar({
                 editor.tf.focus();
               }}
             >
-              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Undo2 strokeWidth={2} className="eulen-icon-directional" />
             </Control>
             <Control
               label={t("writer.format.redo")}
@@ -263,7 +263,7 @@ export function StudioToolbar({
                 editor.tf.focus();
               }}
             >
-              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Redo2 strokeWidth={2} className="eulen-icon-directional" />
             </Control>
           </div>
         )}
@@ -338,7 +338,7 @@ export function StudioToolbar({
                 {tight ? (
                   <>
                     <DropdownItem
-                      icon={<Undo2 strokeWidth={2} className="eulen-writer-mirror" />}
+                      icon={<Undo2 strokeWidth={2} className="eulen-icon-directional" />}
                       disabled={!state.canUndo}
                       onClick={() => {
                         editor.tf.undo();
@@ -348,7 +348,7 @@ export function StudioToolbar({
                       {t("writer.format.undo")}
                     </DropdownItem>
                     <DropdownItem
-                      icon={<Redo2 strokeWidth={2} className="eulen-writer-mirror" />}
+                      icon={<Redo2 strokeWidth={2} className="eulen-icon-directional" />}
                       disabled={!state.canRedo}
                       onClick={() => {
                         editor.tf.redo();
@@ -368,7 +368,7 @@ export function StudioToolbar({
                   {t("writer.format.link")}
                 </DropdownItem>
                 <DropdownCheckboxItem
-                  icon={<List strokeWidth={2} className="eulen-writer-mirror" />}
+                  icon={<List strokeWidth={2} className="eulen-icon-directional" />}
                   checked={state.list === "ul"}
                   disabled={noBlocks}
                   onCheckedChange={() => toggleList(editor, "ul")}
@@ -376,7 +376,7 @@ export function StudioToolbar({
                   {t("writer.format.bulleted")}
                 </DropdownCheckboxItem>
                 <DropdownCheckboxItem
-                  icon={<ListOrdered strokeWidth={2} className="eulen-writer-mirror" />}
+                  icon={<ListOrdered strokeWidth={2} className="eulen-icon-directional" />}
                   checked={state.list === "ol"}
                   disabled={noBlocks}
                   onCheckedChange={() => toggleList(editor, "ol")}
@@ -406,7 +406,7 @@ export function StudioToolbar({
               disabled={noBlocks}
               onPress={() => toggleList(editor, "ul")}
             >
-              <List strokeWidth={2} className="eulen-writer-mirror" />
+              <List strokeWidth={2} className="eulen-icon-directional" />
             </Control>
             <Control
               label={t("writer.format.numbered")}
@@ -415,7 +415,7 @@ export function StudioToolbar({
               disabled={noBlocks}
               onPress={() => toggleList(editor, "ol")}
             >
-              <ListOrdered strokeWidth={2} className="eulen-writer-mirror" />
+              <ListOrdered strokeWidth={2} className="eulen-icon-directional" />
             </Control>
           </div>
         )}

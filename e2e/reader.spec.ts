@@ -146,6 +146,11 @@ test("finds in the file with Ctrl+F, moves through matches, and closes with Esca
     timeout: 15_000,
   });
   await expect(page.locator('.eulen-reader-match[data-current=""]').first()).toBeVisible();
+  // Enter that only ends a word in an input method stays on this match, in Safari's form too.
+  for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+    await field.dispatchEvent("keydown", { key: "Enter", bubbles: true, ...composing });
+  }
+  await expect(page.locator(".eulen-reader-find-status")).toHaveText(/^1 of \d+$/);
   await field.press("Enter");
   await expect(page.locator(".eulen-reader-find-status")).toHaveText(/^2 of \d+$/);
   await field.fill("nothing like this anywhere");

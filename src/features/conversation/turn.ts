@@ -329,9 +329,15 @@ export function followTurn(
   }
 
   function stopOnce(): Promise<void> {
-    stopping ??= cancel().finally(() => {
-      stopping = null;
-    });
+    stopping ??= cancel()
+      .catch((error: unknown) => {
+        // Not stopped: the student may ask again.
+        if (!isFinished(turn.phase)) update({ ...turn, stopRequested: false });
+        throw error;
+      })
+      .finally(() => {
+        stopping = null;
+      });
     return stopping;
   }
 

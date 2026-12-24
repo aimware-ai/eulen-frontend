@@ -23,6 +23,11 @@ describe("the invite waiting to be answered", () => {
     expect(waitingInvite()).toBe("second");
   });
 
+  it("keeps a malformed link's characters as they are, for the backend to refuse", () => {
+    keepInvite("#abc%");
+    expect(waitingInvite()).toBe("abc%");
+  });
+
   it("is no longer offered after a week", () => {
     const opened = Date.UTC(2026, 11, 1);
     keepInvite("#old", opened);

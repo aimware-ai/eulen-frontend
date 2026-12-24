@@ -199,13 +199,13 @@ export function submissions(state: SessionState): Map<string, Submitted[]> {
   return bySet;
 }
 
-/** What the end of a session says, from the attempts the backend saved (§4.5): never from the client's own tally. */
 /** One missed card, with what the student answered (null where they only marked it missed). */
 export interface Miss {
   card: Card;
   answer: string | null;
 }
 
+/** What the end of a session says, from the attempts the backend saved (§4.5): never from the client's own tally. */
 export interface Outcome {
   score: number;
   total: number;

@@ -14,6 +14,7 @@ import {
 import { Radio, RadioGroup } from "../../components/radio";
 import { toast } from "../../components/toast/toast";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { failureToast } from "../chat/failures";
 import type { StudyGroup } from "./api";
 import { useGroupActions } from "./useStudyGroups";
@@ -56,7 +57,7 @@ export function ShareModal({
       toast({
         id: "groups-share",
         status: "success",
-        title: intl.formatMessage({ id: "groups.share.done" }, { group: group.name }),
+        title: intl.formatMessage({ id: "groups.share.done" }, { group: isolate(group.name) }),
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
@@ -144,7 +145,7 @@ export function UnshareModal({
     <ConfirmModal
       open={open}
       onOpenChange={onOpenChange}
-      title={intl.formatMessage({ id: "groups.unshare.title" }, { group: group.name })}
+      title={intl.formatMessage({ id: "groups.unshare.title" }, { group: isolate(group.name) })}
       description={intl.formatMessage({ id: "groups.unshare.description" })}
       confirmLabel={intl.formatMessage({ id: "threadMenu.unshare" })}
       pendingLabel={intl.formatMessage({ id: "groups.unshare.pending" })}

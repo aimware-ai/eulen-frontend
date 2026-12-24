@@ -532,7 +532,6 @@ const en = {
   "demo.card.question": "What does photosynthesis turn light into?",
   "demo.card.answer": "Chemical energy, stored as sugar.",
   "demo.card.hidden": "The answer is hidden.",
-  "demo.privacy.legend": "Privacy",
   "demo.privacy.history": "Keep my study history",
   "demo.privacy.history.description": "You can change this at any time.",
   "demo.privacy.save": "Save privacy settings",
@@ -937,8 +936,6 @@ const en = {
   "card.media": "Media",
   "card.media.caption":
     "Inset in a rounded box of its own, or to the card’s edges, where it takes the card’s corners.",
-  "card.media.inset": "Inset",
-  "card.media.bleed": "To the edges",
   "card.interactive": "As a link or a button",
   "card.interactive.caption":
     "The title is the card’s one link or button, and its target covers the whole card. The menu in the corner stays a button of its own, so no control sits inside another.",
@@ -2497,7 +2494,6 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.card.question": "إلامَ يحوّل البناء الضوئي الضوء؟",
   "demo.card.answer": "إلى طاقة كيميائية مخزّنة في صورة سكر.",
   "demo.card.hidden": "الإجابة مخفية.",
-  "demo.privacy.legend": "الخصوصية",
   "demo.privacy.history": "الاحتفاظ بسجل مذاكرتي",
   "demo.privacy.history.description": "يمكنك تغيير ذلك في أي وقت.",
   "demo.privacy.save": "حفظ إعدادات الخصوصية",
@@ -2901,8 +2897,6 @@ const ar: Record<PreviewMessageId, string> = {
   "card.sizes.caption": "حشوة ١٢ و١٦ و٢٤ بكسل، ويكبر العنوان معها.",
   "card.media": "الوسائط",
   "card.media.caption": "داخل إطار مستدير خاص بها، أو حتى حواف البطاقة فتأخذ زواياها.",
-  "card.media.inset": "داخلية",
-  "card.media.bleed": "حتى الحواف",
   "card.interactive": "رابطًا أو زرًا",
   "card.interactive.caption":
     "العنوان هو رابط البطاقة أو زرها الوحيد، ومساحة الضغط عليه تغطي البطاقة كلها. وتبقى القائمة في الزاوية زرًا مستقلًا، فلا يقع عنصر تحكم داخل آخر.",

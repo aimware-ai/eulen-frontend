@@ -11,6 +11,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Segment, SegmentedControl } from "../../components/segmented-control";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
 import { CAPABILITIES_KEY, useCapabilities, useUsage } from "../capabilities";
@@ -46,7 +47,10 @@ function leadOf(
       // Without the institution's name (a backend before G2) there is nothing true to lead with.
       return institution === null
         ? null
-        : intl.formatMessage({ id: "plans.lead.institution" }, { plan, institution });
+        : intl.formatMessage(
+            { id: "plans.lead.institution" },
+            { plan, institution: isolate(institution) },
+          );
     }
     case "idle":
       return intl.formatMessage({ id: freeUsed ? "plans.lead.freeUsed" : "plans.lead.freeUnused" });

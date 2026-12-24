@@ -39,11 +39,12 @@ export function when(
   const today = calendarDay(now, timeZone);
   const days = target.day - today.day;
   const delta = at - now;
+  const minutes = Math.round(delta / MINUTE);
   if (Math.abs(delta) < MINUTE) return intl.formatRelativeTime(0, "minute", relative);
+  if (Math.abs(minutes) < 60) return intl.formatRelativeTime(minutes, "minute", relative);
+  // What rounds up to an hour is one, across midnight too.
   if (days === 0 || Math.abs(delta) < HOUR) {
-    return Math.abs(delta) < HOUR
-      ? intl.formatRelativeTime(Math.round(delta / MINUTE), "minute", relative)
-      : intl.formatRelativeTime(Math.round(delta / HOUR), "hour", relative);
+    return intl.formatRelativeTime(Math.round(delta / HOUR), "hour", relative);
   }
   if (Math.abs(days) < 7) return intl.formatRelativeTime(days, "day", relative);
   return intl.formatDate(at, {

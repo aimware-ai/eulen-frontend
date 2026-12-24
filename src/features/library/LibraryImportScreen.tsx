@@ -18,7 +18,7 @@ import { Placeholder } from "../../components/placeholder";
 import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
-import { ApiError, isAbortError, useApiClient } from "../../lib/api";
+import { ApiError, isAbortError, readFailure, useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
 import { hashFile } from "../attachments/hash";
 import { useRouterAnchor } from "../chat/anchor";
@@ -413,7 +413,10 @@ function FileImportCard({ view }: { view: VendorView }) {
           {sending !== null ? (
             <output className="eulen-library-reading">
               <Spinner />
-              {intl.formatMessage({ id: "library.import.file.uploading" }, { name: sending })}
+              {intl.formatMessage(
+                { id: "library.import.file.uploading" },
+                { name: isolate(sending) },
+              )}
             </output>
           ) : shown === null ? null : (
             <output className={pending ? "eulen-library-reading" : undefined} dir="auto">
@@ -530,15 +533,14 @@ function ImportPage() {
     }
   }
 
+  const failure = readFailure(managers);
   let body: ReactNode;
-  if (managers.isPending) {
-    body = <Placeholder variant="block" ratio={0.4} />;
-  } else if (managers.isError) {
+  if (failure !== null) {
     body = (
       <StateMessage
         tone="failure"
         title={intl.formatMessage({ id: "library.import.failed" })}
-        reference={managers.error instanceof ApiError ? managers.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={2}
         action={
           <Button variant="outline" onClick={() => void managers.refetch()}>
@@ -547,6 +549,8 @@ function ImportPage() {
         }
       />
     );
+  } else if (managers.data === undefined) {
+    body = <Placeholder variant="block" ratio={0.4} />;
   } else {
     body = managers.data.map((view) =>
       view.vendor === "endnote" ? (

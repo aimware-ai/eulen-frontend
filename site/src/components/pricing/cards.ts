@@ -4,7 +4,7 @@ import { isNamedPlan } from "../../../../src/features/billing/words";
 import type { Plan, PublishedPlans } from "../../../../src/features/capabilities/api";
 
 /*
- * What Pricing's four cards show (docs/design/50-site-pricing.md §2; wireframes 04, 05), from the
+ * What Pricing's four cards show (docs/design/50-site-pricing.md §2), from the
  * backend's answer and the app's comparison rows, never from a list of the site's own. Kept apart from
  * the page so the rules can be tested without drawing it.
  */

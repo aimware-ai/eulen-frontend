@@ -61,6 +61,7 @@ import { Placeholder } from "../../components/placeholder";
 import { Sheet } from "../../components/sheet";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
+import { isComposing } from "../../lib/composing";
 import { isolate } from "../../lib/i18n/isolate";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
@@ -361,13 +362,13 @@ function usePassage(
   ]);
 }
 
-/** Moves the reader to a page, at once under reduced motion. */
 /**
  * The page the reader is moving to, while a smooth scroll is still on its way there: pressing Next
  * twice quickly goes two pages on, not to the same next page twice.
  */
 const HeadingContext = createContext<RefObject<number | null> | null>(null);
 
+/** Moves the reader to a page, at once under reduced motion. */
 function useGoToPage() {
   const { jumpToPage } = usePdfJump();
   const reduced = useReducedMotion();
@@ -413,7 +414,6 @@ function PageField() {
         className="eulen-reader-page-input"
         inputMode="numeric"
         aria-label={intl.formatMessage({ id: "reader.pageField" })}
-        aria-describedby={undefined}
         value={shown}
         size={Math.max(2, String(pages).length)}
         onFocus={(event) => event.currentTarget.select()}
@@ -963,7 +963,12 @@ function FindBar({
           behavior,
         );
       if (!scrolled) jumpToPage(match.pageNumber, { align: "start", behavior });
-    })();
+    })().catch(() => {
+      // Its page's text could not be placed: the reader still moves to the page, with nothing marked.
+      if (cancelled) return;
+      setMarks((marks) => ({ ...marks, current: [], others: [] }));
+      jumpToPage(match.pageNumber, { align: "start", behavior: "auto" });
+    });
     return () => {
       cancelled = true;
     };
@@ -982,6 +987,7 @@ function FindBar({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (isComposing(event)) return;
     if (event.key === "Enter" || event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       step(event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey) ? -1 : 1);

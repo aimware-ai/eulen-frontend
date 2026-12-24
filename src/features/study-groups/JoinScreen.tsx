@@ -8,6 +8,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { useOnline } from "../../lib/network/online";
 import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
@@ -94,7 +95,7 @@ export function JoinScreen() {
         status: "success",
         title: intl.formatMessage(
           { id: "groups.join.done" },
-          { group: preview.data?.group_name ?? "" },
+          { group: isolate(preview.data?.group_name ?? "") },
         ),
       });
       open(member.group_id);

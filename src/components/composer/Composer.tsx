@@ -39,6 +39,7 @@ import { type SendMode, SendModeMenu } from "./SendModeMenu";
 import "../field/text-field.css";
 import "../menu/menu.css";
 import "./composer.css";
+import { isComposing } from "../../lib/composing";
 
 /**
  * One source a turn is narrowed to (eulen-backend `ScopeRequest`), shown as a removable chip. A turn
@@ -227,12 +228,6 @@ const NO_MENUS: readonly ComposerMenu[] = [];
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (typeof ref === "function") ref(value);
   else if (ref) ref.current = value;
-}
-
-/** Enter that an input method is still composing with (Arabic, Japanese…) is the IME's, never a send. */
-function isComposing(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
-  // Safari reports the Enter that ends a composition with `isComposing` false but key code 229.
-  return event.nativeEvent.isComposing || event.keyCode === 229;
 }
 
 function hasFiles(event: DragEvent): boolean {

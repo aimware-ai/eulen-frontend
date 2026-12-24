@@ -158,7 +158,14 @@ export function LibraryPicker({
       />
       <div className="eulen-writer-pick-scroll">
         {list}
-        {items.hasNextPage ? (
+        {items.isFetchNextPageError ? (
+          <div className="eulen-writer-more" role="alert">
+            <span>{t("writer.moreFailed")}</span>
+            <Button variant="outline" size="sm" onClick={() => void items.fetchNextPage()}>
+              {t("writer.tryAgain")}
+            </Button>
+          </div>
+        ) : items.hasNextPage ? (
           <Button
             variant="ghost"
             size="sm"

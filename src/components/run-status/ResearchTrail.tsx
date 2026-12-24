@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { isolate } from "../../lib/i18n/isolate";
 import { Disclosure } from "../disclosure";
 import { MergedMessages } from "./MergedMessages";
 import { RunCard, type RunStatus } from "./RunCard";
@@ -297,7 +298,7 @@ function TrailRow({ question, entering }: { question: ResearchTrailQuestion; ent
               { id: "trail.sources" },
               {
                 count: question.sources.length,
-                part: `⁨${text}⁩`,
+                part: isolate(text),
                 hidden: visuallyHidden,
               },
             )}
@@ -355,9 +356,10 @@ function useSettleAnnouncement(questions: readonly ResearchTrailQuestion[]): str
     );
     if (settledNow.length === 0) return;
     // Isolated, so a part in the other direction cannot reorder the words around it.
-    const named = settledNow.map(
-      (each) =>
-        `⁨${each.text ?? intl.formatMessage({ id: each.id === null ? "trail.whole" : "trail.part" })}⁩`,
+    const named = settledNow.map((each) =>
+      isolate(
+        each.text ?? intl.formatMessage({ id: each.id === null ? "trail.whole" : "trail.part" }),
+      ),
     );
     const [only] = settledNow;
     if (settledNow.length === 1 && only !== undefined) {

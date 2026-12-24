@@ -1,7 +1,7 @@
 # Component spec: Data Table
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03), in `src/components/data-table/`, live in the design playground at `/preview#data-table`.
-inputs: founder instruction of 2026-12-03; `research/2026-12-03-data-table-modal-study.md`; FRONTEND_TECH_STACK.md §2, §3.7; `components/Checkbox.md`, `Input.md`, `Select.md`, `Dropdown.md`, `Badge.md`, `Button.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-03; FRONTEND_TECH_STACK.md §2, §3.7; `components/Checkbox.md`, `Input.md`, `Select.md`, `Dropdown.md`, `Badge.md`, `Button.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
 unknowns: which product surfaces show tables first (03-ia-map.md); whether an unbounded list (usage history) needs virtualized rows, which waits for that surface (FRONTEND_TECH_STACK.md §3.7)
 grounding: WCAG 2.2 (1.3.1, 1.3.2, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.4.11, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA table, `aria-sort`, `aria-rowcount`, HIG-LAYOUT
 

@@ -50,6 +50,7 @@ import {
   useWorkspaceLayout,
   Workspace,
 } from "./Workspace";
+import { isComposing } from "../../lib/composing";
 
 /**
  * A deck's editing area (31-writer-architecture.md §17.4, W22, W23, W25; 37-writer-document-workspace.md
@@ -97,7 +98,7 @@ function SlidesToggle() {
         aria-pressed={startOpen}
         onClick={toggleStart}
       >
-        <ListTree strokeWidth={2} className="eulen-writer-mirror" />
+        <ListTree strokeWidth={2} className="eulen-icon-directional" />
       </IconButton>
     </Tooltip>
   );
@@ -311,7 +312,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const notesLength = characters(notes);
 
   const onTitleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (readOnly || event.nativeEvent.isComposing) return;
+    if (readOnly || isComposing(event)) return;
     const field = event.currentTarget;
     const end = field.value.length;
     if (event.key === "Enter") {
@@ -335,7 +336,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   };
 
   const onPointKey = (event: KeyboardEvent<HTMLTextAreaElement>, at: number) => {
-    if (readOnly || event.nativeEvent.isComposing) return;
+    if (readOnly || isComposing(event)) return;
     const field = event.currentTarget;
     const text = field.value;
     const start = field.selectionStart;
@@ -419,7 +420,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
               disabled={readOnly || !history.canUndo}
               onClick={undo}
             >
-              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Undo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
           <Tooltip label={t("writer.format.redo")} side="bottom">
@@ -430,7 +431,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
               disabled={readOnly || !history.canRedo}
               onClick={redo}
             >
-              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Redo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
         </div>

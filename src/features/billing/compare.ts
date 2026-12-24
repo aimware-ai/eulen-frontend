@@ -2,6 +2,7 @@ import type { IntlShape } from "react-intl";
 import type { MessageId } from "./messages";
 import { logger } from "../../lib/log/log";
 import type { Capabilities, Plan } from "../capabilities/api";
+import { isNamedPlan, planName } from "./words";
 
 /**
  * What the comparison reads: every tier's matrix and published allowances. The app passes its
@@ -12,7 +13,6 @@ export type PlanFacts = Pick<
   Capabilities,
   "tiers" | "tier_limits" | "deep_research_runs_per_5d" | "allowances"
 >;
-import { isNamedPlan, planName } from "./words";
 
 /**
  * What the plans comparison shows (22-plans-brief.md §5.1), from the backend's matrix and its published

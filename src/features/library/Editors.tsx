@@ -5,6 +5,7 @@ import { Chip, ChipGroup } from "../../components/chip";
 import { Input } from "../../components/input";
 import { Textarea } from "../../components/textarea";
 import { cue } from "../../lib/sound/sound";
+import { isComposing } from "../../lib/composing";
 
 /**
  * Editing an item's tags and note in place (26-library.md §5): each tag change saves at once; the note
@@ -60,7 +61,7 @@ export function TagEditor({
         disabled={full}
         onValueChange={setTyped}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          if (event.key !== "Enter" || isComposing(event)) return;
           event.preventDefault();
           add();
         }}

@@ -14,6 +14,7 @@ import { ConfirmModal } from "../../components/modal";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
 import { useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { failureToast } from "../chat/failures";
 import { useFilingMenu } from "../courses/FilingMenu";
 import { useFollowedExport } from "../exports/follow";
@@ -114,7 +115,7 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
             variant="ghost"
             size="sm"
             iconOnly
-            label={t("cards.set.menu", { title: `⁨${set.title}⁩` })}
+            label={t("cards.set.menu", { title: isolate(set.title) })}
           >
             <Ellipsis strokeWidth={2} />
           </DropdownTrigger>
@@ -157,7 +158,7 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
       <ConfirmModal
         open={confirming}
         onOpenChange={setConfirming}
-        title={t("cards.delete.title", { title: `⁨${set.title}⁩` })}
+        title={t("cards.delete.title", { title: isolate(set.title) })}
         description={t("cards.delete.body", { count: set.card_count })}
         confirmLabel={t("cards.delete")}
         pendingLabel={t("cards.delete.pending")}

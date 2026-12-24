@@ -3,6 +3,7 @@ import { useIntl } from "react-intl";
 import { Button } from "../button";
 import { type SendMode, SendModeMenu } from "../composer/SendModeMenu";
 import { Textarea } from "../textarea";
+import { isComposing } from "../../lib/composing";
 
 export interface MessageEditorProps {
   /** The words being edited, as they were sent or queued. */
@@ -62,7 +63,7 @@ export function MessageEditor({
       return;
     }
     if (event.key !== "Enter" || event.shiftKey) return;
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isComposing(event)) return;
     event.preventDefault();
     submit();
   };

@@ -253,6 +253,26 @@ describe("ProfileSection's studies", () => {
     await waitFor(() => expect(edits).toEqual([{ display_name: "Noor" }]));
   });
 
+  it("keeps what is typed while a save is on its way", async () => {
+    answer = { ...ME, display_name: "Noor" };
+    const respond = fetchMock.getMockImplementation();
+    const held = Promise.withResolvers<void>();
+    setup();
+    fetchMock.mockImplementation(async (input, init) => {
+      if (init?.method === "PATCH") await held.promise;
+      return respond?.(input, init) ?? json(null, 404);
+    });
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Noor");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.type(name, " Ali");
+    held.resolve();
+    await waitFor(() => expect(toastMock).toHaveBeenCalled());
+    expect(name).toHaveValue("Noor Ali");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
   it("finds a university by its Arabic name and shows the catalogue's names in Arabic", async () => {
     setDeviceLocale("ar");
     setup({ ...ME, preferred_language: "ar" }, "ar");

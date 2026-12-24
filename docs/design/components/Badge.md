@@ -1,7 +1,7 @@
 # Component spec: Badge
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/badge/`, live in the design playground at `/preview#badge`.
-inputs: founder instruction of 2026-12-02; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style); 04-type.md; 06-color.md §2 and §4; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-02; `components/Button.md` (the drawing style); 04-type.md; 06-color.md §2 and §4; CLAUDE.md §4–§6
 unknowns: where the product shows counts (03-ia-map.md); a badge on an icon's corner (not built: no screen needs one yet)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11), HIG-PRINCIPLES
 

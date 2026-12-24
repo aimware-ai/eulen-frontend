@@ -42,7 +42,7 @@ export interface PricingProps {
 }
 
 /**
- * Pricing (docs/design/50-site-pricing.md; wireframes 04 and 05): every plan's price and difference, read
+ * Pricing (docs/design/50-site-pricing.md): every plan's price and difference, read
  * from `GET /v1/plans` when the page loads, in the app's own words and by the app's own comparison rules
  * (`src/features/billing/compare.ts`), so the site and the app can never describe a plan differently.
  * The billing period lives in the address (`?interval=`), so a shared link shows the same prices. A pen

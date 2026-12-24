@@ -124,14 +124,14 @@ export function TableItems({
         {t("writer.table.rowBelow")}
       </DropdownItem>
       <DropdownItem
-        icon={<BetweenVerticalEnd strokeWidth={2} className="eulen-writer-mirror" />}
+        icon={<BetweenVerticalEnd strokeWidth={2} className="eulen-icon-directional" />}
         disabled={columnsFull}
         onClick={() => addColumn(editor, "before")}
       >
         {t("writer.table.columnBefore")}
       </DropdownItem>
       <DropdownItem
-        icon={<BetweenVerticalStart strokeWidth={2} className="eulen-writer-mirror" />}
+        icon={<BetweenVerticalStart strokeWidth={2} className="eulen-icon-directional" />}
         disabled={columnsFull}
         onClick={() => addColumn(editor, "after")}
       >

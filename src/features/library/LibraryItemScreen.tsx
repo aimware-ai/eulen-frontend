@@ -17,7 +17,7 @@ import { SourcePassage } from "../../components/source/SourcePassage";
 import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError, readFailure, useApiClient } from "../../lib/api";
 import { saveBlob } from "../../lib/save-blob";
 import { reasonWords } from "../attachments/failures";
 import { FreeAnswerUsed } from "../billing/FreeAnswer";
@@ -318,11 +318,10 @@ function ItemPage() {
     </ButtonLink>
   );
 
+  const failure = readFailure(query);
   let body;
-  if (query.isPending) {
-    body = <Placeholder variant="lines" count={4} />;
-  } else if (query.isError) {
-    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+  if (failure !== null) {
+    const missing = failure instanceof ApiError && failure.code === "not_found";
     body = missing ? (
       <StateMessage
         tone="unavailable"
@@ -341,7 +340,7 @@ function ItemPage() {
         tone="failure"
         character="failed"
         title={intl.formatMessage({ id: "library.item.failed" })}
-        reference={query.error instanceof ApiError ? query.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={2}
         action={
           <Button variant="outline" onClick={() => void query.refetch()}>
@@ -350,6 +349,8 @@ function ItemPage() {
         }
       />
     );
+  } else if (query.data === undefined) {
+    body = <Placeholder variant="lines" count={4} />;
   } else {
     const item = query.data;
     const title = titleOf(item, intl);

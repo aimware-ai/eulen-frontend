@@ -13,7 +13,8 @@ import { Spinner } from "../../components/spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { Textarea } from "../../components/textarea";
 import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError, readFailure, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { cue } from "../../lib/sound/sound";
 import { StateMessage } from "../../components/state-message";
 import { useCapabilities } from "../capabilities";
@@ -90,9 +91,7 @@ function LibraryPicker({
   );
 
   let results;
-  if (items.isPending) {
-    results = <Placeholder variant="lines" count={3} />;
-  } else if (items.isError) {
+  if (readFailure(items) !== null) {
     results = (
       <div className="eulen-cards-error" role="alert">
         <p>{t("cards.make.source.failed")}</p>
@@ -103,6 +102,8 @@ function LibraryPicker({
         </div>
       </div>
     );
+  } else if (items.data === undefined) {
+    results = <Placeholder variant="lines" count={3} />;
   } else if (usable.length === 0) {
     results = (
       <output className="eulen-cards-muted">
@@ -209,7 +210,8 @@ function LinkedSource({
     if (gone) onChange();
   }, [gone, onChange]);
 
-  if (item.isPending) {
+  if (data !== undefined) return null;
+  if (!item.isError) {
     return (
       <output className="eulen-cards-status">
         <Spinner />
@@ -217,22 +219,19 @@ function LinkedSource({
       </output>
     );
   }
-  if (item.isError) {
-    return (
-      <div className="eulen-cards-error" role="alert">
-        <p>{t("cards.make.source.itemFailed")}</p>
-        <div className="eulen-cards-actions">
-          <Button variant="outline" size="sm" onClick={() => void item.refetch()}>
-            {t("cards.tryAgain")}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onChange}>
-            {t("cards.make.source.change")}
-          </Button>
-        </div>
+  return (
+    <div className="eulen-cards-error" role="alert">
+      <p>{t("cards.make.source.itemFailed")}</p>
+      <div className="eulen-cards-actions">
+        <Button variant="outline" size="sm" onClick={() => void item.refetch()}>
+          {t("cards.tryAgain")}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onChange}>
+          {t("cards.make.source.change")}
+        </Button>
       </div>
-    );
-  }
-  return null;
+    </div>
+  );
 }
 
 /** Which pages to make a set from: the whole file, or a first and a last page, as typed so far. */
@@ -390,7 +389,7 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
       toast({
         id: `cards-ready-${set.id}`,
         status: "success",
-        title: t("cards.make.ready", { title: `⁨${set.title}⁩` }),
+        title: t("cards.make.ready", { title: isolate(set.title) }),
         sound: "silent",
         action: {
           label: t("cards.make.open"),
@@ -549,7 +548,7 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
         {busy && making !== undefined
           ? t("cards.make.status", {
               count: making.request.count,
-              source: `⁨${making.sourceLabel}⁩`,
+              source: isolate(making.sourceLabel),
             })
           : null}
       </output>
@@ -810,7 +809,9 @@ function NewSet({ search }: { search: NewSetSearch }) {
           <p className="eulen-cards-lead" dir="auto">
             {course.data === undefined
               ? t("cards.make.course.loading")
-              : t("cards.make.course", { course: courseLabel(languageOf(intl), course.data) })}
+              : t("cards.make.course", {
+                  course: isolate(courseLabel(languageOf(intl), course.data)),
+                })}
           </p>
         )}
         <Tabs value={tab} onValueChange={(value) => setChosen(value)}>

@@ -307,23 +307,27 @@ function Session({
     withResolver: true,
   });
   const leaving = blocker.status === "blocked";
+  // Saved (even by a save already under way when they chose to leave) or given up: they go.
+  const { proceed } = blocker;
+  useEffect(() => {
+    if (!unsaved) proceed?.();
+  }, [unsaved, proceed]);
 
   useEffect(() => () => checkAbort.current?.abort(), []);
 
-  const runSave = async (at: SessionState, partial: boolean): Promise<boolean> => {
+  /** Saves the session as it stands: whole once every card is answered, else the part that is. */
+  const runSave = async (at: SessionState) => {
     setSaving("saving");
     try {
-      const attempts = await save(at, partial);
+      const attempts = await save(at, !isDone(at));
       setSaved(attempts);
       setSaving("idle");
       cue("success");
       void refreshCards(queryClient);
-      return true;
     } catch (error) {
       log.warn("A study session could not be saved: {error}", { error });
       setSaving("failed");
       cue("error");
-      return false;
     }
   };
 
@@ -339,7 +343,7 @@ function Session({
     }
     if (isDone(after)) {
       setEndedAt(Date.now());
-      void runSave(after, false);
+      void runSave(after);
       return;
     }
     if (budgetMs !== null && !kept && Date.now() - startedAt >= budgetMs) {
@@ -406,7 +410,7 @@ function Session({
   const finishHere = () => {
     setStopped(true);
     setEndedAt(Date.now());
-    void runSave(state, true);
+    void runSave(state);
   };
 
   const keepGoing = () => {
@@ -457,20 +461,8 @@ function Session({
       open={leaving}
       count={answeredCount(state)}
       onStay={() => blocker.reset?.()}
-      onDiscard={() => {
-        unsavedRef.current = false;
-        setDiscarded(true);
-        blocker.proceed?.();
-      }}
-      onSave={async () => {
-        // Every card answered (a final save that failed) saves the whole session; else the part.
-        const ok = await runSave(state, !done);
-        if (ok) {
-          unsavedRef.current = false;
-          blocker.proceed?.();
-        }
-        return ok;
-      }}
+      onDiscard={() => setDiscarded(true)}
+      onSave={() => void runSave(state)}
       failed={saving === "failed"}
       saving={saving === "saving"}
     />
@@ -481,10 +473,7 @@ function Session({
       <>
         <Layer title={title} position={null} onLeave={leave} initialFocus={scoreRef}>
           {saved === null ? (
-            <Saving
-              failed={saving === "failed"}
-              onRetry={() => void runSave(state, !isDone(state))}
-            />
+            <Saving failed={saving === "failed"} onRetry={() => void runSave(state)} />
           ) : (
             <Summary
               headingRef={scoreRef}
@@ -984,7 +973,7 @@ function LeaveDialog({
   failed: boolean;
   onStay: () => void;
   onDiscard: () => void;
-  onSave: () => Promise<boolean>;
+  onSave: () => void;
 }) {
   const t = useT();
   return (
@@ -1017,7 +1006,7 @@ function LeaveDialog({
             variant="primary"
             loading={saving}
             loadingLabel={t("cards.save.saving")}
-            onClick={() => void onSave()}
+            onClick={onSave}
           >
             {t("cards.leave.save")}
           </Button>

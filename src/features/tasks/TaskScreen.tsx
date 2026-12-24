@@ -11,7 +11,7 @@ import { ConfirmModal } from "../../components/modal";
 import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
-import { ApiError } from "../../lib/api";
+import { ApiError, readFailure } from "../../lib/api";
 import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { skillNames, useSkillLibrary } from "../skills";
@@ -74,16 +74,10 @@ function TaskPage({ taskId }: { taskId: string }) {
     />
   );
 
+  const failure = readFailure(query);
   let body;
-  if (query.isPending) {
-    body = (
-      <>
-        <Placeholder variant="lines" count={2} />
-        <Placeholder variant="rows" count={3} />
-      </>
-    );
-  } else if (query.isError) {
-    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+  if (failure !== null) {
+    const missing = failure instanceof ApiError && failure.code === "not_found";
     body = missing ? (
       notHere("tasks.page.notFound.body")
     ) : (
@@ -91,7 +85,7 @@ function TaskPage({ taskId }: { taskId: string }) {
         tone="failure"
         character="failed"
         title={t("tasks.page.failed")}
-        reference={query.error instanceof ApiError ? query.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={2}
         action={
           <Button variant="outline" onClick={() => void query.refetch()}>
@@ -99,6 +93,13 @@ function TaskPage({ taskId }: { taskId: string }) {
           </Button>
         }
       />
+    );
+  } else if (query.data === undefined) {
+    body = (
+      <>
+        <Placeholder variant="lines" count={2} />
+        <Placeholder variant="rows" count={3} />
+      </>
     );
   } else if (isEnded(query.data.status)) {
     // The student ended it, so it is gone from their tasks: its address says so, as a missing one does.
@@ -215,7 +216,7 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
         {task.status === "paused" && !selfPaused ? (
           <Button
             variant="outline"
-            leadingIcon={<Play strokeWidth={2} className="eulen-icon-directional" />}
+            leadingIcon={<Play strokeWidth={2} />}
             loading={acting === "resume"}
             onClick={() => void act("resume").catch(() => undefined)}
           >
