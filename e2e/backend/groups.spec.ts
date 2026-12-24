@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
+import { isolate } from "../../src/lib/i18n/isolate";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import {
   API,
@@ -136,7 +137,7 @@ test("an owner makes a group and invites someone, who previews the invite, joins
   await expect(memberPage).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(
-    memberPage.locator(".eulen-toast", { hasText: `You joined ${name}.` }),
+    memberPage.locator(".eulen-toast", { hasText: `You joined ${isolate(name)}.` }),
   ).toBeVisible();
 
   // The invite was used: opened again by the member, it says they're in and opens the group; the
