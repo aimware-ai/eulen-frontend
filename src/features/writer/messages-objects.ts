@@ -56,9 +56,7 @@ const en = {
     "{count, plural, one {# reference isn’t in your Library anymore, so it keeps the wording it had.} other {# references aren’t in your Library anymore, so they keep the wording they had.}}",
   "writer.bibliography.heading": "References",
   "writer.bibliography.empty": "References you cite are listed here.",
-  "writer.bibliography.place": "Bibliography",
 
-  "writer.pick.search": "Search your Library",
   "writer.pick.list": "Library",
   "writer.pick.empty.references":
     "You have no references yet. Add one in your Library, then cite it here.",
@@ -123,9 +121,7 @@ const ar: Record<ObjectsMessageId, string> = {
     "{count, plural, zero {كل المراجع في مكتبتك.} one {مرجع واحد لم يعد في مكتبتك، لذا يبقى بصياغته السابقة.} two {مرجعان لم يعودا في مكتبتك، لذا يبقيان بصياغتهما السابقة.} few {# مراجع لم تعد في مكتبتك، لذا تبقى بصياغتها السابقة.} many {# مرجعًا لم تعد في مكتبتك، لذا تبقى بصياغتها السابقة.} other {# مرجع لم تعد في مكتبتك، لذا تبقى بصياغتها السابقة.}}",
   "writer.bibliography.heading": "المراجع",
   "writer.bibliography.empty": "تظهر هنا المراجع التي تستشهد بها.",
-  "writer.bibliography.place": "قائمة المراجع",
 
-  "writer.pick.search": "ابحث في مكتبتك",
   "writer.pick.list": "المكتبة",
   "writer.pick.empty.references": "لا مراجع لديك بعد. أضف مرجعًا في مكتبتك، ثم استشهد به هنا.",
   "writer.pick.empty.readable": "لا شيء في مكتبتك يمكن لـ Eulen قراءته بعد.",
