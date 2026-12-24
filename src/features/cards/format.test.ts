@@ -13,6 +13,14 @@ describe("when a review is", () => {
     expect(when(intl, "2026-12-09T23:00:20Z", now, "UTC")).toBe("this minute");
   });
 
+  it("says an hour, never sixty minutes, for what rounds up to one", () => {
+    expect(when(intl, "2026-12-09T23:59:20Z", now, "UTC")).toBe("in 59 minutes");
+    expect(when(intl, "2026-12-09T23:59:40Z", now, "UTC")).toBe("in 1 hour");
+    // The same across midnight, and looking back.
+    expect(when(intl, "2026-12-10T00:29:40Z", at("2026-12-09T23:30:00Z"), "UTC")).toBe("in 1 hour");
+    expect(when(intl, "2026-12-09T22:00:20Z", now, "UTC")).toBe("1 hour ago");
+  });
+
   it("counts calendar days in the student's time zone, not 24-hour spans", () => {
     // Six hours ahead but on the next date: tomorrow.
     expect(when(intl, "2026-12-10T05:00:00Z", now, "UTC")).toBe("tomorrow");

@@ -50,6 +50,7 @@ import {
   useWorkspaceLayout,
   Workspace,
 } from "./Workspace";
+import { isComposing } from "../../lib/composing";
 
 /**
  * A deck's editing area (31-writer-architecture.md §17.4, W22, W23, W25; 37-writer-document-workspace.md
@@ -311,7 +312,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const notesLength = characters(notes);
 
   const onTitleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (readOnly || event.nativeEvent.isComposing) return;
+    if (readOnly || isComposing(event)) return;
     const field = event.currentTarget;
     const end = field.value.length;
     if (event.key === "Enter") {
@@ -335,7 +336,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   };
 
   const onPointKey = (event: KeyboardEvent<HTMLTextAreaElement>, at: number) => {
-    if (readOnly || event.nativeEvent.isComposing) return;
+    if (readOnly || isComposing(event)) return;
     const field = event.currentTarget;
     const text = field.value;
     const start = field.selectionStart;

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { createDraftsStore, draftsStorageKey, EMPTY_DRAFT, NEW_DRAFT } from "./store";
+import {
+  createDraftsStore,
+  type Draft,
+  type DraftAttachment,
+  draftsStorageKey,
+  EMPTY_DRAFT,
+  leftAfter,
+  NEW_DRAFT,
+  withQuestion,
+  withRefused,
+} from "./store";
 
 const USER = "user-1";
 
@@ -164,5 +174,69 @@ describe("drafts", () => {
 
     store.getState().clear();
     expect(store.getState().drafts).toEqual({});
+  });
+});
+
+/** A file the backend has. */
+const file = (localId: string): DraftAttachment => ({
+  localId,
+  name: `${localId}.pdf`,
+  size: 10,
+  mime: "application/pdf",
+  stage: "uploaded",
+  progress: null,
+  serverId: `s-${localId}`,
+  failure: null,
+});
+
+describe("what a send takes, and what stays", () => {
+  const sent: Draft = {
+    text: "What moves water?",
+    attachments: [file("f1")],
+    scope: { kind: "attachment", items: [{ id: "s-f1", label: "f1.pdf" }] },
+    skills: { citation_style: "apa" },
+    mode: "queue",
+  };
+
+  it("leaves nothing of a draft that was only sent", () => {
+    expect(leftAfter(sent, sent)).toEqual(EMPTY_DRAFT);
+  });
+
+  it("keeps the words, files and choices added after it", () => {
+    const scope = { kind: "course_context", items: [] } as const;
+    const skills = { study_method: "teach-back" };
+    const now: Draft = {
+      ...sent,
+      text: "What moves water? And salt?",
+      attachments: [file("f1"), file("f2")],
+      scope,
+      skills,
+    };
+    expect(leftAfter(now, sent)).toEqual({
+      text: "And salt?",
+      attachments: [file("f2")],
+      scope,
+      skills,
+      mode: "queue",
+    });
+  });
+
+  it("keeps everything where the sent words themselves were changed", () => {
+    expect(leftAfter({ ...sent, text: "What moves salt?" }, sent).text).toBe("What moves salt?");
+  });
+
+  it("puts a refused message back before what was written since", () => {
+    expect(withRefused(EMPTY_DRAFT, sent)).toEqual(sent);
+    const since = { ...EMPTY_DRAFT, text: "And salt?", attachments: [file("f2")] };
+    expect(withRefused(since, sent)).toEqual({
+      ...sent,
+      text: "What moves water?\n\nAnd salt?",
+      attachments: [file("f1"), file("f2")],
+    });
+  });
+
+  it("never puts a follow-up question over words already there", () => {
+    expect(withQuestion(EMPTY_DRAFT, "Why?").text).toBe("Why?");
+    expect(withQuestion({ ...EMPTY_DRAFT, text: "Mine" }, "Why?").text).toBe("Mine");
   });
 });

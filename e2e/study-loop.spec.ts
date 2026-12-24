@@ -275,6 +275,74 @@ test("says a limit before anything is written, and keeps the words", async ({ pa
   expect(await wcagViolations(page)).toEqual([]);
 });
 
+/** Holds one request until the test lets it go, answering with `response`. */
+async function hold(page: Page, path: string, response: { status: number; json: unknown }) {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  await page.route(`${API_ORIGIN}${path}`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await released;
+    return route.fulfill(response);
+  });
+  return release;
+}
+
+test("keeps what is typed while a new chat's first message is on its way", async ({ page }) => {
+  const sent = await open(page, "/");
+  const create = await hold(page, "/v1/threads", { status: 201, json: thread() });
+  await hold(page, `/v1/threads/${THREAD}/messages`, { status: 503, json: {} });
+  const accepted = page.waitForRequest(
+    (request) => request.method() === "POST" && request.url().endsWith(`/${THREAD}/messages`),
+  );
+  await field(page).fill("What moves water?");
+  await field(page).press("Enter");
+  await field(page).press("End");
+  await field(page).pressSequentially(" And salt?");
+  create();
+  // The student doesn't stop typing for the thread to be made and its address to be taken.
+  await field(page).pressSequentially(" And sugar, in a plant's cells?", { delay: 15 });
+  await expect(page).toHaveURL(new RegExp(`/chat/${THREAD}$`));
+  expect((await accepted).postDataJSON()).toMatchObject({ content: "What moves water?" });
+  await expect(field(page)).toHaveValue("And salt? And sugar, in a plant's cells?");
+  expect(sent.filter((each) => each.method === "POST" && each.path === "/v1/threads")).toEqual([]);
+});
+
+test("a refused message comes back before what was typed after it", async ({ page }) => {
+  await open(page, `/chat/${THREAD}`);
+  const refuse = await hold(page, `/v1/threads/${THREAD}/messages`, {
+    status: 409,
+    json: { error: { code: "queue_full", message: "Too many messages are waiting." } },
+  });
+  await field(page).fill("What moves water?");
+  await field(page).press("Enter");
+  await expect(field(page)).toHaveValue("");
+  await field(page).pressSequentially("And salt?");
+  refuse();
+  await expect(field(page)).toHaveValue("What moves water?\n\nAnd salt?");
+});
+
+test("keeps what is typed while Council is being asked", async ({ page }) => {
+  await open(page, `/chat/${THREAD}`);
+  const start = await hold(page, `/v1/threads/${THREAD}/council`, {
+    status: 201,
+    json: {
+      id: "6d1f0000-0000-4000-8000-0000000000c1",
+      thread_id: THREAD,
+      user_id: ME,
+      status: "queued",
+      question: "What moves water?",
+      message_id: null,
+      cancel_requested: false,
+    },
+  });
+  await field(page).fill("What moves water?");
+  await page.getByRole("button", { name: "Council", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Council" }).click();
+  await field(page).press("End");
+  await field(page).pressSequentially(" And salt?");
+  start();
+  await expect(field(page)).toHaveValue("And salt?");
+});
+
 test("says when a message that waits for its reset is answered, and lets it be sent", async ({
   page,
 }) => {

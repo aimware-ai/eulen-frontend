@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import type { FormulaElement, MathElement } from "./content";
 import { addParagraph, atClosedTop, currentFormula } from "./insert";
 import { stepCell } from "./tables";
+import { isComposing } from "../../lib/composing";
 
 /**
  * The keys that move around what a document holds besides text (32-writer.md §4.9): Tab from cell to
@@ -15,7 +16,7 @@ export function handleObjectKey(
   actions: { editFormula: (element: FormulaElement | MathElement) => void },
 ): boolean {
   // A key that is choosing a word in an input method is not the editor's.
-  if (event.nativeEvent.isComposing || event.altKey) return false;
+  if (isComposing(event) || event.altKey) return false;
   const mod = event.ctrlKey || event.metaKey;
   const handled = () => {
     event.preventDefault();

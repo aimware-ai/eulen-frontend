@@ -5,6 +5,7 @@ import { cue, soundInput } from "../../lib/sound/sound";
 import { IconButton } from "../button";
 import { Input, type InputProps } from "../input";
 import { Tooltip } from "../tooltip";
+import { isComposing } from "../../lib/composing";
 
 /**
  * Search field: words to find something by, in one line (docs/design/components/SearchField.md). It
@@ -92,7 +93,7 @@ export function SearchField({
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
         // Escape takes the words away first; only an empty field lets it go on (a dialog closes).
-        if (event.key === "Escape" && clearable && !event.nativeEvent.isComposing) {
+        if (event.key === "Escape" && clearable && !isComposing(event)) {
           event.preventDefault();
           event.stopPropagation();
           change("");

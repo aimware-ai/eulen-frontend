@@ -14,6 +14,7 @@ import { LIMITS } from "./content";
 import { Formula } from "../answer/Formula";
 import { bareTex, type FormulaDraft } from "./insert";
 import { useT } from "./words";
+import { isComposing } from "../../lib/composing";
 
 const EXAMPLE = String.raw`\frac{a}{b}`;
 
@@ -75,7 +76,7 @@ export function FormulaDialog({
               ref={field}
               {...(missing ? { error: t("writer.formula.missing") } : {})}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
+                if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                   event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
                 }

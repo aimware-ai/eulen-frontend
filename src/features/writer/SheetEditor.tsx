@@ -67,6 +67,7 @@ import { isolate } from "../../lib/i18n/isolate";
 import { useT } from "./words";
 import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
 import "./sheet.css";
+import { isComposing } from "../../lib/composing";
 
 /**
  * A spreadsheet's editing area (31-writer-architecture.md §17.3, W18–W23, W25): the formula bar, the
@@ -145,7 +146,7 @@ function sameCell(a: SheetCell | null | undefined, b: SheetCell | null | undefin
 
 /** Whether a key types a character (and so starts writing a cell): not a shortcut, not a named key. */
 function typesCharacter(event: KeyboardEvent): boolean {
-  if (event.nativeEvent.isComposing || event.metaKey) return false;
+  if (isComposing(event) || event.metaKey) return false;
   // Ctrl with Alt is AltGr on many keyboards, which types characters; Ctrl alone is a shortcut.
   if (event.ctrlKey && !event.altKey) return false;
   return Array.from(event.key).length === 1;
@@ -480,7 +481,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
       return;
     // A key that is part of composing text (an input method's "Process") is the composition's: what it
     // composes arrives in the typing field, and writing starts from it (`beginFromSink`).
-    if (event.nativeEvent.isComposing || event.key === "Process") return;
+    if (isComposing(event) || event.key === "Process") return;
     const mod = event.ctrlKey || event.metaKey;
     const extend = event.shiftKey;
     const run = (action: () => void) => {
@@ -753,7 +754,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
   const barText = writingHere?.text ?? editingText(activeCell);
 
   const onBarKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return;
+    if (isComposing(event)) return;
     if (event.key === "Enter") {
       event.preventDefault();
       commitAndMove(0, event.shiftKey ? -1 : 1);
@@ -767,7 +768,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
   };
 
   const onCellFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return;
+    if (isComposing(event)) return;
     if (event.key === "Enter") {
       event.preventDefault();
       commitAndMove(0, event.shiftKey ? -1 : 1);

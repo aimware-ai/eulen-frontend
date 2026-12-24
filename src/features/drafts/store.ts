@@ -89,6 +89,39 @@ export function isEmptyDraft(draft: Draft): boolean {
   );
 }
 
+/** What was typed after `sent`: what follows it, or everything where its own words were changed. */
+export function typedSince(text: string, sent: string): string {
+  return text.startsWith(sent) ? text.slice(sent.length).trimStart() : text;
+}
+
+/** What of `draft` came after `sent` was taken from it, for the next message (doc 19 §7). */
+export function leftAfter(draft: Draft, sent: Draft): Draft {
+  const taken = new Set(sent.attachments.map((attachment) => attachment.localId));
+  return {
+    ...EMPTY_DRAFT,
+    text: typedSince(draft.text, sent.text),
+    attachments: draft.attachments.filter((attachment) => !taken.has(attachment.localId)),
+    scope: draft.scope === sent.scope ? null : draft.scope,
+    skills: draft.skills === sent.skills ? {} : draft.skills,
+  };
+}
+
+/** A refused message put back into `draft`, before what was written since (doc 19 §7). */
+export function withRefused(draft: Draft, refused: Draft): Draft {
+  return {
+    text: draft.text.trim() === "" ? refused.text : `${refused.text}\n\n${draft.text}`,
+    attachments: [...refused.attachments, ...draft.attachments],
+    scope: draft.scope ?? refused.scope,
+    skills: { ...refused.skills, ...draft.skills },
+    mode: "queue",
+  };
+}
+
+/** A question asked from outside the field, put in it where nothing is written yet. */
+export function withQuestion(draft: Draft, question: string): Draft {
+  return draft.text.trim() === "" ? { ...draft, text: question } : draft;
+}
+
 interface DraftsState {
   drafts: Readonly<Record<string, Draft>>;
 }
