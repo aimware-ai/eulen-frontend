@@ -160,6 +160,31 @@ describe("a group's shared cards", () => {
     expect(sent("POST")).toEqual([`${PATH}/${THEIRS}/copy`]);
   });
 
+  it("says when the next page did not load, and tries again", async () => {
+    const [first, second] = sets;
+    const answer = fetchMock.getMockImplementation();
+    let refused = false;
+    fetchMock.mockImplementation((input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname !== PATH)
+        return answer?.(input, init) ?? Promise.reject(new Error("unanswered"));
+      if (!url.searchParams.has("cursor")) {
+        return Promise.resolve(json({ card_sets: [first], next_cursor: "more" }));
+      }
+      if (refused) return Promise.resolve(json({ card_sets: [second], next_cursor: null }));
+      refused = true;
+      return Promise.resolve(json({ error: { code: "not_available", message: null } }, 400));
+    });
+    setup("reader");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn’t load more.");
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Optics")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("lets the owner stop anyone's, only once confirmed", async () => {
     const user = userEvent.setup();
     setup("owner");

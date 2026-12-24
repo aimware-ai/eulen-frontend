@@ -15,7 +15,8 @@ import { StateMessage } from "../../components/state-message";
 import { Textarea } from "../../components/textarea";
 import { TimePicker } from "../../components/time-picker";
 import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError, readFailure, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -195,17 +196,12 @@ function EditTask({ taskId }: { taskId: string }) {
   const renderLink = useRouterAnchor();
   const query = useTask(taskId);
   const back = { href: `/tasks/${encodeURIComponent(taskId)}`, label: t("tasks.page.back") };
-  if (query.isPending) {
-    return (
-      <Frame back={back}>
-        <Placeholder variant="block" />
-      </Frame>
-    );
-  }
+  const task = query.data;
+  const failure = readFailure(query);
   // A task the student ended is gone from their tasks, as a missing one is (§6.4).
-  const ended = query.isSuccess && isEnded(query.data.status);
-  if (query.isError || ended) {
-    const missing = ended || (query.error instanceof ApiError && query.error.code === "not_found");
+  const ended = task !== undefined && isEnded(task.status);
+  if (failure !== null || ended) {
+    const missing = ended || (failure instanceof ApiError && failure.code === "not_found");
     return (
       <Frame back={back}>
         <StateMessage
@@ -214,7 +210,7 @@ function EditTask({ taskId }: { taskId: string }) {
           {...(missing
             ? { description: t(ended ? "tasks.page.ended.body" : "tasks.page.notFound.body") }
             : {})}
-          reference={query.error instanceof ApiError ? query.error.correlationId : null}
+          reference={failure instanceof ApiError ? failure.correlationId : null}
           headingLevel={2}
           action={
             missing ? (
@@ -231,7 +227,13 @@ function EditTask({ taskId }: { taskId: string }) {
       </Frame>
     );
   }
-  const task = query.data;
+  if (task === undefined) {
+    return (
+      <Frame back={back}>
+        <Placeholder variant="block" />
+      </Frame>
+    );
+  }
   if (!isStanding(task.status) || !isTaskKind(task.kind)) {
     return (
       <Frame back={back}>
@@ -603,7 +605,7 @@ function TaskForm({
         <p className="eulen-tasks-course" dir="auto">
           {course.data === undefined
             ? t("tasks.form.course.loading")
-            : t("tasks.form.course", { course: courseLabel(locale, course.data) })}
+            : t("tasks.form.course", { course: isolate(courseLabel(locale, course.data)) })}
         </p>
       )}
 
@@ -702,7 +704,7 @@ function TaskForm({
           </p>
         )}
         <p className="eulen-tasks-muted" id="eulen-task-zone">
-          {t("tasks.form.zone", { zone: `⁨${timeZone}⁩` })}
+          {t("tasks.form.zone", { zone: isolate(timeZone) })}
         </p>
       </fieldset>
 
@@ -734,7 +736,7 @@ function TaskForm({
               ? t("tasks.form.results.new")
               : threadTitle === null
                 ? t("tasks.form.results.untitled")
-                : t("tasks.form.results.thread", { title: threadTitle })}
+                : t("tasks.form.results.thread", { title: isolate(threadTitle) })}
           </span>
         </div>
       )}

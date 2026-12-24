@@ -18,7 +18,7 @@ import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError, readFailure, useApiClient } from "../../lib/api";
 import { isolate } from "../../lib/i18n/isolate";
 import { matchesAll } from "../../lib/text/fold";
 import { useRouterAnchor } from "../chat/anchor";
@@ -260,13 +260,13 @@ function CardsTab({ set, clock }: { set: CardSet; clock: Clock }) {
       .filter((card) => matchesAll(query, [card.prompt, card.answer]))
       .toSorted((a, b) => order.compare(a.prompt, b.prompt));
   }, [cards.data, terms, query, intl.locale]);
-  if (cards.isPending) return <Placeholder variant="lines" count={6} />;
-  if (cards.isError) {
+  const failure = readFailure(cards);
+  if (failure !== null) {
     return (
       <StateMessage
         tone="failure"
         title={t("cards.set.cardsFailed")}
-        reference={cards.error instanceof ApiError ? cards.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={3}
         action={
           <Button variant="outline" onClick={() => void cards.refetch()}>
@@ -276,6 +276,7 @@ function CardsTab({ set, clock }: { set: CardSet; clock: Clock }) {
       />
     );
   }
+  if (cards.data === undefined) return <Placeholder variant="lines" count={6} />;
   return (
     <div className="eulen-cards-section">
       {terms ? (
@@ -362,13 +363,13 @@ function HistoryTab({ setId, timeZone }: { setId: string; timeZone: string | und
   const t = useT();
   const intl = useIntl();
   const attempts = useAttempts(setId);
-  if (attempts.isPending) return <Placeholder variant="lines" count={3} />;
-  if (attempts.isError) {
+  const failure = readFailure(attempts);
+  if (failure !== null) {
     return (
       <StateMessage
         tone="failure"
         title={t("cards.history.failed")}
-        reference={attempts.error instanceof ApiError ? attempts.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={3}
         action={
           <Button variant="outline" onClick={() => void attempts.refetch()}>
@@ -378,6 +379,7 @@ function HistoryTab({ setId, timeZone }: { setId: string; timeZone: string | und
       />
     );
   }
+  if (attempts.data === undefined) return <Placeholder variant="lines" count={3} />;
   if (attempts.data.length === 0)
     return <p className="eulen-cards-muted">{t("cards.history.empty")}</p>;
   return (
@@ -426,11 +428,10 @@ function SetPage({ setId }: { setId: string }) {
     </ButtonLink>
   );
 
+  const failure = readFailure(query);
   let body;
-  if (query.isPending) {
-    body = <Placeholder variant="lines" count={4} />;
-  } else if (query.isError) {
-    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+  if (failure !== null) {
+    const missing = failure instanceof ApiError && failure.code === "not_found";
     body = missing ? (
       <StateMessage
         tone="unavailable"
@@ -447,7 +448,7 @@ function SetPage({ setId }: { setId: string }) {
       <StateMessage
         tone="failure"
         title={t("cards.set.failed.title")}
-        reference={query.error instanceof ApiError ? query.error.correlationId : null}
+        reference={failure instanceof ApiError ? failure.correlationId : null}
         headingLevel={2}
         action={
           <Button variant="outline" onClick={() => void query.refetch()}>
@@ -456,6 +457,8 @@ function SetPage({ setId }: { setId: string }) {
         }
       />
     );
+  } else if (query.data === undefined) {
+    body = <Placeholder variant="lines" count={4} />;
   } else {
     const set = query.data;
     const kind = kindWords(t, set.kind);

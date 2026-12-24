@@ -361,13 +361,13 @@ function usePassage(
   ]);
 }
 
-/** Moves the reader to a page, at once under reduced motion. */
 /**
  * The page the reader is moving to, while a smooth scroll is still on its way there: pressing Next
  * twice quickly goes two pages on, not to the same next page twice.
  */
 const HeadingContext = createContext<RefObject<number | null> | null>(null);
 
+/** Moves the reader to a page, at once under reduced motion. */
 function useGoToPage() {
   const { jumpToPage } = usePdfJump();
   const reduced = useReducedMotion();
@@ -413,7 +413,6 @@ function PageField() {
         className="eulen-reader-page-input"
         inputMode="numeric"
         aria-label={intl.formatMessage({ id: "reader.pageField" })}
-        aria-describedby={undefined}
         value={shown}
         size={Math.max(2, String(pages).length)}
         onFocus={(event) => event.currentTarget.select()}

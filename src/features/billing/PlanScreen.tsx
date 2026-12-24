@@ -10,6 +10,7 @@ import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
 import { useCapabilities, useUsage } from "../capabilities";
@@ -61,8 +62,8 @@ function statusLine(t: Translate, intl: ReturnType<typeof useIntl>, capabilities
       if (institution === null) return null;
       const date = longDate(intl, account?.current_period_end ?? null);
       return date === null
-        ? t("plan.institution", { plan, institution })
-        : t("plan.institution.until", { plan, institution, date });
+        ? t("plan.institution", { plan, institution: isolate(institution) })
+        : t("plan.institution.until", { plan, institution: isolate(institution), date });
     }
     case "paying": {
       if (capabilities.status === "past_due") return t("plan.pastDue", { plan });
@@ -151,8 +152,8 @@ function ActivationKeyForm({ t, userId, email }: { t: Translate; userId: string;
               status: "success",
               title:
                 date === null
-                  ? t("plan.institution", { plan, institution })
-                  : t("plan.key.success", { plan, institution, date }),
+                  ? t("plan.institution", { plan, institution: isolate(institution) })
+                  : t("plan.key.success", { plan, institution: isolate(institution), date }),
             });
           }}
         />

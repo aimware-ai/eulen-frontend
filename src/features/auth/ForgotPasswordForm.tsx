@@ -3,6 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { Button, LinkButton } from "../../components/button";
 import { Input } from "../../components/input";
 import { type AuthFailure, useAuth } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import { AuthNotice, AuthPanel } from "./AuthPanel";
 import { failureMessageId, normalizeEmail, useT } from "./copy";
 import { useCaptcha } from "./useCaptcha";
@@ -61,7 +62,7 @@ export function ForgotPasswordForm() {
     return (
       <AuthPanel
         title={t("auth.checkEmail.title")}
-        lead={<p>{t("auth.forgot.sent.body", { email: sentTo })}</p>}
+        lead={<p>{t("auth.forgot.sent.body", { email: isolate(sentTo) })}</p>}
       >
         {back}
       </AuthPanel>

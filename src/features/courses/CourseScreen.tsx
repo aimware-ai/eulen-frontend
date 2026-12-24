@@ -27,6 +27,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { FreeAnswerUsed } from "../billing/FreeAnswer";
 import { surfaceAccess, useCapabilities, useFreeAnswer } from "../capabilities";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
@@ -218,7 +219,7 @@ function About({ course, asking }: { course: CourseDetail; asking: TopicAsking }
           <FactList
             label={t("courses.about.assessment")}
             lines={outline.assessment.map(({ name, percent }) =>
-              t("courses.about.assessment.part", { name, percent }),
+              t("courses.about.assessment.part", { name: isolate(name), percent }),
             )}
           />
           <FactList label={t("courses.about.textbooks")} lines={outline.textbooks} />
@@ -536,7 +537,6 @@ function Flashcards({ courseId }: { courseId: string }) {
   );
 }
 
-/** The conversations filed under the course, newest first. */
 /** What the person writes for this course in the Writer, and a new document filed under it. */
 function Documents({ courseId }: { courseId: string }) {
   const t = useT();
@@ -625,6 +625,7 @@ function Documents({ courseId }: { courseId: string }) {
   );
 }
 
+/** The conversations filed under the course, newest first. */
 function Conversations({ courseId }: { courseId: string }) {
   const t = useT();
   const intl = useIntl();

@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
-import { ApiError } from "../../lib/api";
+import { ApiError, readFailure } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
 import type { Card, CardResult } from "./api";
 import { CardsI18n } from "./CardsI18n";
@@ -75,7 +75,7 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
     </ButtonLink>
   );
 
-  const failed = attempt.isError ? attempt.error : cards.isError ? cards.error : null;
+  const failed = readFailure(attempt) ?? readFailure(cards);
   let body;
   if (failed !== null) {
     const missing = failed instanceof ApiError && failed.code === "not_found";

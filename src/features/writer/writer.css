@@ -165,11 +165,6 @@
   margin: 0;
 }
 
-/* Lists, Undo and Redo point along the reading direction: mirrored in Arabic. */
-.eulen-writer-mirror:dir(rtl) {
-  transform: scaleX(-1);
-}
-
 /* ---------------------------------------------------------------- The text ----------------- */
 
 .eulen-writer-surface {

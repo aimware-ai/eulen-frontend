@@ -10,6 +10,7 @@ import {
 import { ConfirmModal } from "../../components/modal";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
+import { isolate } from "../../lib/i18n/isolate";
 import { failureToast } from "../chat/failures";
 import type { StudyGroup } from "./api";
 import { useGroupActions } from "./useStudyGroups";
@@ -54,7 +55,7 @@ export function GroupMenu({ group, userId, onRename, onGone, focusAfterGone }: G
         toast({
           id: toastId,
           status: "success",
-          title: intl.formatMessage({ id: done }, { group: group.name }),
+          title: intl.formatMessage({ id: done }, { group: isolate(group.name) }),
         });
         onGone?.();
       },
@@ -75,7 +76,7 @@ export function GroupMenu({ group, userId, onRename, onGone, focusAfterGone }: G
             size="sm"
             iconOnly
             // The name in its own direction inside the sentence (CLAUDE.md §5).
-            label={intl.formatMessage({ id: "groups.menu" }, { group: `⁨${group.name}⁩` })}
+            label={intl.formatMessage({ id: "groups.menu" }, { group: isolate(group.name) })}
           >
             <Ellipsis strokeWidth={2} />
           </DropdownTrigger>
@@ -110,7 +111,7 @@ export function GroupMenu({ group, userId, onRename, onGone, focusAfterGone }: G
       <ConfirmModal
         open={confirming === "leave"}
         onOpenChange={(open) => setConfirming(open ? "leave" : null)}
-        title={intl.formatMessage({ id: "groups.leave.title" }, { group: group.name })}
+        title={intl.formatMessage({ id: "groups.leave.title" }, { group: isolate(group.name) })}
         description={intl.formatMessage({ id: "groups.leave.description" })}
         confirmLabel={intl.formatMessage({ id: "groups.leave" })}
         pendingLabel={intl.formatMessage({ id: "groups.leave.pending" })}
@@ -127,7 +128,7 @@ export function GroupMenu({ group, userId, onRename, onGone, focusAfterGone }: G
       <ConfirmModal
         open={confirming === "delete"}
         onOpenChange={(open) => setConfirming(open ? "delete" : null)}
-        title={intl.formatMessage({ id: "groups.delete.title" }, { group: group.name })}
+        title={intl.formatMessage({ id: "groups.delete.title" }, { group: isolate(group.name) })}
         description={intl.formatMessage({ id: "groups.delete.description" })}
         confirmLabel={intl.formatMessage({ id: "groups.delete" })}
         pendingLabel={intl.formatMessage({ id: "groups.delete.pending" })}

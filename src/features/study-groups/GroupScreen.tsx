@@ -7,6 +7,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Switch } from "../../components/switch";
 import { toast } from "../../components/toast/toast";
+import { isolate } from "../../lib/i18n/isolate";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -14,7 +15,7 @@ import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import type { Member, Report, StudyGroup } from "./api";
 import { InviteModal } from "./InviteModal";
-import { Failed, Section } from "./parts";
+import { Failed, More, Section } from "./parts";
 import { SharedCardSets } from "./SharedCardSets";
 import {
   useGroupActions,
@@ -84,19 +85,12 @@ function Conversations({ group, members }: { group: StudyGroup; members: Member[
             </li>
           ))}
         </ul>
-        {threads.hasNextPage ? (
-          <div>
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={threads.isFetchingNextPage}
-              loadingLabel={intl.formatMessage({ id: "groups.threads.loadingMore" })}
-              onClick={() => void threads.fetchNextPage()}
-            >
-              {intl.formatMessage({ id: "groups.threads.more" })}
-            </Button>
-          </div>
-        ) : null}
+        <More
+          hasMore={threads.hasNextPage}
+          loading={threads.isFetchingNextPage}
+          failed={threads.isFetchNextPageError}
+          onMore={() => void threads.fetchNextPage()}
+        />
       </>
     );
   }
@@ -126,9 +120,12 @@ function RemoveMember({
   return (
     <ConfirmModal
       trigger={trigger}
-      title={intl.formatMessage({ id: "groups.remove.title" }, { name, group: group.name })}
-      description={intl.formatMessage({ id: "groups.remove.description" }, { name })}
-      confirmLabel={intl.formatMessage({ id: "groups.remove.confirm" }, { name })}
+      title={intl.formatMessage(
+        { id: "groups.remove.title" },
+        { name: isolate(name), group: isolate(group.name) },
+      )}
+      description={intl.formatMessage({ id: "groups.remove.description" }, { name: isolate(name) })}
+      confirmLabel={intl.formatMessage({ id: "groups.remove.confirm" }, { name: isolate(name) })}
       pendingLabel={intl.formatMessage({ id: "groups.remove.pending" })}
       onConfirm={() =>
         removeMember({ groupId: group.id, userId }).then(onRemoved, (error: unknown) => {
@@ -351,7 +348,9 @@ function ReportRow({
                 { id: "groups.reports.when" },
                 {
                   date: intl.formatDate(new Date(report.created_at), MOMENT),
-                  thread: report.thread_title ?? intl.formatMessage({ id: "threadList.untitled" }),
+                  thread: isolate(
+                    report.thread_title ?? intl.formatMessage({ id: "threadList.untitled" }),
+                  ),
                 },
               )
             : intl.formatMessage({
@@ -372,7 +371,7 @@ function ReportRow({
               onRemoved={() => undefined}
               trigger={
                 <Button variant="outline" size="sm" disabled={!online}>
-                  {intl.formatMessage({ id: "groups.remove.confirm" }, { name: reported })}
+                  {intl.formatMessage({ id: "groups.remove.confirm" }, { name: isolate(reported) })}
                 </Button>
               }
             />

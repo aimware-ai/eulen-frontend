@@ -97,7 +97,7 @@ function SlidesToggle() {
         aria-pressed={startOpen}
         onClick={toggleStart}
       >
-        <ListTree strokeWidth={2} className="eulen-writer-mirror" />
+        <ListTree strokeWidth={2} className="eulen-icon-directional" />
       </IconButton>
     </Tooltip>
   );
@@ -419,7 +419,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
               disabled={readOnly || !history.canUndo}
               onClick={undo}
             >
-              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Undo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
           <Tooltip label={t("writer.format.redo")} side="bottom">
@@ -430,7 +430,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
               disabled={readOnly || !history.canRedo}
               onClick={redo}
             >
-              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Redo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
         </div>

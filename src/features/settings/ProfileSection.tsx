@@ -284,7 +284,8 @@ function Details({ me }: { me: Me }) {
       }
       const now = profileFieldsOf(answer.me);
       setSaved(now);
-      setFields(now);
+      // What was changed while this was on its way is kept, to be saved next.
+      setFields((current) => (current === fields ? now : current));
       setTried(false);
       // Eulen's own words when the student's studies moved (blueprint §5.10), else a plain "Saved".
       const signal = answer.signals.find((each) => each.name === "profile.context_changed");

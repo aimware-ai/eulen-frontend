@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { isolate } from "../../lib/i18n/isolate";
 import type { Me } from "../preferences";
 
 vi.mock("../../lib/sound/sound", () => ({
@@ -193,14 +194,14 @@ describe("the study groups list's row menu", () => {
     );
     await user.click(await screen.findByRole("menuitem", { name: "Delete group" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Delete Biology 101?");
+    expect(dialog).toHaveTextContent(`Delete ${isolate("Biology 101")}?`);
     expect(deletes()).toEqual([]);
     await user.click(within(dialog).getByRole("button", { name: "Delete group" }));
 
     await waitFor(() => expect(deletes()).toEqual([`/v1/study-groups/${OWNED}`]));
     await waitFor(() => expect(screen.queryByRole("link", { name: "Biology 101" })).toBeNull());
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Biology 101 was deleted." }),
+      expect.objectContaining({ title: `${isolate("Biology 101")} was deleted.` }),
     );
     expect(router.state.location.pathname).toBe("/groups");
     await waitFor(() => expect(screen.getByRole("link", { name: "Statistics" })).toHaveFocus());
@@ -217,12 +218,14 @@ describe("the study groups list's row menu", () => {
     );
     await user.click(await screen.findByRole("menuitem", { name: "Leave group" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Leave Statistics?");
+    expect(dialog).toHaveTextContent(`Leave ${isolate("Statistics")}?`);
     await user.click(within(dialog).getByRole("button", { name: "Leave group" }));
 
     await waitFor(() => expect(deletes()).toEqual([`/v1/study-groups/${JOINED}/members/${ME.id}`]));
     expect(await screen.findByRole("heading", { name: "No study groups yet" })).toBeInTheDocument();
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "You left Statistics." }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: `You left ${isolate("Statistics")}.` }),
+    );
     await waitFor(() => expect(screen.getByRole("heading", { name: "Your groups" })).toHaveFocus());
   });
 

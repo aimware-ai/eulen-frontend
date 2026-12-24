@@ -55,3 +55,42 @@ export function Failed({
     />
   );
 }
+
+/** The next page of a section's list: Show more, or that it didn't load, with the way to try again. */
+export function More({
+  hasMore,
+  loading,
+  failed,
+  onMore,
+}: {
+  hasMore: boolean;
+  loading: boolean;
+  failed: boolean;
+  onMore: () => void;
+}) {
+  const intl = useIntl();
+  if (failed) {
+    return (
+      <div className="eulen-groups-more" role="alert">
+        <span>{intl.formatMessage({ id: "groups.moreFailed" })}</span>
+        <Button variant="outline" size="sm" onClick={onMore}>
+          {intl.formatMessage({ id: "chat.tryAgain" })}
+        </Button>
+      </div>
+    );
+  }
+  if (!hasMore) return null;
+  return (
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        loading={loading}
+        loadingLabel={intl.formatMessage({ id: "groups.loadingMore" })}
+        onClick={onMore}
+      >
+        {intl.formatMessage({ id: "groups.more" })}
+      </Button>
+    </div>
+  );
+}

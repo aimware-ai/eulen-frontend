@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type IntlShape, useIntl } from "react-intl";
+import { isolate } from "../../lib/i18n/isolate";
 import { Disclosure } from "../disclosure";
 import type { CharacterState } from "../eulen-character";
 import { COUNCIL_TRAIL_MESSAGES } from "./council-trail-messages";
@@ -259,7 +260,7 @@ function useFormedAnnouncement(
     const formedNow = perspectives.filter((each) => each.formed && !before.has(each.id));
     if (formedNow.length === 0) return;
     // Isolated, so a name in the other direction cannot reorder the words around it.
-    const named = formedNow.map((each) => `⁨${perspectiveName(intl, each)}⁩`);
+    const named = formedNow.map((each) => isolate(perspectiveName(intl, each)));
     const [only] = named;
     if (formedNow.length === 1 && only !== undefined) {
       setSaid(intl.formatMessage({ id: "council.announce.formed" }, { view: only }));

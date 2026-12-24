@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { isolate } from "../../lib/i18n/isolate";
 import { DraftsProvider } from "../drafts";
 
 vi.mock("../../lib/sound/sound", () => ({
@@ -1079,7 +1080,7 @@ describe("NewSetScreen", () => {
       () => <NewSetScreen search={{ course: COURSE }} />,
       `/cards/new?course=${COURSE}`,
     );
-    expect(await screen.findByText("For Cell biology · BIO 101")).toBeVisible();
+    expect(await screen.findByText(`For ${isolate("Cell biology · BIO 101")}`)).toBeVisible();
     expect(screen.getByRole("link", { name: "Back to the course" })).toHaveAttribute(
       "href",
       `/courses/${COURSE}`,

@@ -8,6 +8,7 @@ import { Placeholder } from "../../components/placeholder";
 import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { ThreadMenu } from "../../components/thread-list";
+import { useAddressSearch } from "../../lib/address-search";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
@@ -21,9 +22,6 @@ import { OtherResults, useOtherResults } from "./OtherResults";
 import type { HistorySearch } from "./search";
 import { useThreadSearch } from "./queries";
 import "./history.css";
-
-/** How long typing rests before the search is asked for, as the Library's does (26-library.md §5). */
-const SEARCH_DELAY_MS = 300;
 
 /** The distinct words of a search, as the backend counts them closely enough to refuse more first. */
 function wordCount(q: string): number {
@@ -50,37 +48,17 @@ function SearchPage() {
   const othersPending = others.some((kind) => kind.pending);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = useState(q);
-  /** The words this page last put into the address: their arrival is not a change to follow. */
-  const [sent, setSent] = useState(q);
+  // Replaced, so Back leaves the page.
+  const [typed, setTyped] = useAddressSearch(
+    q,
+    (next) =>
+      void navigate({ to: "/search", search: next === "" ? {} : { q: next }, replace: true }),
+  );
 
   // The field takes focus as the page opens: searching is the one thing this page is for.
   useEffect(() => field.current?.focus(), []);
   // Asked for again from here, the words already typed are taken up, to change or replace.
   useSearchShortcut(() => field.current?.select());
-
-  // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
-  useEffect(() => {
-    const next = typed.trim();
-    if (next === q) return undefined;
-    const timer = setTimeout(() => {
-      setSent(next);
-      void navigate({
-        to: "/search",
-        search: next === "" ? {} : { q: next },
-        replace: true,
-      });
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [typed, q, navigate]);
-
-  // The address changed some other way (Back, a link): the field follows it, during this render. The
-  // words this page sent arriving are not followed, so a key typed meanwhile is never undone.
-  const [followed, setFollowed] = useState(q);
-  if (followed !== q) {
-    setFollowed(q);
-    if (q !== sent && q !== typed.trim()) setTyped(q);
-  }
 
   const found: ThreadSearchResult[] = useMemo(() => {
     const seen = new Set<string>();

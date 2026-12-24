@@ -266,6 +266,30 @@ describe("following a turn", () => {
     expect(queued.requests.map((each) => each.method)).toEqual(["GET", "DELETE"]);
   });
 
+  it("offers the stop again when it could not be carried out", async () => {
+    let failing = true;
+    const fake = fakeClient({
+      [`POST /v1/generations/${GENERATION}/cancel`]: () => {
+        if (failing) throw new Error("offline");
+        return {
+          id: GENERATION,
+          message_id: MESSAGE,
+          status: "streaming",
+          created_at: "2026-12-05T01:00:00Z",
+        };
+      },
+    });
+    const { handle, latest } = follow(fake);
+    emit(fake.options(), "accepted", { request: request() });
+    await expect(handle.stop()).rejects.toThrow("offline");
+    expect(latest().stopRequested).toBe(false);
+
+    failing = false;
+    await handle.stop();
+    expect(latest().stopRequested).toBe(true);
+    expect(fake.requests).toHaveLength(2);
+  });
+
   it("carries out a stop asked for before the backend named the turn, once it has", async () => {
     const fake = fakeClient({
       [`POST /v1/generations/${GENERATION}/cancel`]: () => ({

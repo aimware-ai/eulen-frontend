@@ -18,8 +18,10 @@ import { UsageHint, type UsagePool } from "../../components/usage-hint";
 import { WorkspaceDock } from "../../components/workspace-frame";
 import { RequestKey, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
+import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useOnline } from "../../lib/network/online";
+import { waitUntil } from "../../lib/wait-until";
 import {
   type Attachment,
   failureWords,
@@ -342,11 +344,7 @@ export function ChatComposer({
   // the backend reports them.
   useEffect(() => {
     if (refusal?.resetAt == null) return undefined;
-    const timer = setTimeout(
-      () => setRefusal(null),
-      Math.max(0, refusal.resetAt.getTime() - Date.now()),
-    );
-    return () => clearTimeout(timer);
+    return waitUntil(refusal.resetAt, () => setRefusal(null));
   }, [refusal]);
   const lifted =
     (refusal !== null &&
@@ -373,14 +371,10 @@ export function ChatComposer({
   const refetchUsage = usageQuery.refetch;
   useEffect(() => {
     if (blockEnds === null) return undefined;
-    const timer = setTimeout(
-      () => {
-        setPassed(blockEnds);
-        void refetchUsage();
-      },
-      Math.max(0, new Date(blockEnds).getTime() - Date.now()),
-    );
-    return () => clearTimeout(timer);
+    return waitUntil(new Date(blockEnds), () => {
+      setPassed(blockEnds);
+      void refetchUsage();
+    });
   }, [blockEnds, refetchUsage]);
   const standing = block === null || (blockEnds !== null && blockEnds === passed) ? null : block;
   /** When a message sent now is answered, where it is accepted and waits for its limit to reset. */
@@ -737,7 +731,10 @@ export function ChatComposer({
     const major = person.major?.name ?? null;
     const university = person.university?.name ?? null;
     if (major !== null && university !== null) {
-      return t("sourcePicker.course.both", { major, university });
+      return t("sourcePicker.course.both", {
+        major: isolate(major),
+        university: isolate(university),
+      });
     }
     return major ?? university;
   };

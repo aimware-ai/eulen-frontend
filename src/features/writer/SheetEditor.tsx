@@ -90,10 +90,10 @@ const SIZE_REM = {
 /** The least the grid shows, and how far it reaches past the used cells to grow into. */
 const SHOWN = { rows: 50, columns: 26 } as const;
 const MARGIN = { rows: 20, columns: 5 } as const;
-/** Rows and columns drawn beyond each edge of the view, so a page key or a fast scroll finds them ready. */
 /** How far, in CSS pixels, a held pointer moves before a press becomes a drag that selects. */
 const DRAG_START = 4;
 
+/** Rows and columns drawn beyond each edge of the view, so a page key or a fast scroll finds them ready. */
 const OVERSCAN = { rows: 6, columns: 2 } as const;
 
 /** The shortcuts the area answers to, by physical key (`KeyboardEvent.code`), the same in either language. */
@@ -814,7 +814,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={undo}
             >
-              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Undo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
           <Tooltip label={t("writer.format.redo")} side="bottom">
@@ -826,7 +826,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={redo}
             >
-              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+              <Redo2 strokeWidth={2} className="eulen-icon-directional" />
             </IconButton>
           </Tooltip>
         </div>

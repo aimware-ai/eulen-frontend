@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, CircleSlash, Lightbulb, MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
+import { isolate } from "../../lib/i18n/isolate";
 import { Disclosure } from "../disclosure";
 
 /** Where one view of the question stands (`features/council/trail.ts`, `TrailPerspective`). */
@@ -125,7 +126,7 @@ export function PerspectiveRow({
             // Named with its view, so a list of rows' "Read the full view" can be told apart by ear.
             label={intl.formatMessage(
               { id: "council.view.read" },
-              { view: `⁨${name}⁩`, hidden: visuallyHidden },
+              { view: isolate(name), hidden: visuallyHidden },
             )}
           >
             <div className="eulen-perspective-full-body">{renderFullView()}</div>

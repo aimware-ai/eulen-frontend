@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "../../components/toast/Toaster";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { isolate } from "../../lib/i18n/isolate";
 import { setDeviceLocale } from "../../lib/i18n/preference";
 import { ME_KEY, type Me } from "../preferences";
 
@@ -251,7 +252,9 @@ describe("CoursesScreen", () => {
     );
     setup(CoursesScreen);
     expect(
-      await screen.findByText("From the study plan of Biology at Northfield University."),
+      await screen.findByText(
+        `From the study plan of ${isolate("Biology")} at ${isolate("Northfield University")}.`,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Semester 1" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Cell biology/ })).toHaveAttribute(
@@ -402,14 +405,14 @@ describe("CoursesScreen", () => {
     setup(CoursesScreen);
     const field = await screen.findByRole("searchbox", { name: "Search courses" });
     await userEvent.type(field, "zzz");
-    expect(await screen.findByText("No course matches “zzz”.")).toBeInTheDocument();
+    expect(await screen.findByText(`No course matches “${isolate("zzz")}”.`)).toBeInTheDocument();
     failing = true;
     await userEvent.type(field, "q");
     const alert = await screen.findByRole("alert", {}, { timeout: 5000 });
     expect(alert).toHaveTextContent("Couldn’t search the courses");
     failing = false;
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("No course matches “zzzq”.")).toBeInTheDocument();
+    expect(await screen.findByText(`No course matches “${isolate("zzzq")}”.`)).toBeInTheDocument();
   });
 
   it("shows the catalogue's Arabic names in Arabic", async () => {
@@ -603,7 +606,7 @@ describe("CourseScreen", () => {
     );
     expect(screen.getByText("CHE 101")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "How it’s marked" }));
-    expect(await screen.findByText("Final exam: 50%")).toBeInTheDocument();
+    expect(await screen.findByText(`${isolate("Final exam")}: 50%`)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Books" })).toBeNull();
     expect(screen.getByRole("link", { name: /The university’s page/ })).toHaveAttribute(
       "href",

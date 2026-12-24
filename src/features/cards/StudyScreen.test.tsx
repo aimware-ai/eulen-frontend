@@ -395,6 +395,32 @@ describe("studying a set", () => {
     });
   });
 
+  it("leaves as asked once a save under way when leaving has finished", async () => {
+    keepOrder();
+    serveSet([FLASH_1]);
+    serveSave(`/v1/card-sets/${SET}/attempts`, [true]);
+    const answers = fetchMock.getMockImplementation();
+    if (answers === undefined) throw new Error("Nothing answers the requests.");
+    const held = Promise.withResolvers<void>();
+    fetchMock.mockImplementation(async (input, init) => {
+      if (init?.method === "POST") await held.promise;
+      return answers(input, init);
+    });
+    const user = userEvent.setup();
+    const { router } = setup(
+      () => <SetStudyScreen setId={SET} scope="all" attempt={null} />,
+      `/cards/${SET}/study`,
+    );
+    await user.click(await screen.findByRole("button", { name: /Show answer/ }));
+    await user.click(await screen.findByRole("button", { name: /Got it/ }));
+    // The whole session is being saved: leaving now waits for it.
+    void router.navigate({ to: "/cards" });
+    await screen.findByRole("dialog", { name: "Save the 1 card you’ve answered?" });
+    held.resolve();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cards"));
+    expect(calls("POST", `/v1/card-sets/${SET}/attempts`)).toHaveLength(1);
+  });
+
   it("checks a focused choice with Enter, and asks before any navigation drops an answer", async () => {
     keepOrder();
     serveSet([CHOICE, FLASH_1]);

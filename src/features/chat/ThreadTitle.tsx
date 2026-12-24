@@ -5,6 +5,7 @@ import { AvatarGroup } from "../../components/avatar";
 import { ThreadHeader } from "../../components/thread-header";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
+import { isolate } from "../../lib/i18n/isolate";
 import { useFileThread, useThreadDetail } from "../conversation";
 import { courseLabel, languageOf } from "../courses/api";
 import { useCourse } from "../courses/queries";
@@ -48,7 +49,7 @@ function Members({ groupId }: { groupId: string }) {
 function CourseLink({ label, courseId }: { label: string | undefined; courseId: string }) {
   const intl = useIntl();
   if (label === undefined) return null;
-  const named = intl.formatMessage({ id: "chat.course.link" }, { course: label });
+  const named = intl.formatMessage({ id: "chat.course.link" }, { course: isolate(label) });
   return (
     <Tooltip label={named} side="bottom">
       <RouterAnchor
@@ -110,7 +111,7 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
         if (target !== null) return;
         toast({
           id: `course-${thread.id}`,
-          title: intl.formatMessage({ id: "chat.course.left" }, { course: named }),
+          title: intl.formatMessage({ id: "chat.course.left" }, { course: isolate(named) }),
           action: {
             label: intl.formatMessage({ id: "chat.undo" }),
             onAction: () => fileUnder(courseId, named),

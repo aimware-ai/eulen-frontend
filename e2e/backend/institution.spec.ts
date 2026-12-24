@@ -229,7 +229,7 @@ test("a key waiting for this account also fills in Plan and usage's form", async
   await expect(page.getByRole("textbox", { name: "Activation key" })).toHaveValue(key);
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(
-    page.getByRole("dialog", { name: new RegExp(`^You’re on Plus through ${institution.name}`) }),
+    page.getByRole("dialog", { name: new RegExp(`^You’re on Plus through .${institution.name}`) }),
   ).toBeVisible();
   expect(await storedPlan(student)).toMatchObject({ tier: "plus", status: "institutional" });
 });

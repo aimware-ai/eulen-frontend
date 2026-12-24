@@ -5,6 +5,7 @@ import { Disclosure } from "../../components/disclosure";
 import { RadioGroup, Radio } from "../../components/radio";
 import { Spinner } from "../../components/spinner/Spinner";
 import { Textarea } from "../../components/textarea";
+import { isolate } from "../../lib/i18n/isolate";
 import { useRouterAnchor } from "../chat/anchor";
 import type { EditTarget } from "./api";
 import { type AskFailure, AskFailureMessage } from "./failures";
@@ -23,7 +24,7 @@ const START_WORDS = 48;
 /** A part's opening words, short enough to name it in a sentence, isolated in their own direction. */
 export function opening(text: string): string {
   const start = text.length > START_WORDS ? `${text.slice(0, START_WORDS).trimEnd()}…` : text;
-  return `⁨${start}⁩`;
+  return isolate(start);
 }
 
 /**

@@ -586,7 +586,7 @@ test("10a. an activation key puts the student on their institution's plan", asyn
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(
     page.getByRole("dialog", {
-      name: new RegExp(`^You’re on Plus through ${institution.name}, paid through `),
+      name: new RegExp(`^You’re on Plus through .${institution.name}., paid through `),
     }),
   ).toBeVisible();
   expect(await storedPlan(student)).toMatchObject({
@@ -688,7 +688,7 @@ test("10d. the answer to a redemption lost on the way back: the page reads the p
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(
     page.getByRole("dialog", {
-      name: new RegExp(`^You’re on Pro through ${institution.name}, paid through `),
+      name: new RegExp(`^You’re on Pro through .${institution.name}., paid through `),
     }),
   ).toBeVisible();
   expect(await lostAnswers()).toContainEqual({

@@ -24,7 +24,7 @@ import { kindWords, useT } from "../cards/words";
 import { failureToast } from "../chat/failures";
 import { useMe } from "../preferences/usePreferences";
 import type { GroupCardSet, Member, StudyGroup } from "./api";
-import { Failed, Section } from "./parts";
+import { Failed, More, Section } from "./parts";
 import { useCardSetActions, useGroupCards, useGroupCardSets } from "./useGroupCardSets";
 import { useNameOf } from "./useStudyGroups";
 
@@ -253,18 +253,12 @@ function CardSets({ group, members }: { group: StudyGroup; members: Member[] | u
             <SetRow key={set.card_set_id} group={group} set={set} nameOf={nameOf} />
           ))}
         </ul>
-        {sets.hasNextPage ? (
-          <div>
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={sets.isFetchingNextPage}
-              onClick={() => void sets.fetchNextPage()}
-            >
-              {t("cards.more")}
-            </Button>
-          </div>
-        ) : null}
+        <More
+          hasMore={sets.hasNextPage}
+          loading={sets.isFetchingNextPage}
+          failed={sets.isFetchNextPageError}
+          onMore={() => void sets.fetchNextPage()}
+        />
       </>
     );
   }

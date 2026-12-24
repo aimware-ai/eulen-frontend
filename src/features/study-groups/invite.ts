@@ -25,7 +25,13 @@ function isKept(value: unknown): value is Kept {
 
 /** Keeps the invite from a link's fragment (`#<token>`), the newest one opened replacing any other. */
 export function keepInvite(fragment: string, now = Date.now()): void {
-  const token = decodeURIComponent(fragment.replace(/^#/, "")).trim();
+  let token = fragment.replace(/^#/, "");
+  try {
+    token = decodeURIComponent(token);
+  } catch {
+    // A malformed escape: the characters as they are.
+  }
+  token = token.trim();
   if (token === "") return;
   try {
     window.localStorage.setItem(INVITE_KEY, JSON.stringify({ token, at: now } satisfies Kept));

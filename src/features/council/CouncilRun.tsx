@@ -364,7 +364,7 @@ function FullView({
     queryFn: ({ signal }) => fetchCouncil(client, sessionId, signal),
     staleTime: untilEnded,
   });
-  if (detail.isError) {
+  if (detail.data === undefined && detail.isError) {
     return (
       <>
         <output className="eulen-perspective-full-status" dir="auto">

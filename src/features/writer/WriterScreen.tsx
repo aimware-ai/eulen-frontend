@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Ellipsis, FileDown, History, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import {
@@ -19,6 +19,7 @@ import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
+import { useAddressSearch } from "../../lib/address-search";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useCapabilities } from "../capabilities";
@@ -227,9 +228,6 @@ function NewButtons({ course }: { course: string | null }) {
   );
 }
 
-/** How long typing rests before the search is asked for, as the Library's does (26-library.md §5). */
-const SEARCH_DELAY_MS = 300;
-
 /** The address of a search: what is empty is left out of it. */
 function searchOf(q: string, course: string | null): WriterSearch {
   return { ...(q === "" ? {} : { q }), ...(course === null ? {} : { course }) };
@@ -284,7 +282,6 @@ function Documents() {
   const navigate = useNavigate();
   // Checked again here, so the page reads the same words wherever it is drawn.
   const { q = "", course = null } = validateWriterSearch(useSearch({ strict: false }));
-  const [typed, setTyped] = useState(q);
   const [removed, setRemoved] = useState(false);
   const removedButton = useRef<HTMLButtonElement>(null);
   const filtered = q !== "" || course !== null;
@@ -292,22 +289,7 @@ function Documents() {
   const show = (next: WriterSearch) =>
     void navigate({ to: "/writer", search: next, replace: true });
 
-  // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
-  useEffect(() => {
-    const next = typed.trim();
-    if (next === q) return undefined;
-    const timer = setTimeout(() => {
-      void navigate({ to: "/writer", search: searchOf(next, course), replace: true });
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [typed, q, course, navigate]);
-
-  // The address changed some other way (Back, a link): the field follows it, during this render.
-  const [followed, setFollowed] = useState(q);
-  if (followed !== q) {
-    setFollowed(q);
-    if (q !== typed.trim()) setTyped(q);
-  }
+  const [typed, setTyped] = useAddressSearch(q, (next) => show(searchOf(next, course)));
   const online = useOnline();
   const [now] = useState(() => Date.now());
   const query = useDocuments({ q, course });

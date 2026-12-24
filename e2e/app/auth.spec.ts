@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isolate } from "../../src/lib/i18n/isolate";
 import {
   API,
   AUTH,
@@ -36,7 +37,7 @@ test.describe("signing up", () => {
     await page.getByLabel("Password", { exact: true }).fill("a long and private passphrase");
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your email");
-    await expect(page.getByText(`If ${email} is new to Eulen`)).toBeVisible();
+    await expect(page.getByText(`If ${isolate(email)} is new to Eulen`)).toBeVisible();
 
     const link = await mailedLink(email, "Confirm");
     expect(new URL(link).searchParams.get("redirect_to")).toBe(
@@ -190,7 +191,7 @@ test.describe("signing in", () => {
     await page.waitForTimeout(1100);
     await page.getByRole("button", { name: "Send a new link" }).click();
     await expect(
-      page.getByText(`If ${email} is waiting to be confirmed, we sent it a new link.`),
+      page.getByText(`If ${isolate(email)} is waiting to be confirmed, we sent it a new link.`),
     ).toBeVisible();
     await expect.poll(() => mailCount(email), { timeout: 20_000 }).toBe(2);
   });
@@ -206,7 +207,7 @@ test.describe("resetting a password", () => {
     await page.goto("/forgot-password");
     await page.getByLabel("Email").fill(account.email);
     await page.getByRole("button", { name: "Send link" }).click();
-    await expect(page.getByText(`If an account uses ${account.email}`)).toBeVisible();
+    await expect(page.getByText(`If an account uses ${isolate(account.email)}`)).toBeVisible();
 
     const link = await mailedLink(account.email, "Reset");
     expect(new URL(link).searchParams.get("redirect_to")).toBe(
@@ -241,7 +242,7 @@ test.describe("resetting a password", () => {
     await page.goto("/forgot-password");
     await page.getByLabel("Email").fill(account.email);
     await page.getByRole("button", { name: "Send link" }).click();
-    await expect(page.getByText(`If an account uses ${account.email}`)).toBeVisible();
+    await expect(page.getByText(`If an account uses ${isolate(account.email)}`)).toBeVisible();
     const link = await mailedLink(account.email, "Reset");
 
     const elsewhere = await browser.newContext();

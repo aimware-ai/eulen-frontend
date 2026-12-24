@@ -222,7 +222,7 @@ function Playing({
                     variant="ghost"
                     size="sm"
                     disabled={broken}
-                    leadingIcon={<Play strokeWidth={2} className="eulen-icon-directional" />}
+                    leadingIcon={<Play strokeWidth={2} />}
                     aria-label={intl.formatMessage({ id: "library.transcript.play" }, { time })}
                     onClick={() => play(passage.starts_at_seconds)}
                   >

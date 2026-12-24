@@ -9,6 +9,7 @@ import { Placeholder } from "../../components/placeholder";
 import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { useRouterAnchor } from "../chat/anchor";
 import { ExamDates } from "../exams/ExamDates";
 import type { Me } from "../preferences";
@@ -216,8 +217,10 @@ function MyCourses() {
     <>
       <p className="eulen-courses-said" dir="auto">
         {t("courses.mine.from", {
-          major: me.major.name,
-          university: university === undefined ? me.university.name : nameIn(locale, university),
+          major: isolate(me.major.name),
+          university: isolate(
+            university === undefined ? me.university.name : nameIn(locale, university),
+          ),
         })}
       </p>
       {planned.length === 0 ? (
@@ -305,7 +308,7 @@ function FindCourse({ teaching }: { teaching: NonNullable<Me["university"]> | nu
     } else if (found.data.length === 0) {
       body = (
         <p className="eulen-courses-said" dir="auto">
-          {t("courses.search.none", { query })}
+          {t("courses.search.none", { query: isolate(query) })}
         </p>
       );
     } else {
@@ -339,7 +342,7 @@ function FindCourse({ teaching }: { teaching: NonNullable<Me["university"]> | nu
       <p id={hintId} className="eulen-courses-hint">
         {teaching === null
           ? t("courses.search.hint")
-          : t("courses.teach.from", { university: teaching.name })}
+          : t("courses.teach.from", { university: isolate(teaching.name) })}
       </p>
       {teaching === null ? null : (
         <Checkbox
