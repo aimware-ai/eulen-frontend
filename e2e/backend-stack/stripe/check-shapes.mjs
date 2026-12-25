@@ -4,8 +4,8 @@
  * into shapes Stripe never returns (21-plans-usage-billing-architecture.md §16.3).
  *
  * The description is `stripe/openapi`'s `latest/openapi.spec3.sdk.json` at the commit pinned below (tag
- * `v2603`), whose `info.version` is the version eulen-backend's `stripe` 17.1.0 sends
- * (`stripe/_api_version.py`: `2026-11-18.endive`); the check refuses to run against any other. When the
+ * `v2608`), whose `info.version` is the version eulen-backend's `stripe` 17.2.0 sends
+ * (`stripe/_api_version.py`: `2026-12-16.endive`); the check refuses to run against any other. When the
  * backend's SDK moves, move `SPEC_COMMIT` to the `stripe/openapi` commit of its version, and
  * `API_VERSION` in `objects.mjs` with it.
  *
@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { API_VERSION, samples } from "./objects.mjs";
 
-const SPEC_COMMIT = "3ecf9b6dc6393a115c1e3170b62a448467387f7d";
+const SPEC_COMMIT = "920f49f142fa1e2e27890fc3cac34114ca450ad0";
 const SPEC_URL = `https://raw.githubusercontent.com/stripe/openapi/${SPEC_COMMIT}/latest/openapi.spec3.sdk.json`;
 
 async function loadSpec() {
