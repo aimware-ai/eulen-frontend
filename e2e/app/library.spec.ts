@@ -320,7 +320,7 @@ test("a reference manager's return is said once, and connecting leaves for the p
         status: "connected",
         connected_at: "2026-12-01T09:00:00Z",
         last_sync_at: "2026-12-07T09:00:00Z",
-        last_sync_outcome: "ok",
+        last_sync_outcome: "save_failed",
         last_sync_imported: 140,
         last_sync_skipped: 3,
       },
@@ -356,6 +356,9 @@ test("a reference manager's return is said once, and connecting leaves for the p
     api.requests.filter((request) => request.path === "/v1/reference-managers/zotero/complete"),
   ).toEqual([expect.objectContaining({ body: { completion: "handle-1" } })]);
   await expect(page.getByText("140 added, 3 already here")).toBeVisible();
+  await expect(
+    page.getByText("Eulen couldn’t save everything from the last sync. Sync again."),
+  ).toBeVisible();
 
   // Exact: "Disconnect" (Zotero's) also contains the word.
   await page.getByRole("button", { name: "Connect", exact: true }).click();
