@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
-import { expect, test } from "@playwright/test";
-import { useApi } from "./stack";
+import { expect, test, type Page } from "@playwright/test";
+import { confirmedAccount, NEW_CHAT, signIn, useApi } from "./stack";
 
 /**
  * The CSP test of FRONTEND_TECH_STACK.md §8.2 ("Verification", item 2), against the production image:
@@ -25,6 +25,16 @@ declare global {
     violations: { directive: string; blocked: string }[];
     injected?: boolean;
   }
+}
+
+/** Keeps every violation the page reports, from before its first script. */
+async function recordViolations(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.violations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.violations.push({ directive: event.effectiveDirective, blocked: event.blockedURI });
+    });
+  });
 }
 
 test.describe("the content security policy", () => {
@@ -58,12 +68,7 @@ test.describe("the content security policy", () => {
     context,
   }) => {
     await useApi(context);
-    await page.addInitScript(() => {
-      window.violations = [];
-      document.addEventListener("securitypolicyviolation", (event) => {
-        window.violations.push({ directive: event.effectiveDirective, blocked: event.blockedURI });
-      });
-    });
+    await recordViolations(page);
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { level: 1, name: "Sign in to Eulen" })).toBeVisible();
     // The boot script ran (it set the language and direction) and the captcha loaded and answered.
@@ -99,5 +104,31 @@ test.describe("the content security policy", () => {
       window.violations.map((violation) => violation.directive),
     );
     expect(reported).toEqual(expect.arrayContaining(["require-trusted-types-for"]));
+  });
+
+  test("lets a device's first visit tell the device apart, once, with no violation", async ({
+    page,
+    context,
+  }) => {
+    const api = await useApi(context);
+    const outside: string[] = [];
+    context.on("request", (request) => {
+      if (/fingerprint|openfpcdn/i.test(new URL(request.url()).host)) outside.push(request.url());
+    });
+    const signals = () =>
+      api.requests.filter(({ path }) => path === "/v1/me").map(({ deviceSignal }) => deviceSignal);
+    await recordViolations(page);
+    await signIn(page, await confirmedAccount());
+    // The read that may open the account carries it, worked out on the device alone.
+    expect(signals()[0]).toMatch(/^[\da-f]{32}$/);
+    expect(await page.evaluate(() => window.violations)).toEqual([]);
+    expect(outside).toEqual([]);
+
+    // The account is known here from now on, so nothing tells the device apart again.
+    const first = signals().length;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
+    await expect.poll(() => signals().length).toBeGreaterThan(first);
+    expect(signals().slice(first).filter(Boolean)).toEqual([]);
   });
 });

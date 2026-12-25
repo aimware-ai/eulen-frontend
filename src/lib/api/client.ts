@@ -9,6 +9,7 @@ import {
   isTransientStatus,
   retryAfterMs,
   retryDelay,
+  wait,
 } from "./retry";
 import {
   type EventStream,
@@ -193,28 +194,14 @@ export interface ApiClientOptions {
   tokens: AccessTokenSource;
   /** The interface language, sent as `Accept-Language` (§4.3). */
   language: () => string;
+  /**
+   * This device's signal, sent as `X-Device-Signal` with `request`s for as long as it gives one: how the
+   * backend counts the accounts opened on one device (eulen-backend `security/abuse.py`).
+   */
+  deviceSignal?: () => Promise<string | null>;
 }
 
 const log = logger("api");
-
-/** Waits `ms`, or rejects with the abort reason as soon as `signal` aborts. */
-function wait(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
 
 /**
  * One answer from the backend, read whole, whichever transport carried it: `fetch` for requests,
@@ -562,12 +549,17 @@ interface Attempted {
  * sign-in layer on every request, `Accept-Language` from the interface, only headers the backend's CORS
  * allows (`Authorization`, `Content-Type`, `Idempotency-Key`, `If-Match` when a write names the version
  * it was made against, `Last-Event-ID`, `X-Turnstile-Token` when a security check's token is given,
- * plus safelisted ones),
+ * `X-Device-Signal` while the device gives one, plus safelisted ones),
  * responses parsed with Zod, the backend's error envelope read into `ApiError` with its
  * `X-Correlation-ID`, and bounded retries with backoff and a time limit per attempt. Never cookies
  * (`credentials: "omit"`).
  */
-export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions): ApiClient {
+export function createApiClient({
+  baseUrl,
+  tokens,
+  language,
+  deviceSignal,
+}: ApiClientOptions): ApiClient {
   const origin = baseUrl.replace(/\/+$/, "");
 
   function headersFor(token: string, accept: string): Record<string, string> {
@@ -654,8 +646,11 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
   }
 
   function sendJson<Schema extends z.ZodType>(options: RequestOptions<Schema>) {
-    return (token: string) => {
+    return async (token: string) => {
       const headers = headersFor(token, "application/json");
+      const device = await deviceSignal?.();
+      options.signal?.throwIfAborted();
+      if (device) headers["X-Device-Signal"] = device;
       if (options.body !== undefined) headers["Content-Type"] = "application/json";
       if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
       if (options.ifMatch !== undefined) headers["If-Match"] = options.ifMatch;

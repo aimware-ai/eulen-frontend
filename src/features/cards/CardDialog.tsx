@@ -30,12 +30,9 @@ interface Problems {
   choices?: ReadonlyMap<number, string>;
 }
 
-/** A choice as an answer is compared: case, spacing and the punctuation around it aside (the backend's rule). */
+/** A choice as the backend compares it: as it is written, however it is spaced. `Aa` and `aa` are two. */
 function alike(choice: string): string {
-  return choice
-    .replace(/\s+/g, " ")
-    .toLowerCase()
-    .replace(/^[ .,;:!?،؛؟]+|[ .,;:!?،؛؟]+$/g, "");
+  return choice.replace(/\s+/g, " ");
 }
 
 /**

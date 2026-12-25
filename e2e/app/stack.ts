@@ -170,6 +170,7 @@ export interface ApiDouble {
     path: string;
     authorization: string | null;
     idempotencyKey: string | null;
+    deviceSignal: string | null;
     body: unknown;
   }[];
 }
@@ -427,6 +428,7 @@ export async function useApi(
         path: url.pathname,
         authorization: request.headers()["authorization"] ?? null,
         idempotencyKey: request.headers()["idempotency-key"] ?? null,
+        deviceSignal: request.headers()["x-device-signal"] ?? null,
         body: jsonBody(request),
       });
     });
@@ -449,6 +451,7 @@ export async function useApi(
       path: url.pathname,
       authorization,
       idempotencyKey: request.headers()["idempotency-key"] ?? null,
+      deviceSignal: request.headers()["x-device-signal"] ?? null,
       body: sent,
     });
     const token = authorization?.replace(/^Bearer /, "") ?? "";

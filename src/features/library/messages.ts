@@ -181,6 +181,8 @@ const en = {
   "library.import.outcome.rateLimited": "{vendor} asked Eulen to slow down. Sync again in a while.",
   "library.import.outcome.unauthorized": "{vendor} stopped letting Eulen read your library.",
   "library.import.outcome.providerError": "{vendor} didn’t answer during the last sync.",
+  "library.import.outcome.saveFailed":
+    "Eulen couldn’t save everything from the last sync. Sync again.",
   "library.import.reauthorize": "Eulen needs your permission again to read your {vendor} library.",
   "library.import.unavailable": "Not available right now",
   "library.import.returned.connected": "{vendor} is connected. Your references are on their way.",
@@ -437,6 +439,7 @@ const ar: Record<LibraryMessageId, string> = {
   "library.import.outcome.rateLimited": "طلب {vendor} من Eulen التمهّل. زامِن مجددًا بعد قليل.",
   "library.import.outcome.unauthorized": "توقّف {vendor} عن السماح لـEulen بقراءة مكتبتك.",
   "library.import.outcome.providerError": "لم يستجب {vendor} أثناء آخر مزامنة.",
+  "library.import.outcome.saveFailed": "تعذّر على Eulen حفظ كل ما في آخر مزامنة. زامِن مجددًا.",
   "library.import.reauthorize": "يحتاج Eulen إلى إذنك مجددًا لقراءة مكتبتك في {vendor}.",
   "library.import.unavailable": "غير متاح حاليًا",
   "library.import.returned.connected": "تم الاتصال بـ{vendor}. مراجعك في الطريق.",

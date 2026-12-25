@@ -1,8 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   type ApiClient,
+  backgroundDelay,
   type RequestOptions,
   type StorageUploadOptions,
 } from "../../lib/api";
@@ -93,6 +94,17 @@ const added = (calls: string[]) =>
 
 function file(name = "a.pdf", size = 1, type = "application/pdf"): File {
   return new File([new Uint8Array(size)], name, { type });
+}
+
+/** What opening a file is answered while an account has as many as it may on their way or being read. */
+function full(): ApiError {
+  return new ApiError("full", {
+    kind: "http",
+    status: 429,
+    code: "too_many_actions",
+    serverMessage: "This can start as soon as one of them finishes.",
+    retryable: false,
+  });
 }
 
 /** Lets every pending promise settle. */
@@ -201,6 +213,56 @@ describe("the Library's uploads", () => {
       uploads.retry(list()[0]?.localId ?? "");
       await settle();
       expect(list()[0]).toMatchObject({ stage: "existing", wasHere: false });
+    });
+  });
+
+  describe("while as many files as an account may have at once are still being read", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("keeps each file's place, and sends it once there is room", async () => {
+      let room = false;
+      const { uploads, list, keys } = setup((body) => {
+        if (!room) throw full();
+        return opened(body, {});
+      });
+      uploads.add([file("1.pdf"), file("2.pdf"), file("3.pdf")], ACCEPTED);
+      await vi.advanceTimersByTimeAsync(backgroundDelay(0) - 1);
+      expect(list().map(({ stage }) => stage)).toEqual(["opening", "opening", "waiting"]);
+      expect(keys).toHaveLength(2);
+      room = true;
+      await vi.advanceTimersByTimeAsync(1);
+      expect(list()).toEqual([]);
+      // Asking again is the same request: five of them, for three files.
+      expect(keys).toHaveLength(5);
+      expect(new Set(keys).size).toBe(3);
+    });
+
+    it("says why when there is still no room after the last wait, and can be tried again", async () => {
+      const { uploads, list } = setup(() => {
+        throw full();
+      });
+      uploads.add([file()], ACCEPTED);
+      await vi.runAllTimersAsync();
+      expect(list()[0]).toMatchObject({
+        stage: "failed",
+        failure: {
+          kind: "refused",
+          message: "This can start as soon as one of them finishes.",
+        },
+      });
+      expect(uploads.canRetry(list()[0]?.localId ?? "")).toBe(true);
+    });
+
+    it("stops asking for a file that was taken off the list", async () => {
+      const { uploads, list, calls } = setup(() => {
+        throw full();
+      });
+      uploads.add([file()], ACCEPTED);
+      await vi.advanceTimersByTimeAsync(0);
+      uploads.remove(list()[0]?.localId ?? "");
+      await vi.runAllTimersAsync();
+      expect(calls).toHaveLength(1);
     });
   });
 
