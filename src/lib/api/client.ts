@@ -9,6 +9,7 @@ import {
   isTransientStatus,
   retryAfterMs,
   retryDelay,
+  wait,
 } from "./retry";
 import {
   type EventStream,
@@ -196,25 +197,6 @@ export interface ApiClientOptions {
 }
 
 const log = logger("api");
-
-/** Waits `ms`, or rejects with the abort reason as soon as `signal` aborts. */
-function wait(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
 
 /**
  * One answer from the backend, read whole, whichever transport carried it: `fetch` for requests,
