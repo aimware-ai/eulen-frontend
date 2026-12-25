@@ -693,9 +693,9 @@ describe("a set's cards", () => {
   it("refuses two choices that would be marked as one answer, and says why a set refused", async () => {
     const user = userEvent.setup();
     serveCards({ kind: "quiz" }, () => [
-      servedCard(OTHER, "What moves?", "Water", {
+      servedCard(OTHER, "Which parent carries both?", "B b", {
         kind: "multiple_choice",
-        choices: ["Water", "Salt"],
+        choices: ["B b", "B B"],
       }),
     ]);
     on("PUT", `/v1/card-sets/${SET}/cards/${OTHER}`, () =>
@@ -707,14 +707,14 @@ describe("a set's cards", () => {
     const dialog = await screen.findByRole("dialog");
     const second = within(dialog).getByRole("textbox", { name: "Choice 2" });
     await user.clear(second);
-    await user.type(second, "water.");
+    await user.type(second, "B  b");
     await user.click(within(dialog).getByRole("button", { name: "Save card" }));
     expect(
       await within(dialog).findByText("Two choices say the same thing. Change one."),
     ).toBeInTheDocument();
     expect(calls("PUT", `/v1/card-sets/${SET}/cards/${OTHER}`)).toHaveLength(0);
     await user.clear(second);
-    await user.type(second, "Sugar");
+    await user.type(second, "b b");
     await user.click(within(dialog).getByRole("button", { name: "Save card" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "This set can’t take the card as it is.",
