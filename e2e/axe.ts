@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { settle } from "./settle";
 
 export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -92,16 +93,9 @@ export async function wcagViolations(
    */
   within: readonly string[] = [],
 ): Promise<Violation[]> {
-  // Text caught mid-fade (a toast title changing words) would be measured at a fraction of its
-  // contrast, so finite animations finish first; endless ones (spinners, a pending toast's shimmer) do not.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
+  // Text caught mid-fade (a popup growing in, a toast title changing words) would be measured at a
+  // fraction of its contrast.
+  await settle(page.locator(":root"));
   const scan = () => {
     const builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
     for (const selector of within) builder.include(selector);
