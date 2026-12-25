@@ -128,6 +128,46 @@ describe("createApiClient", () => {
     expect(sentHeaders(1).get("If-Match")).toBeNull();
   });
 
+  it("sends the device's signal for as long as there is one", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json(200, { id: "a" })));
+    const deviceSignal = vi
+      .fn<() => Promise<string | null>>()
+      .mockResolvedValueOnce("device-1")
+      .mockResolvedValueOnce(null);
+    const api = createApiClient({
+      baseUrl: "https://api.test",
+      tokens: tokens(),
+      language: () => "en",
+      deviceSignal,
+    });
+    const read = () => api.request({ method: "GET", path: "/v1/me", schema: itemSchema });
+    await read();
+    await read();
+    expect(sentHeaders(0).get("X-Device-Signal")).toBe("device-1");
+    expect(sentHeaders(1).get("X-Device-Signal")).toBeNull();
+  });
+
+  it("sends nothing when the caller gives up while the device's signal is read", async () => {
+    const stop = new AbortController();
+    const api = createApiClient({
+      baseUrl: "https://api.test",
+      tokens: tokens(),
+      language: () => "en",
+      deviceSignal: () => {
+        stop.abort();
+        return Promise.resolve("device-1");
+      },
+    });
+    const sent = api.request({
+      method: "GET",
+      path: "/v1/me",
+      schema: itemSchema,
+      signal: stop.signal,
+    });
+    await expect(sent).rejects.toSatisfy(isAbortError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sends a security check's token as X-Turnstile-Token only when given one, on every retry", async () => {
     vi.useFakeTimers();
     fetchMock
