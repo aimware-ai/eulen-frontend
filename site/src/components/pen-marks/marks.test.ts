@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ring } from "../scroll-path/notes";
+import { ring } from "./strokes";
 import { arrow, feather, markStrokes, numeral, star, strike } from "./marks";
 
 const box = { x: 100, y: 200, width: 24, height: 24 };
@@ -46,7 +46,7 @@ describe("About's pen marks", () => {
     const word = { x: 400, y: 100, width: 220, height: 80 };
     const drawn = bounds(markStrokes({ kind: "ring", box: word, lines: [], forward: 1, seed: 5 }));
     const moments = bounds(ring(word, 5));
-    // It still goes round the word, but well nearer it at each end than Moments' ring at this size.
+    // It still goes round the word, but well nearer it at each end than the plain ring at this size.
     expect(drawn.left).toBeLessThan(word.x);
     expect(drawn.right).toBeGreaterThan(word.x + word.width);
     expect(drawn.left - moments.left).toBeGreaterThan(12);

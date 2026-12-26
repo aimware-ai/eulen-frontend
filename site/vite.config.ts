@@ -1,18 +1,27 @@
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { LOCALE_PATHS } from "./src/locales.ts";
+import { localePath, NOT_FOUND_PATH, PAGES } from "./src/locales.ts";
 
 /**
  * Eulen's marketing site (FRONTEND_TECH_STACK.md §3.2): TanStack Start, every page rendered to static
- * HTML at build time and served as files (`server/Caddyfile`), never rendered per request. Each locale's
- * address is listed, so a page is pre-rendered in both languages whether or not anything links to it.
+ * HTML at build time and served as files (`server/Caddyfile`), never rendered per request. Every page is
+ * listed in each language, so it is pre-rendered whether or not anything links to it. What an address
+ * with no page shows is written as `404.html`, for the server to answer with.
  */
+const LANGUAGES = ["en", "ar"] as const;
+
 export default defineConfig({
   plugins: [
     tanstackStart({
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
-      pages: LOCALE_PATHS.map((path) => ({ path })),
+      pages: LANGUAGES.flatMap((locale) => [
+        ...PAGES.map((path) => ({ path: localePath(locale, path) })),
+        {
+          path: localePath(locale, NOT_FOUND_PATH),
+          prerender: { outputPath: `${localePath(locale, NOT_FOUND_PATH)}.html` },
+        },
+      ]),
     }),
     viteReact(),
   ],
@@ -24,7 +33,7 @@ export default defineConfig({
   // so both can run at once; the local backend stack allows it as an origin
   // (`e2e/backend-stack/compose.yaml`, CORS_ALLOWED_ORIGINS), so Home and Pricing read the plans.
   server: { host: "127.0.0.1", port: 5180, strictPort: true },
-  // The development server bundles these up front. The hero's showcase draws the app's chat components,
+  // The development server bundles these up front. Product's demonstrations draw the app's chat components,
   // which load their answer renderer only when an answer arrives; found that late, the dependencies
   // would be bundled mid-visit and the page reloaded under the reviewer.
   optimizeDeps: {

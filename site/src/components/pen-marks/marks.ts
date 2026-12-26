@@ -1,11 +1,10 @@
 import { type Point, resample, seeded, spline } from "../ink/ink";
-import type { Box } from "../scroll-path/path";
-import { brace, ring, type Strokes, underlines } from "../scroll-path/notes";
+import { type Box, brace, ring, type Strokes, underlines } from "./strokes";
 
 /*
  * The site pages' pen marks (docs/design/48-site-about.md §3, 49-site-institutions.md §3): the same hand
- * as the student's marks on Moments' windows (scroll-path/notes.ts), in the pages' margins. A ring, a
- * double underline and a brace are Moments' own; a star, a feather, a handwritten step number, an
+ * as the student's marks of strokes.ts, in the pages' margins. A ring, a
+ * double underline and a brace are that file's; a star, a feather, a handwritten step number, an
  * arrow and a strike through a word are drawn here (the strike for Product, 52-site-product.md §3).
  * Every mark is a few strokes in the page's pixels, built from measured boxes; their irregularity is
  * seeded, so every visit draws the same marks.
@@ -119,8 +118,7 @@ export function strike(box: Box, forward: 1 | -1, seed: number): Strokes {
 }
 
 /**
- * Each digit's strokes in a unit box (x right, y down), as a hand writes them: 1 to 8, and ١ to ٨. The
- * 3s are Moments' (scroll-path/notes.ts).
+ * Each digit's strokes in a unit box (x right, y down), as a hand writes them: 1 to 8, and ١ to ٨.
  */
 const DIGITS: Record<NumeralScript, readonly (readonly (readonly [number, number])[])[][]> = {
   latin: [
@@ -388,7 +386,7 @@ export function markStrokes({
   script = "latin",
 }: MarkTarget): Strokes {
   if (kind === "ring") {
-    // Moments' ring reaches well past a word's ends; on a large heading that runs into the word before.
+    // The plain ring reaches well past a word's ends; on a large heading that runs into the word before.
     // Drawn here, it reaches a little past them only, whatever the size of the words it rings.
     const inset = Math.max(10, box.height * 0.35) - Math.max(8, box.height * 0.12);
     return ring({ ...box, x: box.x + inset, width: Math.max(1, box.width - inset * 2) }, seed);

@@ -1,6 +1,6 @@
 /*
  * The site's header (docs/design/44-site-header.md). It lies over the top of the page, on the page's own
- * ground, so the hero's field runs up behind it; once the page has scrolled it floats on a surface of
+ * ground; once the page has scrolled it floats on a surface of
  * the page's ground, steps out of the way as the visitor reads on, and returns whenever they scroll back.
  * Its controls are the app's buttons (button.css), so they press and settle as the app's do.
  */
@@ -44,7 +44,7 @@ html {
 }
 
 .site-header {
-  /* As wide as the hero's words, so the brand stands over the headline. */
+  /* As wide as the page's words, so the brand stands over the headline. */
   --site-header-gutter: clamp(1.25rem, 7vw, 9rem);
 
   container: site-header / inline-size;
@@ -72,7 +72,7 @@ html {
 }
 
 /*
- * Over a dark ground (Moments' night, Eulen's blue, the footer) the bar is a dark glass with Ivory words,
+ * Over a dark ground (the footer's blue) the bar is a dark glass with Ivory words,
  * the app's dark brand blue for the mark, and its controls to match: the ink button turns Ivory. The
  * panel under it keeps the page's light values (below).
  */
@@ -280,7 +280,7 @@ html {
 
 .site-panel-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6) var(--space-8);
   align-items: start;
 }
@@ -304,8 +304,6 @@ html {
 }
 
 .site-panel-chapter,
-.site-panel-moment,
-.site-panel-still,
 .site-panel-onward {
   color: inherit;
   text-decoration: none;
@@ -314,8 +312,7 @@ html {
   transition: background-color var(--motion-control-color) var(--ease-standard);
 }
 
-.site-panel-chapter,
-.site-panel-moment {
+.site-panel-chapter {
   display: grid;
   align-content: center;
   gap: 0.125rem;
@@ -337,32 +334,6 @@ html {
   line-height: var(--type-footnote-leading);
 }
 
-.site-panel-moment {
-  font-size: var(--type-subhead-size);
-  line-height: var(--type-subhead-leading);
-}
-
-.site-panel-still {
-  display: grid;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-2));
-  padding: var(--space-2);
-}
-
-.site-panel-image {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top;
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-card);
-  corner-shape: var(--corner-shape);
-  background-color: var(--color-fill);
-}
-
-.site-panel-still-label,
 .site-panel-onward {
   display: inline-flex;
   align-items: center;
@@ -399,48 +370,29 @@ html {
 
 @media (hover: hover) and (pointer: fine) {
   .site-panel-chapter:hover,
-  .site-panel-moment:hover,
-  .site-panel-still:hover,
   .site-panel-onward:hover {
     background-color: var(--color-fill);
   }
 
-  .site-panel-still:hover .site-panel-arrow,
   .site-panel-onward:hover .site-panel-arrow {
     translate: 0.125rem 0;
   }
 
-  .site-panel-still:hover .site-panel-arrow:dir(rtl),
   .site-panel-onward:hover .site-panel-arrow:dir(rtl) {
     translate: -0.125rem 0;
   }
 }
 
 .site-panel-chapter:focus-visible,
-.site-panel-moment:focus-visible,
-.site-panel-still:focus-visible,
 .site-panel-onward:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 0;
 }
 
-/* A narrower wide screen, or larger text: the moments and the still go under the chapters. */
+/* A narrower wide screen, or larger text. */
 @container site-header (width < 80rem) {
   .site-panel {
     padding-inline: var(--space-6);
-  }
-
-  .site-panel-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .site-panel-featured {
-    grid-column: span 2;
-  }
-
-  .site-panel-featured .site-panel-still {
-    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-    align-items: center;
   }
 }
 
@@ -621,8 +573,6 @@ html {
   }
 
   .site-panel-chapter:focus-visible,
-  .site-panel-moment:focus-visible,
-  .site-panel-still:focus-visible,
   .site-panel-onward:focus-visible,
   .site-menu-row:focus-visible,
   .site-menu-link:focus-visible,

@@ -16,5 +16,29 @@ export function localeOf(prefix: string | undefined): SiteLocale | null {
   return prefix === SITE_LOCALES.ar.prefix ? "ar" : null;
 }
 
-/** Each locale's root address, for pre-rendering. */
-export const LOCALE_PATHS = ["/", `/${SITE_LOCALES.ar.prefix}`] as const;
+/** The locale an address belongs to, whether or not it has a page. */
+export function localeOfPath(pathname: string): SiteLocale {
+  return localeOf(pathname.split("/")[1] || undefined) ?? "en";
+}
+
+/** A page's address in a language: English at the root, Arabic under `/ar`. */
+export function localePath(locale: SiteLocale, path: string): string {
+  if (locale === "en") return path;
+  return path === "/" ? `/${SITE_LOCALES.ar.prefix}` : `/${SITE_LOCALES.ar.prefix}${path}`;
+}
+
+/** Every page, by its English address. */
+export const PAGES = [
+  "/",
+  "/product",
+  "/pricing",
+  "/institutions",
+  "/about",
+  "/privacy-and-security",
+  "/privacy",
+  "/terms",
+] as const;
+export type SitePath = (typeof PAGES)[number];
+
+/** What an address with no page shows, pre-rendered as a file the server answers a 404 with. */
+export const NOT_FOUND_PATH = "/404";

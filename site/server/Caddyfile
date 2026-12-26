@@ -1,6 +1,5 @@
 # Eulen's marketing site (FRONTEND_TECH_STACK.md §8.3): the pre-rendered pages from /srv, precompressed,
-# with the §8.2 security headers on every response. Static files only: an address with no page is a 404,
-# never a fallback page.
+# with the §8.2 security headers on every response. Static files only: an address with no page is a 404.
 {
 	admin off
 	auto_https off
@@ -45,6 +44,9 @@
 	# visit. Any other file at the root is kept for an hour.
 	handle {
 		route {
+			# What a 404 shows is no page of its own.
+			@notfound path /404 /404.html /ar/404 /ar/404.html
+			error @notfound 404
 			try_files {path} {path}/index.html
 			@html path *.html
 			header @html Cache-Control "no-cache"
@@ -56,7 +58,27 @@
 		}
 	}
 
-	# Errors (no such page or file): the status and its name, never cached.
+	# No such page: what the site says of it, in the address's language, with the 404 and never cached.
+	handle_errors 404 {
+		header -Server
+		header Cache-Control "no-store"
+		@file path /assets/*
+		handle @file {
+			respond "{err.status_code} {err.status_text}"
+		}
+		handle {
+			@arabic path /ar /ar/*
+			rewrite @arabic /ar/404.html
+			@english not path /ar/404.html
+			rewrite @english /404.html
+			file_server {
+				status 404
+				precompressed br gzip
+			}
+		}
+	}
+
+	# Any other error: the status and its name, never cached.
 	handle_errors {
 		header -Server
 		header Cache-Control "no-store"

@@ -40,12 +40,6 @@ export interface HeaderWords {
   panel: {
     /** The three groups of the Product page's chapters, by what the student does. */
     groups: readonly [HeaderGroup, HeaderGroup, HeaderGroup];
-    momentsTitle: string;
-    /** Home's moments, each to its place on Home, in Home's order. */
-    moments: readonly HeaderLink[];
-    featuredTitle: string;
-    /** A still of Home's demonstration, and the link to it. */
-    featured: HeaderLink & { image: string };
     /** All of Product, Also in Eulen, Privacy and security; then Compare plans, at the row's end. */
     onward: readonly HeaderLink[];
     compare: HeaderLink;

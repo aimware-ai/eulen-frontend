@@ -1,9 +1,9 @@
 import type { SiteLocale } from "../../locales";
-import type { CitedExchange, DraftChange } from "../home/content";
+import type { CitedExchange, DraftChange } from "../home/showcases";
 
 /*
  * What Product's demonstrations hold (docs/design/52-site-product.md §4): a moment of real use for each
- * part of Eulen, written for each language rather than translated, as Home's and the Moments' are. The
+ * part of Eulen, written for each language rather than translated. The
  * sources are the student's own material, described, never a real work quoted with words it does not
  * contain; the names are classmates', invented, and no one's in particular.
  */

@@ -29,7 +29,7 @@ import { PRODUCT_CONTENT, type TaskView } from "./content";
  * Product's demonstrations (docs/design/52-site-product.md §4): one moment of each part of Eulen, drawn
  * with the app's own components, styles and words wherever the app has them as pieces (a message, an
  * answer, the composer and its controls, a study card, the Writer's review), and otherwise drawn here
- * in the app's tokens with the feature's own words, as Moments' Library is. Each is inert and hidden from
+ * in the app's tokens with the feature's own words. Each is inert and hidden from
  * assistive technology: the chapter's words beside it say what it shows.
  */
 

@@ -41,8 +41,7 @@ function Onward({ link, onChoose }: { link: HeaderLink; onChoose: ProductPanelPr
 /**
  * Product's panel (docs/design/38-site-structure.md §3, §8; docs/design/44-site-header.md §2): under the
  * bar, as wide as the page's content, over the page, neither dimming nor moving it. The Product page's
- * eight chapters in three groups by what the student does, Home's five moments, a still of Home's
- * demonstration, then the onward links. Ordinary links, in lists named by their columns, that follows Product in the
+ * eight chapters in three groups by what the student does, then the onward links. Ordinary links, in lists named by their columns, that follows Product in the
  * document, so Tab goes from Product into it and on to Pricing. It is in the pre-rendered page whole,
  * hidden, and waits for nothing.
  */
@@ -62,37 +61,6 @@ export function ProductPanel({ id, open, words, onChoose }: ProductPanelProps) {
             ))}
           </Column>
         ))}
-        <Column title={words.momentsTitle}>
-          {words.moments.map((moment) => (
-            <li key={moment.href}>
-              <a className="site-panel-moment" href={moment.href} onClick={onChoose}>
-                {moment.label}
-              </a>
-            </li>
-          ))}
-        </Column>
-        <div className="site-panel-column site-panel-featured">
-          <p className="site-panel-title">{words.featuredTitle}</p>
-          <a className="site-panel-still" href={words.featured.href} onClick={onChoose}>
-            <img
-              className="site-panel-image"
-              src={words.featured.image}
-              alt=""
-              width={720}
-              height={450}
-              loading="lazy"
-              decoding="async"
-            />
-            <span className="site-panel-still-label">
-              {words.featured.label}
-              <ArrowRight
-                className="site-panel-arrow eulen-icon-directional"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-            </span>
-          </a>
-        </div>
       </div>
       <div className="site-panel-foot">
         {words.onward.map((link) => (
