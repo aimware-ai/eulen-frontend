@@ -13,6 +13,7 @@ import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$local
 import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
 import { Route as Char123LocaleChar125PreviewRouteImport } from './routes/{-$locale}/preview'
 import { Route as Char123LocaleChar125PreviewAboutRouteImport } from './routes/{-$locale}/preview_.about'
+import { Route as Char123LocaleChar125PreviewHomeRouteImport } from './routes/{-$locale}/preview_.home'
 import { Route as Char123LocaleChar125PreviewInstitutionsRouteImport } from './routes/{-$locale}/preview_.institutions'
 import { Route as Char123LocaleChar125PreviewNotFoundRouteImport } from './routes/{-$locale}/preview_.not-found'
 import { Route as Char123LocaleChar125PreviewPricingRouteImport } from './routes/{-$locale}/preview_.pricing'
@@ -43,6 +44,12 @@ const Char123LocaleChar125PreviewAboutRoute =
   Char123LocaleChar125PreviewAboutRouteImport.update({
     id: '/preview_/about',
     path: '/preview/about',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewHomeRoute =
+  Char123LocaleChar125PreviewHomeRouteImport.update({
+    id: '/preview_/home',
+    path: '/preview/home',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
 const Char123LocaleChar125PreviewInstitutionsRoute =
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
   '/{-$locale}/preview/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview/home': typeof Char123LocaleChar125PreviewHomeRoute
   '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
@@ -105,6 +113,7 @@ export interface FileRoutesByTo {
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
   '/{-$locale}/preview/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview/home': typeof Char123LocaleChar125PreviewHomeRoute
   '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
@@ -119,6 +128,7 @@ export interface FileRoutesById {
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
   '/{-$locale}/preview_/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview_/home': typeof Char123LocaleChar125PreviewHomeRoute
   '/{-$locale}/preview_/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview_/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview_/pricing': typeof Char123LocaleChar125PreviewPricingRoute
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview'
     | '/{-$locale}/'
     | '/{-$locale}/preview/about'
+    | '/{-$locale}/preview/home'
     | '/{-$locale}/preview/institutions'
     | '/{-$locale}/preview/not-found'
     | '/{-$locale}/preview/pricing'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview'
     | '/{-$locale}'
     | '/{-$locale}/preview/about'
+    | '/{-$locale}/preview/home'
     | '/{-$locale}/preview/institutions'
     | '/{-$locale}/preview/not-found'
     | '/{-$locale}/preview/pricing'
@@ -159,6 +171,7 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview'
     | '/{-$locale}/'
     | '/{-$locale}/preview_/about'
+    | '/{-$locale}/preview_/home'
     | '/{-$locale}/preview_/institutions'
     | '/{-$locale}/preview_/not-found'
     | '/{-$locale}/preview_/pricing'
@@ -200,6 +213,13 @@ declare module '@tanstack/react-router' {
       path: '/preview/about'
       fullPath: '/{-$locale}/preview/about'
       preLoaderRoute: typeof Char123LocaleChar125PreviewAboutRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/home': {
+      id: '/{-$locale}/preview_/home'
+      path: '/preview/home'
+      fullPath: '/{-$locale}/preview/home'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewHomeRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
     '/{-$locale}/preview_/institutions': {
@@ -258,6 +278,7 @@ interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125PreviewRoute: typeof Char123LocaleChar125PreviewRoute
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
   Char123LocaleChar125PreviewAboutRoute: typeof Char123LocaleChar125PreviewAboutRoute
+  Char123LocaleChar125PreviewHomeRoute: typeof Char123LocaleChar125PreviewHomeRoute
   Char123LocaleChar125PreviewInstitutionsRoute: typeof Char123LocaleChar125PreviewInstitutionsRoute
   Char123LocaleChar125PreviewNotFoundRoute: typeof Char123LocaleChar125PreviewNotFoundRoute
   Char123LocaleChar125PreviewPricingRoute: typeof Char123LocaleChar125PreviewPricingRoute
@@ -273,6 +294,7 @@ const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChil
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
     Char123LocaleChar125PreviewAboutRoute:
       Char123LocaleChar125PreviewAboutRoute,
+    Char123LocaleChar125PreviewHomeRoute: Char123LocaleChar125PreviewHomeRoute,
     Char123LocaleChar125PreviewInstitutionsRoute:
       Char123LocaleChar125PreviewInstitutionsRoute,
     Char123LocaleChar125PreviewNotFoundRoute:

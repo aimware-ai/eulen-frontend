@@ -1,0 +1,358 @@
+/*
+ * The hero (hero-scene.ts). Still, it is two pictures in the page's flow: the blue face with its headline,
+ * then Eulen on paper. Live, the two lie on one stage that holds while the page scrolls under it, with the
+ * drawn figure between them: over the words on paper, which it uncovers as it draws back, and under the
+ * headline, whose letters fall in front of it.
+ */
+
+.up-hero-face {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: clamp(1.5rem, 4svh, 3rem);
+  min-block-size: 100svh;
+  padding-block: calc(clamp(6.5rem, 14svh, 8.5rem) + var(--up-bar-more))
+    clamp(1.5rem, 5svh, 3.25rem);
+  padding-inline: var(--up-gutter);
+  background: var(--up-blue);
+  color: var(--up-paper);
+}
+
+/* The pre-rendered page holds the day's words and the night's: only one of them is ever there to see. */
+.up-hero:not([data-night]) [data-when="night"],
+.up-hero[data-night] [data-when="day"] {
+  display: none;
+}
+
+.up-hero-title {
+  align-self: center;
+  text-wrap-mode: nowrap;
+}
+
+.up-hero-lines {
+  /* As wide as the page, unless two lines of it would then be too tall for what stands under them. */
+  --up-hero-size: min(
+    calc(100cqi / max(var(--fit-line), var(--fit-reply))),
+    calc((100svh - 22.5rem) / var(--up-hero-lines))
+  );
+  --up-hero-lines: 1.94;
+
+  display: block;
+}
+
+/* The reply's hamza may stand under any letter of the question, a deep one too, so the lines are set to clear
+   each other wherever they meet; the room the face leaves over its letters goes back to their size. */
+.up-hero-lines:lang(ar) {
+  --up-hero-lines: 2.42;
+
+  margin-block: calc(var(--up-hero-size) * -0.12);
+  line-height: 1.33;
+}
+
+/* Two speakers: the question from the page's start, the reply from its end. */
+.up-hero-reply {
+  text-align: end;
+}
+
+.up-hero-ask,
+.up-hero-reply {
+  display: block;
+  font-size: var(--up-hero-size);
+}
+
+.up-loose {
+  display: inline-block;
+  white-space: pre;
+}
+
+.up-hero-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1.5rem clamp(2rem, 4vw, 5rem);
+}
+
+.up-hero-lead {
+  font-size: clamp(1.1875rem, 1.45vw, 1.5rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.up-hero-act {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.up-hero-clock {
+  display: grid;
+  justify-items: start;
+  gap: 0.125rem;
+}
+
+.up-hero-says {
+  display: block;
+  min-block-size: 3em;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.up-hero-ways {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+/* The clock's place is kept until the page knows the hour. */
+.up-hero-clock[data-waiting] > * {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Eulen on paper, and what it says for itself. */
+.up-hero-after {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 42fr 58fr;
+  align-items: center;
+  min-block-size: 100svh;
+  background: var(--up-paper);
+}
+
+.up-hero-stand {
+  align-self: end;
+  justify-self: center;
+  block-size: min(56svh, 40vw);
+  aspect-ratio: 522 / 589;
+}
+
+.up-hero-after-words {
+  --up-size: clamp(3.25rem, 7.3vw, 9.5rem);
+
+  display: grid;
+  gap: clamp(1.25rem, 3svh, 2.25rem);
+  padding-inline: clamp(1.25rem, 4vw, 5rem) var(--up-gutter);
+}
+
+.up-hero-after-words .up-lead {
+  max-inline-size: 27em;
+}
+
+/* ---------- Live ---------- */
+
+/* The live hero's height, kept for it from the first paint, so nothing under it moves when it starts. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  :root:not([data-reduce-motion]) .up-hero {
+    min-block-size: calc(100lvh + 190svh);
+  }
+}
+
+/* Where the face is taller than the screen, by `--up-hero-over` (hero-scene.ts), it is scrolled to its end
+   before the stage holds: nothing under the headline is ever out of reach. */
+.up-hero[data-live] {
+  block-size: calc(100lvh + 190svh + var(--up-hero-over, 0px));
+}
+
+.up-hero[data-live] .up-hero-stage {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--up-hero-over, 0px));
+  display: grid;
+  block-size: calc(100lvh + var(--up-hero-over, 0px));
+  overflow: clip;
+  background: var(--up-paper);
+}
+
+.up-hero[data-live] :is(.up-hero-face, .up-hero-after) {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+.up-hero[data-live] .up-hero-face {
+  z-index: 2;
+  align-self: start;
+  background: none;
+  pointer-events: none;
+}
+
+.up-hero[data-live] .up-hero-foot :is(a, button) {
+  pointer-events: auto;
+}
+
+.up-hero[data-live] .up-hero-after {
+  align-self: end;
+  block-size: 100lvh;
+}
+
+/* The eyes are the figure's from here; the letters keep their place. */
+.up-hero[data-live] .up-hero-face [data-eye] {
+  visibility: hidden;
+}
+
+.up-hero-figure {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.up-hero-poke {
+  position: absolute;
+  z-index: 3;
+  border-radius: 99rem;
+}
+
+.up-hero .up-hero-poke:focus-visible {
+  outline-color: var(--up-paper);
+  border-radius: 99rem;
+}
+
+/* ---------- Arrival: two eyes on the blue, then the words come to them ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-hero-lines .up-loose:not(:has(.up-eyeword)) {
+    animation: up-hero-word var(--site-motion-word-in) var(--ease-out-strong) both;
+    animation-delay: var(--site-motion-ask-delay);
+  }
+
+  :root:not([data-reduce-motion]) .up-hero-reply .up-loose:not(:has(.up-eyeword)) {
+    animation-delay: var(--site-motion-reply-delay);
+  }
+
+  :root:not([data-reduce-motion]) .up-hero-foot > * {
+    animation: up-hero-foot var(--site-motion-foot-in) linear var(--site-motion-foot-delay) both;
+  }
+
+  /* On a slow connection the hour comes after the rest of them, the same way. */
+  :root:not([data-reduce-motion]) .up-hero-clock > * {
+    transition: opacity var(--site-motion-foot-in) linear;
+  }
+}
+
+@keyframes up-hero-word {
+  from {
+    opacity: 0;
+    translate: 0 0.22em;
+  }
+}
+
+@keyframes up-hero-foot {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- A phone on its side: the question and the reply share a line ---------- */
+
+@media (width >= 45rem) and (height < 30rem) {
+  .up-hero-face {
+    gap: 1rem;
+    padding-block: calc(5rem + var(--up-bar-more)) 1.25rem;
+  }
+
+  .up-hero-lines {
+    --up-hero-size: calc(100cqi / (var(--fit-line) + var(--fit-reply) + 0.4));
+  }
+
+  .up-hero-ask,
+  .up-hero-reply {
+    display: inline;
+  }
+
+  .up-hero-ask {
+    margin-inline-end: 0.3em;
+  }
+}
+
+/* ---------- Smaller screens: each piece as wide as the page ---------- */
+
+@media (width < 60rem) {
+  .up-hero-foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .up-hero-lead {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 45rem) {
+  .up-hero-face {
+    gap: 1.25rem;
+    padding-block-start: calc(6.5rem + var(--up-bar-more));
+  }
+
+  .up-hero-first,
+  .up-hero-second {
+    display: block;
+  }
+
+  .up-hero-first {
+    font-size: min(calc(100cqi / var(--fit-first)), 21.5svh);
+  }
+
+  .up-hero-second {
+    font-size: min(calc(100cqi / var(--fit-second)), 21.5svh);
+  }
+
+  .up-hero-ask {
+    font-size: inherit;
+  }
+
+  .up-hero-lines:lang(ar) {
+    margin-block: 0;
+  }
+
+  .up-hero-reply {
+    font-size: min(calc(100cqi / var(--fit-reply)), 16svh);
+  }
+
+  .up-hero-first:lang(ar) {
+    font-size: min(calc(100cqi / var(--fit-first)), 36svh);
+  }
+
+  .up-hero-reply:lang(ar) {
+    font-size: min(calc(100cqi / var(--fit-reply)), 30svh);
+  }
+
+  .up-hero-foot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .up-hero-says {
+    min-block-size: 0;
+  }
+
+  .up-hero-after {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: end;
+    gap: 2.5rem;
+    padding-block-start: 6rem;
+  }
+
+  .up-hero-after-words {
+    --up-size: 13.6vw;
+
+    order: -1;
+    padding-inline: var(--up-gutter);
+  }
+
+  .up-hero-stand {
+    justify-self: start;
+    block-size: min(42svh, 96vw);
+    margin-inline-start: var(--up-gutter);
+  }
+}
+
+/* On the narrowest, the two actions' words share a line in some faces and not in others: here they take two in
+   all of them, so nothing moves when their own face arrives. */
+@media (width < 25.5rem) {
+  .up-hero-act:lang(en) .up-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

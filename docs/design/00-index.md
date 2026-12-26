@@ -55,6 +55,7 @@ One line on what each document holds. Its status and decisions are at its own he
 | `48-site-about.md` | About |
 | `49-site-institutions.md` | Institutions |
 | `50-site-pricing.md` | Pricing |
+| `51-site-home-still-up.md` | Home, "Still up?" |
 | `52-site-product.md` | Product |
 | `53-site-privacy-and-security.md` | Privacy and security |
 | `54-site-legal-texts.md` | the Privacy Policy and the Terms |

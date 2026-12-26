@@ -1,5 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy } from "react";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 
 /**
  * The review of the page an address with no page shows (docs/design/45-site-not-found.md), in both
@@ -7,10 +6,9 @@ import { lazy } from "react";
  * (preview.tsx), it exists on the development server only: a production build compiles it out, and no
  * page links to it.
  */
-const NotFoundReview = import.meta.env.DEV
-  ? lazy(async () => ({ default: (await import("../../preview/NotFoundReview")).NotFoundReview }))
-  : null;
-
 export const Route = createFileRoute("/{-$locale}/preview_/not-found")({
-  component: () => (NotFoundReview ? <NotFoundReview /> : null),
+  codeSplitGroupings: [],
+  component: import.meta.env.DEV
+    ? lazyRouteComponent(() => import("../../preview/NotFoundReview"), "NotFoundReview")
+    : () => null,
 });

@@ -1,0 +1,118 @@
+/* Bedtime: the last scene, on a blue that can go dark, and the site's links under it with it (foot.css). */
+
+.up-bed {
+  --up-size: min(11vw, 27svh);
+
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: clamp(2rem, 6svh, 4rem);
+  min-block-size: 100svh;
+  /* Under its last row, room for Eulen in the corner. */
+  padding-block: clamp(5rem, 13svh, 8rem) max(5.75rem, 8svh);
+  padding-inline: var(--up-gutter);
+  background: var(--up-blue);
+  color: var(--up-paper);
+}
+
+/* At night it says less, and says it larger. */
+.up-bed[data-night] {
+  --up-size: min(19vw, 34svh);
+}
+
+.up-bed[data-night]:lang(ar) {
+  --up-size: min(14.4vw, 26svh);
+}
+
+.up-bed-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem clamp(2rem, 5vw, 6rem);
+}
+
+.up-bed-says {
+  display: grid;
+}
+
+.up-bed-says > * {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.up-bed-night {
+  font-size: clamp(1.625rem, 2.3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.up-bed-night:lang(ar) {
+  line-height: 1.6;
+}
+
+/* The light: the words go out, the two letters that are its eyes don't. */
+.up-bed,
+.up-bed .up-display,
+.up-foot {
+  transition:
+    background-color var(--site-motion-light) var(--ease-out-strong),
+    color var(--site-motion-light-words) linear;
+}
+
+.up-bed .up-eyeword {
+  color: var(--up-paper);
+}
+
+.up[data-dark] :is(.up-bed, .up-foot) {
+  background: var(--up-dark);
+}
+
+.up[data-dark] .up-bed .up-display {
+  color: var(--up-dark);
+}
+
+.up :is(.up-bed-lead, .up-bed-start, .up-foot > *) {
+  transition:
+    opacity var(--site-motion-light-words) linear,
+    visibility var(--site-motion-light-words);
+}
+
+.up[data-dark] :is(.up-bed-lead, .up-bed-start, .up-foot > *) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* What it says in the dark comes once the lead has gone. */
+.up-bed-night {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.up[data-dark] .up-bed-night {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--site-motion-light-words) linear var(--site-motion-dark-delay);
+}
+
+/* One pair of eyes in the dark. */
+.up[data-dark] .up-along {
+  display: none;
+}
+
+@media (width < 60rem) {
+  .up-bed {
+    --up-size: min(10.6vw, 22svh);
+  }
+
+  .up-bed[data-night] {
+    --up-size: min(19.2vw, 28svh);
+  }
+
+  .up-bed[data-night]:lang(ar) {
+    --up-size: min(20vw, 26svh);
+  }
+
+  .up-bed-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

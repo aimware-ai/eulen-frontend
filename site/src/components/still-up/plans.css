@@ -1,0 +1,180 @@
+/* The plans, standing on one line: each a pair of eyes, as tall as what it lets you ask. */
+
+.up-plans {
+  --up-size: clamp(4rem, 7.7vw, 10rem);
+  /* What one of Plus's allowance is worth on the page: at this height its eyes are the character's own. */
+  --up-unit: clamp(2.2rem, 4.5svh, 3.4rem);
+  --up-eye: 1.4rem;
+
+  display: grid;
+  gap: clamp(2rem, 5svh, 4rem);
+  padding-block: clamp(3.5rem, 7svh, 7rem) clamp(5rem, 14svh, 9rem);
+  padding-inline: var(--up-gutter);
+}
+
+.up-plans-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: clamp(1.25rem, 3svh, 2rem) 3rem;
+}
+
+.up-plans-head > .up-lead {
+  flex: 1 1 17em;
+  max-inline-size: 20em;
+}
+
+.up-plans-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  column-gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+.up-plan {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 6;
+  justify-items: start;
+  align-items: start;
+  row-gap: 0;
+}
+
+.up-plan-eyes {
+  align-self: end;
+  display: flex;
+  gap: calc(var(--up-eye) * 0.9);
+  margin-block-end: 1.5rem;
+}
+
+.up-plan-eyes > span {
+  inline-size: var(--up-eye);
+  block-size: calc(var(--up-unit) * var(--times));
+  border-radius: 99rem;
+  background: var(--up-blue);
+  transform-origin: 50% 100%;
+}
+
+/* The same two eyes, shut: as wide apart, and resting on the same line. */
+.up-plan-shut {
+  align-self: end;
+  inline-size: calc(var(--up-eye) * 4.18);
+  margin-block-end: 1.5rem;
+  margin-inline-start: calc(var(--up-eye) * -0.55);
+}
+
+.up-plan-name {
+  font-size: clamp(2.25rem, 4vw, 4.125rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.up-plan-allowance {
+  margin-block-start: 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.up-plan-price {
+  min-block-size: 3.3em;
+  margin-block-start: 1rem;
+}
+
+.up-plan-waiting {
+  inline-size: 8em;
+  block-size: 1.1em;
+  margin-block-start: 0.25em;
+  border-radius: 99rem;
+  background: var(--up-blue);
+  opacity: 0.14;
+}
+
+/* Nothing is on its way without the page's scripts, and the page says so under the plans. */
+@media (scripting: none) {
+  .up-plan-waiting {
+    display: none;
+  }
+}
+
+.up-plan-says {
+  max-inline-size: 15em;
+  padding-block: 0.75rem 1.5rem;
+  text-wrap: pretty;
+}
+
+/* What there is to press, on one line across the plans. */
+.up-plan > :last-child {
+  align-self: center;
+}
+
+.up-plans-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 2rem;
+}
+
+/* Out of the row while it has nothing to say, and never out of the page: it is announced when it does. */
+.up-plans-status:empty {
+  position: absolute;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :root:not([data-reduce-motion]) .up-plan-eyes > span {
+      animation: up-plan-open linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+  }
+}
+
+@keyframes up-plan-open {
+  from {
+    scale: 1 0.05;
+  }
+}
+
+@media (width < 60rem) {
+  .up-plans {
+    --up-size: min(12.9vw, 24svh);
+    --up-unit: 2.6rem;
+    --up-eye: min(1.4rem, 5.2vw);
+  }
+
+  .up-plans-list {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2.75rem min(1.75rem, 6.5vw);
+    align-items: end;
+  }
+
+  .up-plan {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: subgrid;
+    grid-template-rows: none;
+    align-items: end;
+  }
+
+  .up-plan > * {
+    grid-column: 2;
+  }
+
+  .up-plan > :is(.up-plan-eyes, .up-plan-shut) {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    margin-block-end: 0.5rem;
+  }
+
+  .up-plan-price {
+    min-block-size: 0;
+    margin-block-start: 0.6rem;
+  }
+
+  .up-plan-says {
+    max-inline-size: none;
+    padding-block: 0.4rem 0.75rem;
+  }
+}

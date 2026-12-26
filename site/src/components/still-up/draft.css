@@ -1,0 +1,170 @@
+/* A draft on paper with Eulen's notes beside it, one at a time; what is cut falls off the page. */
+
+.up-draft {
+  padding-block: clamp(5rem, 11svh, 9rem) clamp(5rem, 14svh, 9rem);
+  padding-inline: var(--up-gutter);
+  overflow: clip;
+}
+
+.up-draft-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  align-items: start;
+  gap: clamp(2.5rem, 6vw, 7rem);
+  margin-block-start: clamp(2.25rem, 6svh, 4.5rem);
+}
+
+.up-draft-lead {
+  margin-block-start: clamp(1.25rem, 3svh, 2rem);
+}
+
+.up-draft-paper {
+  font-size: clamp(1.3125rem, 2.05vw, 2.0625rem);
+  line-height: 1.5;
+}
+
+.up-draft-paper:lang(ar) {
+  font-size: clamp(1.3125rem, 1.9vw, 2rem);
+  line-height: 1.75;
+}
+
+.up-draft-file {
+  margin-block-end: 1.1em;
+  font-size: 0.6em;
+}
+
+.up-draft mark {
+  padding-block: 0.08em;
+}
+
+.up-draft-later {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.22em;
+}
+
+.up-draft-falling > span {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  white-space: pre;
+}
+
+.up-draft-note {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.75rem;
+  /* The panel holds its height from one note to the next, so its buttons stay under the pointer. */
+  min-block-size: 23rem;
+}
+
+/* The controls it held are gone with a note, so focus waits on the panel: not a control, so no ring. */
+.up .up-draft-note:focus-visible {
+  outline: none;
+}
+
+.up-draft-told {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.up-draft-said {
+  min-block-size: 1.55em;
+  font-weight: 600;
+}
+
+.up-draft-says {
+  font-size: clamp(1.375rem, 1.9vw, 1.875rem);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.up-draft-says:lang(ar) {
+  line-height: 1.6;
+}
+
+.up-draft-note > .up-actions {
+  margin-block-start: 0.75rem;
+}
+
+.up-draft-ending {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: 100%;
+  margin-block-start: 0.75rem;
+}
+
+.up-draft-ending label {
+  font-weight: 600;
+}
+
+.up-draft-ending input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid currentcolor;
+  border-radius: 0.9rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.up-draft-ending input::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.up-draft-ending .up-actions {
+  margin-block-start: 0.5rem;
+}
+
+.up-button:disabled {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px currentcolor;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-draft-falling > span {
+    animation: up-draft-fall var(--site-motion-fall) var(--site-ease-fall) both;
+  }
+
+  :root:not([data-reduce-motion]) .up-draft-falling > span:nth-child(2n) {
+    --up-turn: -38deg;
+
+    animation-delay: calc(var(--site-motion-fall-stagger) * 2);
+  }
+
+  :root:not([data-reduce-motion]) .up-draft-falling > span:nth-child(3n) {
+    --up-turn: 64deg;
+
+    animation-delay: var(--site-motion-fall-stagger);
+  }
+}
+
+@keyframes up-draft-fall {
+  to {
+    translate: 0 85vh;
+    rotate: var(--up-turn, 24deg);
+  }
+}
+
+@media (width < 60rem) {
+  .up-draft {
+    --up-size: min(13.7vw, 24svh);
+  }
+
+  .up-draft-desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .up-draft-note {
+    min-block-size: 21rem;
+  }
+}

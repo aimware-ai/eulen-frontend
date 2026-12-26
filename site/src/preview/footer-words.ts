@@ -22,6 +22,7 @@ export function footerWords(locale: SiteLocale, otherLanguage: string): FooterWo
             { label: "المنتج", href: "/ar/product" },
             { label: "الأسعار", href: "/ar/pricing" },
             { label: "المؤسسات", href: "/ar/institutions" },
+            { label: "تسجيل الدخول", href: appLink("/sign-in", locale), external: true },
           ],
         },
         {
@@ -41,10 +42,7 @@ export function footerWords(locale: SiteLocale, otherLanguage: string): FooterWo
         },
         {
           title: "اللغة",
-          links: [
-            { label: "English", href: otherLanguage, lang: "en" },
-            { label: "تسجيل الدخول", href: appLink("/sign-in", locale), external: true },
-          ],
+          links: [{ label: "English", href: otherLanguage, lang: "en" }],
         },
       ],
       // The app's own Arabic formatting (src/lib/i18n/locales.ts): Arabic-Indic digits.
@@ -61,6 +59,7 @@ export function footerWords(locale: SiteLocale, otherLanguage: string): FooterWo
           { label: "Product", href: "/product" },
           { label: "Pricing", href: "/pricing" },
           { label: "Institutions", href: "/institutions" },
+          { label: "Sign in", href: appLink("/sign-in", locale), external: true },
         ],
       },
       {
@@ -80,10 +79,7 @@ export function footerWords(locale: SiteLocale, otherLanguage: string): FooterWo
       },
       {
         title: "Language",
-        links: [
-          { label: "العربية", href: otherLanguage, lang: "ar" },
-          { label: "Sign in", href: appLink("/sign-in", locale), external: true },
-        ],
+        links: [{ label: "العربية", href: otherLanguage, lang: "ar" }],
       },
     ],
     legal: "© 2026 Aimware Labs",
