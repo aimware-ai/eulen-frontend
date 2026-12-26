@@ -122,7 +122,7 @@ The page describes Eulen as it will be on the day it is published. Four things i
 | D1 | **The recorded sign-up step** (F6): accept the Terms and the privacy notice, agree to processing outside the Kingdom, confirm 18 or over; the backend stores version, language and time. Backend and app | The page says consent is asked at sign-up, and that age is confirmed there. Today sign-up asks neither |
 | D2 | **A tool that erases a whole account** on request (F5), including replaced memory facts, and that asks each processor to erase. Backend | The page promises erasure within 15 working days. Today only Library items can be erased |
 | D3 | **The mailbox `privacy@eulen.ai`**, watched, with a way to give a complaint a reference number and to send a request form holding at least what the Council's forms hold (Decision No. 1 of 2025) | Every request and complaint goes there, and the periods run from the day after it arrives |
-| D4 | **The Privacy Policy and the Terms** at `/privacy` and `/terms`. Drafted 2026-12-25 for review (`54-site-legal-texts.md`); not published | The page links to them and says they prevail |
+| D4 | **The Privacy Policy and the Terms** at `/privacy` and `/terms`. Written and approved (`54-site-legal-texts.md`); in the site, which is not deployed | The page links to them and says they prevail |
 | D5 | **Done**: the controller's legal name, registration number and address are on the page (F1). The Privacy Policy and the Terms must state the same | Before publishing, check them letter by letter against the registration certificate, with how the name Aimware Labs relates to the registered name |
 | D6 | Production deployed, with its facts confirmed: where data is processed, and each provider's settings | The page says processing is outside the Kingdom; nothing is deployed yet |
 
@@ -177,4 +177,4 @@ Run on 2026-12-25, in Chromium, against the development server.
 | The app's Arabic sentence about deleting an account (`src/lib/i18n`) | 3 files, 8 tests pass |
 | Type check, oxlint, stylelint, Prettier | clean |
 
-Not verified: Firefox and WebKit; the site's end-to-end suite (the page has no public route yet); increased contrast as a separate run; an independent review in a fresh context, which is owed before this is merged. Not owed for the site (`CLAUDE.md` §4.4): a screen reader, a real phone, frame times on a low-end device. **No lawyer has read this page**: it is an engineer's reading of the law's text, for counsel to check.
+Not verified: nothing further in the browser: since 2026-12-26 the end-to-end suite covers the page in Chromium, Firefox and WebKit, increased contrast was looked at, and an independent review read it in both languages. Not owed for the site (`CLAUDE.md` §4.4): a screen reader, a real phone, frame times on a low-end device. **No lawyer has read this page**: it is an engineer's reading of the law's text, for counsel to check.

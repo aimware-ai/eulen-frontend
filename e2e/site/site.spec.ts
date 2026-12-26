@@ -128,6 +128,30 @@ test("the typefaces' licences are served with them", async ({ request }) => {
     expect((await request.get(`/third-party/${name}-LICENSE.txt`)).status(), name).toBe(200);
 });
 
+test("a page's file, a doubled slash and a backslash are not addresses of a page", async ({
+  request,
+  baseURL,
+}) => {
+  for (const path of [
+    "/index.html",
+    "/product/index.html",
+    "/product/%69ndex.html",
+    "/ar/index.html",
+    "/ar//about",
+    "//about",
+    // A browser reads `/\\example.com` as another site's address: never a redirect to it.
+    "/%5Cexample.com/",
+    "/%5Cexample.com/?a=b",
+  ])
+    expect((await request.get(`${baseURL}${path}`, { maxRedirects: 0 })).status(), path).toBe(404);
+});
+
+test("a trailing slash keeps the query", async ({ request }) => {
+  const response = await request.get("/product/?a=b&c=%2F", { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers()["location"]).toBe("/product?a=b&c=%2F");
+});
+
 test("a trailing slash leads to the page's one address", async ({ request }) => {
   const response = await request.get("/ar/", { maxRedirects: 0 });
   expect(response.status()).toBe(301);

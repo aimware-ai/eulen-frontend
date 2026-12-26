@@ -35,7 +35,7 @@ export default defineConfig({
   server: { host: "127.0.0.1", port: 5180, strictPort: true },
   // The development server bundles these up front. Product's demonstrations draw the app's chat components,
   // which load their answer renderer only when an answer arrives; found that late, the dependencies
-  // would be bundled mid-visit and the page reloaded under the reviewer.
+  // would be bundled mid-visit and the page reloaded.
   optimizeDeps: {
     include: [
       "@base-ui/react/alert-dialog",

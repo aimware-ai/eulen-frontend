@@ -7,8 +7,9 @@ import { PRIVACY_EMAIL } from "./privacy-words";
  * company and "Eulen" is the service. The founders approved both on 2026-12-26.
  */
 
-/** The version's day: what a person accepts at sign-up is this version (founder decision, 2026-12-25). */
-export const LEGAL_VERSION = new Date(Date.UTC(2026, 11, 25));
+/** The version's day: what a person accepts at sign-up is this version (founder decision, 2026-12-25), and
+ * the backend's version in force is the same day. The last clauses were decided on 2026-12-26. */
+export const LEGAL_VERSION = new Date(Date.UTC(2026, 11, 26));
 
 /** The company's registered details, as the founders gave them on 2026-12-25. */
 export const COMPANY: Record<SiteLocale, readonly LegalRow[]> = {

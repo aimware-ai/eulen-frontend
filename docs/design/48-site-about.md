@@ -67,5 +67,5 @@ The marks are drawn in the same hand as the student's marks on Moments' windows 
 - **Unit tests:** `pen-marks/marks.test.ts` covers each shape's place and side in both directions, and that the ring stays nearer its word than Moments' ring.
 - **Not verified:**
   - Firefox and WebKit rendering. The marks use only SVG paths, ResizeObserver and IntersectionObserver, as Home's lines do.
-  - The page is not covered by the site's end-to-end suite, since review pages are not.
+  - Since 2026-12-26 the site's end-to-end suite covers the page.
   - Screen readers and real phones are not owed for the site (`38-site-structure.md` §9.1).

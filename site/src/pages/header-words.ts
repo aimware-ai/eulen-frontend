@@ -96,7 +96,7 @@ export function headerWords(locale: SiteLocale): HeaderWords {
           { label: "وفي Eulen أيضًا", href: p("/product#also") },
           { label: "الخصوصية والأمان", href: p("/privacy-and-security") },
         ],
-        compare: { label: "قارن الخطط", href: p("/pricing") },
+        compare: { label: "قارن الخطط", href: p("/pricing#compare") },
       },
     };
   }
@@ -176,7 +176,7 @@ export function headerWords(locale: SiteLocale): HeaderWords {
         { label: "Also in Eulen", href: p("/product#also") },
         { label: "Privacy and security", href: p("/privacy-and-security") },
       ],
-      compare: { label: "Compare plans", href: p("/pricing") },
+      compare: { label: "Compare plans", href: p("/pricing#compare") },
     },
   };
 }

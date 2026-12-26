@@ -1,6 +1,6 @@
 # The marketing site's header: the bar, Product's panel and the narrow menu
 
-status: designed and built 2026-12-20; approved by the founders 2026-12-26; served at every page but Home, which has its own bar. Its panel lists Product's chapters alone: Home's five moments and the still of its demonstration left with the earlier Home, so what §2 and §3 say of them no longer applies
+status: designed and built 2026-12-20; approved by the founders 2026-12-26; served at every page but Home, which has its own bar. Its panel lists Product's chapters alone: Home's five moments and the still of its demonstration left with the earlier Home, so what §2 and §3 say of them no longer applies, and neither does what §1 says of the contour field and its quiet ground
 inputs: `38-site-structure.md` §3, §5, §8, Q14; `43-site-interaction.md`; `components/Sheet.md`; the app's own descriptions of its parts (Tasks, Writer, Library, Settings' memory, `24-study-groups.md` §1)
 unknowns: final copy (working copy below, both languages); a real phone; a screen reader
 grounding: WCAG 2.4.1, WCAG 2.4.3, WCAG 2.4.7, WCAG 2.4.11, WCAG 2.5.3, WCAG 2.5.8, WCAG 1.4.10, WCAG 1.4.13, WCAG 4.1.2; `[D:HIG-LAYOUT]`

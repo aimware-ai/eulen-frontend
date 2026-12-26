@@ -1,3 +1,4 @@
+import { keepPlace } from "../site-header/place";
 import { useEffect, useRef, useState } from "react";
 import { EulenMark, EulenWordmark } from "../../../../src/components/brand";
 import { appLink } from "../../app-links";
@@ -63,6 +64,7 @@ export function TopBar({
           href={links.language}
           lang={SITE_LOCALES[other].lang}
           dir={SITE_LOCALES[other].dir}
+          onClick={keepPlace}
         >
           {words.language}
         </a>

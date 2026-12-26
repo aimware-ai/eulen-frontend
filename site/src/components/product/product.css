@@ -352,7 +352,6 @@
 
 /* ---------- Inside the demonstrations ---------- */
 
-.product-label,
 .product-dashboard-label {
   margin: 0;
   font-size: var(--type-footnote-size);
@@ -431,11 +430,7 @@
 }
 
 .product-reader-selected {
-  background-color: color-mix(
-    in oklab,
-    var(--color-evidence, var(--site-color-royal)) 18%,
-    transparent
-  );
+  background-color: color-mix(in oklab, var(--site-color-royal) 18%, transparent);
   color: inherit;
 }
 

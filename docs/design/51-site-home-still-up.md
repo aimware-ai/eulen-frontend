@@ -56,11 +56,6 @@ What the page holds to:
 - **Unit tests** beside the code: words and their parity, headlines, the eyes, the page's line numbers, the visit and the hour.
 - **Not verified:** Safari itself; real prices from a running backend; frame rates. Screen readers and real phones are not owed for the site (`38-site-structure.md` §9.1).
 
-## 6. Before it goes to `/`
+## 6. On `/` since 2026-12-26
 
-1. The founders' choice, and their last word on the copy in both languages.
-2. The fonts' licences shipped with the site, as the app ships its own.
-3. A smaller English display face: the file is 132 KB, the page uses one weight of it at one optical size, and Arabic's page fetches it for the four plan names alone.
-4. The page's tests in the site's end-to-end suite, which can't reach review pages.
-5. The other pages brought to it. About, Institutions, Pricing and Not found (`45`, `48` to `50`) keep the earlier design, header and footer.
-6. The earlier Home removed, with its parts no other page uses, and its documents brought in line.
+The fonts' licences are served with the site, the end-to-end suite covers the page in both languages and three browsers, and the earlier Home and its parts are gone. Left as it is: Home sets its own bar and look, while the other pages keep the shared header and footer; and the English name's face is served whole (132 KB), as one weight at one optical size would be smaller.

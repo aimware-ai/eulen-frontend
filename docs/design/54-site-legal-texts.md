@@ -118,4 +118,4 @@ Run on 2026-12-25, in Chromium, against the development server, on both texts in
 
 An early scan reported every link as too small: for a moment after loading, the development server drops the page's styles. The scan now waits for them.
 
-Not verified: Firefox and WebKit; the end-to-end suite (no public route yet); increased contrast as a separate run; an independent review in a fresh context, owed before merging. Not owed for the site: a screen reader, a real phone, low-end frame times (`CLAUDE.md` §4.4). **No lawyer has read either text.**
+Not verified: nothing further in the browser: since 2026-12-26 the end-to-end suite covers both pages in Chromium, Firefox and WebKit, increased contrast was looked at, and an independent review read both texts in both languages and found no difference in meaning. Not owed for the site: a screen reader, a real phone, low-end frame times (`CLAUDE.md` §4.4). **No lawyer has read either text.**

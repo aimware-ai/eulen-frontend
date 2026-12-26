@@ -5,10 +5,10 @@ inputs: `38-site-structure.md` §3–§7 and sheet 03 (removed with this page, �
 unknowns: final copy (`site/src/pages/product-words.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.1, WCAG 1.4.10, WCAG 2.4.3, WCAG 2.4.8
 
-## 1. Decisions taken for this preview
+## 1. Decisions
 
-Taken by the agent, for the founders to confirm:
-- **The site's current design.** Product uses what About, Institutions and Pricing already share: the header, the footer, the pen's marks and Home's closing band. The newer "Still up?" direction for Home has not been decided, so nothing here depends on it.
+Taken by the agent; the founders approved the page on 2026-12-26:
+- **The site's current design.** Product uses what About, Institutions and Pricing already share: the header, the footer, the pen's marks and Home's closing band. Home's own look ("Still up?") is Home's alone.
 - **Eight chapters, not seven.** Courses and exams has shipped since sheet 03 (courses, topics with their own ways in, exam dates sent to a calendar with reminders, cards due before an exam), so it is a chapter of its own, between Flashcards and quizzes and Dashboard and memory. The header's panel lists it too (§5).
 - **Only what is in the app today** (P6). Every chapter, specific and demonstration describes a feature a student can use now. Reference-manager sign-in is not named, because it depends on each deployment's credentials. There is no in-app calendar either: exams go to the student's own calendar as a file.
 - **Brand fonts** (the founders' rule of 2026-12-25). Headings are Inter in Latin and Rubik in Arabic, at weights 400 and 600. Newsreader appears only in the name beside the owl.
