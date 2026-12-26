@@ -103,7 +103,7 @@ The student presses Connect; the client asks for `authorize_url` (https only) an
 
 ### 7.4 Refusals and their words
 
-Every code a Library route can return has a whole-message key in both languages (`src/features/library/failures.ts`): `attachment_rejected`, `attachment_too_large` (with the cap), `storage_full` (with the allowance), `email_unverified`, the credit refusals (`window_exhausted` with its reset in the student's time and, beyond today, day; `free_allowance_exhausted`; `too_many_actions`; `cost_ceiling_reached`; `exceeds_window`), `rate_limited`, `not_found`, `scope_unavailable`, `provider_unavailable`, and the ingest `error_reason` codes (reused from `src/features/attachments/failures.ts`). The backend's own message wins where it sent one.
+A refusal is shown in the backend's own message, and in general words where it sent none (`failureToast`, `src/features/chat/failures.ts`; for a file on its way, `src/features/attachments/failures.ts`, which also words each ingest `error_reason`). The codes a Library route can return: `attachment_rejected`, `attachment_too_large` (with the cap), `storage_full` (with the allowance), `email_unverified`, the credit refusals (`window_exhausted` with its reset in the student's time and, beyond today, day; `free_allowance_exhausted`; `too_many_actions`; `cost_ceiling_reached`; `exceeds_window`), `rate_limited`, `not_found`, `scope_unavailable`, `provider_unavailable`. `storage_full` can also answer bringing a removed file back, since a removed one takes no room (2026-12-25).
 
 ### 7.5 Exports
 
@@ -112,7 +112,7 @@ A citation (one item) or a bibliography (the selection, up to 500) is asked for,
 ## 8. Adding files
 
 1. What may be added is `GET /v1/capabilities/attachments`: the picker's `accept`, each type's cap. A file over its cap, of a type not read, or empty is refused in place before anything is sent.
-2. Several files may be added at once; two upload at a time, the rest wait their turn.
+2. Several files may be added at once; two upload at a time, the rest wait their turn. An account may have ten files on their way or being read at once (`too_many_actions`): one more than that keeps its place and is asked for again after 5 seconds, then 10, doubling, six times in all, and only then says why, with Retry (2026-12-25).
 3. Each file is hashed off the main thread (the existing worker), opened with `POST /v1/library/items/upload`, and `PUT` to storage when the response has `upload` (with exactly `Content-Type: upload.content_type` and the declared length). A file already in the Library returns its existing item, which the list shows as already there.
 4. The new item is then polled until `ready` or `failed`. Files on their way are shown above the list; they keep going while the student uses the rest of Eulen and stop on sign-out.
 5. The hash, open, put loop is shared with Chat's attachments (`src/features/attachments/transfer.ts`), extracted from `uploads.ts`; Chat's behavior does not change.

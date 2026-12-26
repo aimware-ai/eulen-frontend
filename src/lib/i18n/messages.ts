@@ -450,7 +450,7 @@ const en = {
   "account.gate.failed": "Something went wrong setting up your account. Try again.",
   "account.gate.restricted.title": "We can’t set up your account from here",
   "account.gate.restricted.body":
-    "Eulen can’t create an account from this connection right now. Try again later, or from another network.",
+    "Eulen can’t create an account from here right now. Try again later, or on another device or network.",
   "account.gate.tryAgain": "Try again",
   "account.gate.deleted.title": "This account was deleted",
   "account.gate.deleted.body":
@@ -1669,7 +1669,7 @@ const ar: Record<MessageId, string> = {
   "account.gate.failed": "حدث خطأ أثناء إعداد حسابك. حاول مرة أخرى.",
   "account.gate.restricted.title": "لا يمكننا إعداد حسابك من هنا",
   "account.gate.restricted.body":
-    "لا يستطيع Eulen إنشاء حساب من هذا الاتصال حاليًا. حاول لاحقًا، أو من شبكة أخرى.",
+    "لا يستطيع Eulen إنشاء حساب من هنا حاليًا. حاول لاحقًا، أو من جهاز آخر أو شبكة أخرى.",
   "account.gate.tryAgain": "حاول مرة أخرى",
   "account.gate.deleted.title": "حُذف هذا الحساب",
   "account.gate.deleted.body":

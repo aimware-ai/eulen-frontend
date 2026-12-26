@@ -3,9 +3,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground, playgroundShown } from "./playground";
 import { wcagViolations } from "./axe";
 
-/** Scans with a menu open leave out the target-size rule (e2e/axe.ts). */
-const MENU_OPEN = ["target-size"] as const;
-
 /**
  * The Dropdown and the Select in the design playground (docs/design/components/Dropdown.md, Select.md),
  * in Chromium, Firefox and WebKit.
@@ -20,7 +17,17 @@ function specimen(page: Page, title: string, section?: "dropdown" | "select"): L
 }
 
 /**
- * Scans the page with a Select's list open. Playwright's Firefox crashes intermittently during this
+ * Scans a section with its menu open, which is a portal outside the section. Scans with a menu open
+ * leave out the target-size rule (e2e/axe.ts).
+ */
+async function expectOpenMenuAccessible(page: Page, section: "dropdown" | "select") {
+  expect(
+    await wcagViolations(page, ["target-size"], [`#${section}`, ".eulen-menu-positioner"]),
+  ).toEqual([]);
+}
+
+/**
+ * Scans a Select with its list open. Playwright's Firefox crashes intermittently during this
  * scan (bisected 2026-12-01: the page stays up with the list open, idle, hovered and named by script;
  * the crash needs axe's injected scan around automation steps on the trigger). There, the open list
  * is covered by every other assertion, and the closed Selects by the whole-playground scans;
@@ -28,7 +35,7 @@ function specimen(page: Page, title: string, section?: "dropdown" | "select"): L
  */
 async function expectOpenSelectAccessible(page: Page, browserName: string) {
   if (browserName === "firefox") return;
-  expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
+  await expectOpenMenuAccessible(page, "select");
 }
 
 /**
@@ -48,7 +55,7 @@ function highlightOf(menu: Locator) {
 }
 
 test.describe("dropdown", () => {
-  // The whole playground is scanned with menus open: more than the default 30 s in Firefox and WebKit.
+  // WebKit is slow to load the playground on a slow machine (see tabs-bar-chart.spec.ts).
   test.slow();
 
   test("opens from its trigger with 44 px rows, and the highlight slides to the row under the pointer", async ({
@@ -85,7 +92,7 @@ test.describe("dropdown", () => {
         ),
       )
       .not.toBe(first);
-    expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
+    await expectOpenMenuAccessible(page, "dropdown");
 
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
@@ -305,7 +312,7 @@ test.describe("select", () => {
     await centerInView(view);
     await view.click();
     await page.getByRole("menuitemcheckbox", { name: "Sources" }).hover();
-    expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
+    await expectOpenMenuAccessible(page, "dropdown");
   });
 
   test("an open Select passes WCAG 2.2 AA in dark with high contrast", async ({

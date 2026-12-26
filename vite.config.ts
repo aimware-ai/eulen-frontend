@@ -19,8 +19,9 @@ const require = createRequire(import.meta.url);
  * (docs/design/04-type.md §5), the Apache License of Streamdown, which renders model output
  * (FRONTEND_TECH_STACK.md §3.6) and ships no NOTICE file, and the reader's (§3.8): Lector's MIT licence,
  * PDF.js's Apache License, and the licences of the standard fonts and the JPEG 2000 decoder PDF.js
- * fetches as a document needs them (`pdfjsAssets`). Each is read from its source at build time, so there
- * is one copy.
+ * fetches as a document needs them (`pdfjsAssets`); and FingerprintJS's MIT licence, whose notice the
+ * minifier drops (`src/lib/device-signal.ts`). Each is read from its source at build time, so there is
+ * one copy.
  */
 const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/cuelume-NOTICE.txt": fileURLToPath(
@@ -43,6 +44,9 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
     "LICENSE_LIBERATION",
   ),
   "third-party/pdfjs-LICENSE_OPENJPEG.txt": join(pdfjsRoot(), "wasm", "LICENSE_OPENJPEG"),
+  "third-party/fingerprintjs-LICENSE.txt": fileURLToPath(
+    new URL("./node_modules/@fingerprintjs/fingerprintjs/LICENSE", import.meta.url),
+  ),
 };
 
 /** Where `pdfjs-dist` is installed. */

@@ -10,6 +10,9 @@
 /** Anything up to the end of the paragraph, which no formula or inline code crosses. */
 const WITHIN = String.raw`(?:(?!\n[ \t]*\n)[\s\S])+?`;
 
+/** The same, up to where another bracketed formula opens. */
+const FORMULA = String.raw`(?:(?!\n[ \t]*\n|(?<!\\)\\[(\[])[\s\S])+?`;
+
 /**
  * Code and an escaped backslash, which are read past; then a formula in each of its forms. The first
  * alternative that matches wins, so a bracket in code is code.
@@ -20,8 +23,8 @@ const DELIMITED = new RegExp(
     `(?<!\`)(?<ticks>\`+)(?!\`)${WITHIN}(?<!\`)\\k<ticks>(?!\`)`,
     String.raw`\$\$(?<dollars>${WITHIN})\$\$`,
     String.raw`\\\\`,
-    String.raw`\\\((?<inline>${WITHIN})\\\)`,
-    String.raw`\\\[(?<display>${WITHIN})\\\]`,
+    String.raw`\\\((?<inline>${FORMULA})\\\)`,
+    String.raw`\\\[(?<display>${FORMULA})\\\]`,
   ].join("|"),
   "gmu",
 );

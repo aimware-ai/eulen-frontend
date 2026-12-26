@@ -1,4 +1,11 @@
-import { ApiError, type ApiClient, isAbortError } from "../../lib/api";
+import {
+  ApiError,
+  type ApiClient,
+  BACKGROUND_ROUNDS,
+  backgroundDelay,
+  isAbortError,
+  wait,
+} from "../../lib/api";
 import type { AcceptedType } from "./api";
 import type { AttachmentFailure } from "./failures";
 import { hashFile, UnreadableFileError } from "./hash";
@@ -92,6 +99,22 @@ export class TransferFailure extends Error {
 }
 
 /**
+ * Opens a file as soon as there is room for it. An account may have only so many files on their way or
+ * being read at once (`too_many_actions`), and one more than that waits for one of them to finish.
+ */
+async function openInTurn(open: () => Promise<Opened>, signal: AbortSignal): Promise<Opened> {
+  for (let round = 0; ; round += 1) {
+    try {
+      return await open();
+    } catch (error) {
+      const full = error instanceof ApiError && error.code === "too_many_actions";
+      if (!full || round === BACKGROUND_ROUNDS) throw error;
+      await wait(backgroundDelay(round), signal);
+    }
+  }
+}
+
+/**
  * Takes `job.file` to the backend and resolves with the id the backend gave it. Rejects with a
  * `TransferFailure`, or with the abort reason when `signal` aborts (nothing to report then).
  */
@@ -114,8 +137,9 @@ export async function transfer({
       onChange({ stage: "hashing" });
       job.digest = await hashFile(job.file, signal);
     }
+    const digest = job.digest;
     onChange({ stage: "opening" });
-    const opened = await open(job.digest, signal);
+    const opened = await openInTurn(() => open(digest, signal), signal);
     onChange({ stage: "opened", id: opened.id });
     if (opened.upload !== null) {
       uploading = true;

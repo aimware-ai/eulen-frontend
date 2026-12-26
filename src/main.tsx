@@ -3,6 +3,7 @@ import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { createApiClient } from "./lib/api";
 import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
+import { deviceSignal } from "./lib/device-signal";
 import { loadLocaleData } from "./lib/i18n/locales";
 import { currentLocale } from "./lib/i18n/preference";
 import { firstScreenShown } from "./lib/idle";
@@ -58,6 +59,14 @@ async function start(root: HTMLElement): Promise<void> {
     baseUrl: import.meta.env.VITE_API_URL,
     tokens: auth.tokens,
     language: currentLocale,
+    // Only until this device has seen the account set up: before that, the request may open the account.
+    deviceSignal: async () => {
+      const session = auth.session.getState();
+      if (session.status !== "signed_in") return null;
+      // The workspace holds this already; imported at the top, every signed-out page would load it too.
+      const { lastRole } = await import("./features/preferences/last-role");
+      return lastRole(session.userId) === null ? deviceSignal() : null;
+    },
   });
 
   await nextTask();

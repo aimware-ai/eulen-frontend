@@ -12,6 +12,8 @@ describe("the ways a formula is marked", () => {
     ["$$x = 1\n+ 2$$\n\nAfter.", "$$x = 1 + 2$$\n\nAfter."],
     ["So \\[\nx = 1\n\\] holds.", "So $$ x = 1 $$ holds."],
     [r`the variable \(n\)`, "the variable $$n$$"],
+    [r`f\(x is not closed, and \(y^2\) is.`, r`f\(x is not closed, and $$y^2$$ is.`],
+    [r`\[a \\[2pt] b^2\]`, r`$$a \\[2pt] b^2$$`],
   ])("writes %j as the one the renderer reads", (written, read) => {
     expect(oneDelimiter(written)).toBe(read);
     expect(read).toHaveLength(written.length);

@@ -12,6 +12,11 @@ import { rem } from "./scale";
  * appearance.spec.ts); the open calendar is scanned here.
  */
 
+// WebKit is slow to load the playground on a slow machine (see tabs-bar-chart.spec.ts).
+test.beforeEach(({ browserName }) => {
+  if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
+});
+
 /** The playground on a fixed day, so the calendar opens on a known month. */
 async function openPlayground(page: Page, language: "en" | "ar" = "en") {
   await page.clock.setFixedTime(new Date(2026, 11, 2, 10, 0));

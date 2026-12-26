@@ -19,6 +19,7 @@ import sys
 import uuid
 from datetime import UTC, datetime
 
+import eulen.accounts.models  # noqa: F401 - the `users` table, which a subscription's row refers to
 from config import get_settings
 from eulen.accounts.subscriptions import TransitionReason, pause
 from eulen.data.engine import Database

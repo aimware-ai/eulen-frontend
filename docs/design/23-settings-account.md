@@ -202,9 +202,10 @@ One sentence and one address, `support@eulen.ai` as a mail link (S19), in the Ac
 | Code | State | Words | Action |
 |---|---|---|---|
 | `captcha_required` | One more step before the account is made | "One more step. Confirm you're a person to finish setting up your account." | the security check (Turnstile, as at sign-in), then Continue, which reads `/v1/me` again with `X-Turnstile-Token`, then shows the workspace and reads everything again |
-| `account_restricted` | The account can't be made from here | "We can't set up your account from this connection. Try again later, or from another network." | Try again; Sign out |
+| `account_restricted` | The account can't be made from here | "Eulen can't create an account from here right now. Try again later, or on another device or network." | Try again; Sign out |
 | `account_deleted` | The account was deleted | "This account was deleted." | Sign out |
 
+- **The device's part** (2026-12-25, founder decision; eulen-backend `EULEN_BACKEND_ARCHITECTURE.md` §32.148). The backend counts the accounts opened on one device in a day: from the fourth on it asks for the check, and after fifty it refuses. So until this device has seen the account set up, the account's own read carries `X-Device-Signal`, a hash worked out on the device alone (`src/lib/device-signal.ts`), and `SetupGate` holds everything else back until that read is answered. Two phones of one model, set up alike, can give the same hash, which is why three accounts bring a question and not a refusal. A device that gives none within three seconds is let through without one.
 - **The client layer** gains one explicit option for this: `turnstileToken` on `ApiClient.request`, sent as `X-Turnstile-Token`, which the backend's CORS already allows (`security/headers.py`). It is a critical-path change (`CLAUDE.md` §7.5), tested at the header level.
 
 ## 7. Motion and sound

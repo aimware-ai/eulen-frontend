@@ -7,8 +7,8 @@
  */
 import { randomBytes } from "node:crypto";
 
-/** The API version eulen-backend's `stripe` 17.1.0 sends (`stripe/_api_version.py`). */
-export const API_VERSION = "2026-11-18.endive";
+/** The API version eulen-backend's `stripe` 17.2.0 sends (`stripe/_api_version.py`). */
+export const API_VERSION = "2026-12-16.endive";
 
 const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 

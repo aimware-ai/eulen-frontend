@@ -58,6 +58,7 @@ const OUTCOME_WORDS: Readonly<Record<string, MessageId>> = {
   unauthorized: "library.import.outcome.unauthorized",
   tokens_unreadable: "library.import.outcome.unauthorized",
   provider_error: "library.import.outcome.providerError",
+  save_failed: "library.import.outcome.saveFailed",
 };
 
 const RETURN_REASONS: Readonly<Record<string, MessageId>> = {

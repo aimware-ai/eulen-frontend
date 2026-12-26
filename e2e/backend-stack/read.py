@@ -22,9 +22,9 @@ passage an answer quotes (`GET /v1/citations/{id}/source`), which needs a Librar
 never read here (Docling is absent), and the scripted provider answers no grounded turn. So this
 leaves what an upload and a cited turn leave, through the backend's own functions wherever they exist:
 
-- **The file**: stored by `ObjectStorage.put` under `content_addressed_key(ATTACHMENT, sha256)`, the
-  key `POST /v1/library/items` signs the browser's upload for, after `sniff` re-derives its type and
-  `require_room` admits its size, as that route does.
+- **The file**: stored by `ObjectStorage.put` under `content_addressed_key(ATTACHMENT, sha256)`, where
+  the ingestion worker keeps an upload once it has checked it, after `sniff` re-derives its type and
+  `require_room` admits its size, as `POST /v1/library/items` does.
 - **The Library item**: the row `POST /v1/library/items` inserts (`kind` upload, `pending`, `mime`,
   `bytes`, `sha256`, `storage_key`, the title cut to `MAX_TITLE_CHARACTERS`), **written directly**:
   that route also reserves credits and enqueues the ingestion job, and has no function of its own
@@ -123,7 +123,7 @@ def read_pages(data: bytes, cited_page: int, cited_box: Rect) -> ParsedDocument:
                         x1=max(right for _, _, right, _ in boxes),
                         y1=max(top for _, _, _, top in boxes),
                     ),
-                    Page(crop=Box(*page.get_cropbox()), rotation=page.get_rotation()),
+                    Page(width=page.get_width(), height=page.get_height()),
                 )
             pages.append(
                 ParsedPage(
@@ -163,7 +163,7 @@ async def main(
         sys.exit("The quote cannot hold a straight quotation mark: the answer quotes it in them.")
     with open(path, "rb") as file:
         data = file.read()
-    entry = sniff(data, declared="application/pdf").entry
+    entry = sniff(data, declared="application/pdf")
     if len(data) > entry.max_bytes:
         sys.exit(f"{path} is larger than a PDF upload may be ({entry.max_bytes} bytes).")
     digest = sha256_digest(data)
@@ -228,14 +228,14 @@ async def main(
             session.add(item)
             item_id = item.id
 
-        # The browser's upload, to the key the route signed it for.
+        # The file, where the ingestion worker keeps an upload it has checked.
         key = await storage.put(StoragePrefix.ATTACHMENT, data, content_type=entry.mime)
 
         # The ingestion worker: claimed, the bytes read back and checked, written, ready.
         subject = await store.claim(item_id)
-        if not isinstance(subject, UploadSubject) or subject.storage_key != key:
+        if not isinstance(subject, UploadSubject):
             sys.exit(f"The Library item {item_id} could not be claimed for reading: {subject!r}")
-        if sha256_digest(await storage.get(subject.storage_key)) != subject.sha256:
+        if sha256_digest(await storage.get(key)) != subject.sha256:
             sys.exit(f"The object stored at {key} is not the file's bytes.")
 
         async with database.session() as session:

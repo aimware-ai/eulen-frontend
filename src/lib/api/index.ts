@@ -15,7 +15,7 @@ export {
 export { ApiError, isAbortError, isRetryable, type ApiErrorKind } from "./errors";
 export { readFailure } from "./readFailure";
 export { RequestKey } from "./requestKey";
-export { BACKGROUND_ROUNDS, backgroundDelay } from "./retry";
+export { BACKGROUND_ROUNDS, backgroundDelay, wait } from "./retry";
 export {
   type EventStream,
   type EventStreamOptions,
