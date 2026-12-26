@@ -61,8 +61,35 @@ export async function newStudent(): Promise<Session> {
   return session;
 }
 
-/** A new account with a confirmed email that has not been through setup (47-setup.md). */
+/** A new account that has accepted the texts (55-consent.md) and not been through setup (47-setup.md). */
 export async function newAccount(): Promise<Session> {
+  const session = await unconsentedAccount();
+  const headers = {
+    Authorization: `Bearer ${session.accessToken}`,
+    "Content-Type": "application/json",
+  };
+  const me = await fetch(`${API}/v1/me`, { headers });
+  const { consent } = z
+    .object({ consent: z.object({ version: z.string() }) })
+    .parse(await me.json());
+  const accepted = await fetch(`${API}/v1/me/consent`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      version: consent.version,
+      language: "en",
+      terms: true,
+      privacy_policy: true,
+      processing_abroad: true,
+      adult: true,
+    }),
+  });
+  expect(accepted.status, await accepted.clone().text()).toBe(200);
+  return session;
+}
+
+/** A new account with a confirmed email, as sign-up leaves it: nothing accepted, nothing set up. */
+export async function unconsentedAccount(): Promise<Session> {
   const email = `student-${randomUUID()}@eulen.test`;
   const password = `pw-${randomUUID()}`;
   const created = await fetch(`${AUTH}/admin/users`, {

@@ -217,6 +217,12 @@ const en = {
   "settings.help.title": "Help",
   "settings.help.body":
     "Something wrong, or a question about your account? Write to {email}. If Eulen showed you a reference, include it.",
+  "consent.needed": "Agree to the Terms and Privacy Policy to add or change anything",
+  "consent.needed.action": "Read and agree",
+  "settings.texts.title": "Terms and privacy",
+  "settings.texts.links":
+    "Read the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>. You can withdraw your agreement at any time. Eulen can’t work without it, so withdrawing it means deleting your account.",
+  "settings.texts.accepted": "You agreed to the version of {version} on {date}.",
   "settings.delete.title": "Delete account",
   "settings.delete.body":
     "Your account and everything in it disappear from view at once. A paid plan on your card ends when the period you’ve paid for ends, with no refund. You leave your study groups. This can’t be undone.",
@@ -1436,6 +1442,12 @@ const ar: Record<MessageId, string> = {
   "settings.help.title": "المساعدة",
   "settings.help.body":
     "هل واجهتك مشكلة، أو لديك سؤال عن حسابك؟ راسلنا على {email}. وإن أظهر لك Eulen مرجعًا، فأرفقه.",
+  "consent.needed": "وافق على الشروط وسياسة الخصوصية لتضيف شيئًا أو تغيّره",
+  "consent.needed.action": "اقرأ ووافق",
+  "settings.texts.title": "الشروط والخصوصية",
+  "settings.texts.links":
+    "اقرأ <terms>الشروط</terms> و<privacy>سياسة الخصوصية</privacy>. يمكنك سحب موافقتك في أي وقت. ولا يمكن أن يعمل Eulen من دونها، لذلك يعني سحبها حذف حسابك.",
+  "settings.texts.accepted": "وافقت على نسخة {version} في {date}.",
   "settings.delete.title": "حذف الحساب",
   "settings.delete.body":
     "يختفي حسابك وكل ما فيه فورًا. وإن كانت لديك خطة مدفوعة ببطاقتك، فتنتهي بانتهاء الفترة التي دفعت ثمنها، دون استرداد. وتغادر مجموعات الدراسة. ولا يمكن التراجع عن ذلك.",

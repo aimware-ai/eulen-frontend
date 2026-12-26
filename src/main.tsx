@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createApiClient } from "./lib/api";
 import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
 import { deviceSignal } from "./lib/device-signal";
+import { tellConsentRefused } from "./features/consent/refused";
 import { loadLocaleData } from "./lib/i18n/locales";
 import { currentLocale } from "./lib/i18n/preference";
 import { firstScreenShown } from "./lib/idle";
@@ -67,6 +68,7 @@ async function start(root: HTMLElement): Promise<void> {
       const { lastRole } = await import("./features/preferences/last-role");
       return lastRole(session.userId) === null ? deviceSignal() : null;
     },
+    onRefused: tellConsentRefused,
   });
 
   await nextTask();

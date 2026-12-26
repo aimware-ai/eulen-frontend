@@ -2,7 +2,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { apiGet, newAccount, newStudent, type Session, studied } from "./backend";
+import {
+  apiGet,
+  newAccount,
+  newStudent,
+  type Session,
+  studied,
+  unconsentedAccount,
+} from "./backend";
+import { apiCall } from "./billing";
 import { look, LOOKS, setLanguage, shoot } from "./writer-looks";
 
 /**
@@ -57,6 +65,31 @@ async function upToRole(page: Page, role: string): Promise<void> {
   await page.getByRole("radio", { name: role }).check();
   await press(page, "Continue");
 }
+
+test("nothing can be made until the texts are accepted, then setup follows", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const person = await unconsentedAccount();
+  const refused = await apiCall(person, "PATCH", "/v1/me/profile", {
+    body: { display_name: "Lina" },
+  });
+  expect(refused.status).toBe(403);
+  await openApp(page, person);
+  await expect(title(page)).toHaveText("Before we start", { timeout: 30_000 });
+  expect(await wcagViolations(page)).toEqual([]);
+  await press(page, "Agree and continue");
+  await expect(page.getByText("Tick this to continue.")).toHaveCount(3);
+  for (const box of await page.getByRole("checkbox").all()) await box.click();
+  await press(page, "Agree and continue");
+  await expect(title(page)).toHaveText("Where do you study or work?");
+  const { consent } = z
+    .object({ consent: z.object({ required: z.boolean(), accepted_at: z.string().nullable() }) })
+    .parse(await apiGet(person, "/v1/me"));
+  expect(consent.required).toBe(false);
+  expect(consent.accepted_at).not.toBeNull();
+});
 
 test("a student is asked for their studies, and the workspace opens on them", async ({
   page,

@@ -199,6 +199,11 @@ export interface ApiClientOptions {
    * backend counts the accounts opened on one device (eulen-backend `security/abuse.py`).
    */
   deviceSignal?: () => Promise<string | null>;
+  /**
+   * Told of every refusal the backend gives a request or a stream, as well as its caller: for one that is
+   * about the account rather than the request (`features/consent`).
+   */
+  onRefused?: (error: ApiError) => void;
 }
 
 const log = logger("api");
@@ -559,6 +564,7 @@ export function createApiClient({
   tokens,
   language,
   deviceSignal,
+  onRefused,
 }: ApiClientOptions): ApiClient {
   const origin = baseUrl.replace(/\/+$/, "");
 
@@ -615,6 +621,7 @@ export function createApiClient({
         }
         if (answer.status >= 200 && answer.status < 300) return read(answer);
         error = failure(answer);
+        onRefused?.(error);
         retryAfter = retryAfterMs(answer.header("Retry-After"));
       } catch (caught) {
         if (!(caught instanceof ApiError)) throw caught;
@@ -728,12 +735,14 @@ export function createApiClient({
     headers: (token) => headersFor(token, "text/event-stream"),
     failure: async (response) => {
       const body = await response.text().catch(() => "");
-      return failure({
+      const refusal = failure({
         status: response.status,
         header: (name) => response.headers.get(name),
         text: () => body,
         blob: () => new Blob([body]),
       });
+      onRefused?.(refusal);
+      return refusal;
     },
   };
 

@@ -23,6 +23,7 @@ import { AccountSection } from "../settings/AccountSection";
 import { AnswersSection } from "../settings/AnswersSection";
 import type { ChapterId } from "../settings/chapters";
 import { DeleteAccountSection } from "../settings/DeleteAccountSection";
+import { TextsSection } from "../settings/TextsSection";
 import { MemorySection } from "../settings/MemorySection";
 import { NotificationsSection } from "../settings/NotificationsSection";
 import {
@@ -280,6 +281,7 @@ export function SettingsScreen() {
             {below === undefined ? <Held lines={3} /> : <AccountSection me={below} />}
             <PlanLink />
             <Help />
+            {below === undefined ? null : <TextsSection me={below} />}
             {below === undefined ? null : <DeleteAccountSection me={below} />}
           </SettingsChapter>
         </div>

@@ -1,0 +1,29 @@
+/* The consent step (docs/design/55-consent.md), in the sign-in steps' column. */
+
+.eulen-consent {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.eulen-consent-statements,
+.eulen-consent-otherwise {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-consent-otherwise p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-consent-link {
+  color: inherit;
+  font-weight: var(--weight-semibold);
+  text-underline-offset: 0.2em;
+  border-radius: var(--radius-link);
+}
+
+.eulen-consent-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

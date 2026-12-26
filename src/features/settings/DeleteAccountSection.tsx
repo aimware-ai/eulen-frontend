@@ -12,11 +12,10 @@ import { deleteAccount } from "../preferences/api";
 import { ltr, SettingsBlock, useT } from "./parts";
 
 /**
- * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
- * `DELETE /v1/me`, then one destructive confirmation naming the account. On success Eulen signs out here
- * and says so; there is no undo, because the backend offers none.
+ * Deletes the account after one destructive confirmation naming it. On success Eulen signs out here and
+ * says so; there is no undo, because the backend offers none.
  */
-export function DeleteAccountSection({ me }: { me: Me }) {
+export function DeleteAccount({ me }: { me: Me }) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -37,21 +36,32 @@ export function DeleteAccountSection({ me }: { me: Me }) {
   }
 
   return (
+    <ConfirmModal
+      trigger={
+        <Button variant="destructive" size="sm">
+          {t("settings.delete.action")}
+        </Button>
+      }
+      title={t("settings.delete.confirm.title", { email: ltr(me.email) })}
+      description={t("settings.delete.confirm.body")}
+      confirmLabel={t("settings.delete.action")}
+      pendingLabel={t("settings.delete.confirm.pending")}
+      cancelLabel={t("settings.delete.keep")}
+      onConfirm={remove}
+    />
+  );
+}
+
+/**
+ * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
+ * `DELETE /v1/me`, then the way to do it.
+ */
+export function DeleteAccountSection({ me }: { me: Me }) {
+  const t = useT();
+  return (
     <SettingsBlock title={t("settings.delete.title")} note={t("settings.delete.body")}>
       <div className="eulen-settings-actions">
-        <ConfirmModal
-          trigger={
-            <Button variant="destructive" size="sm">
-              {t("settings.delete.action")}
-            </Button>
-          }
-          title={t("settings.delete.confirm.title", { email: ltr(me.email) })}
-          description={t("settings.delete.confirm.body")}
-          confirmLabel={t("settings.delete.action")}
-          pendingLabel={t("settings.delete.confirm.pending")}
-          cancelLabel={t("settings.delete.keep")}
-          onConfirm={remove}
-        />
+        <DeleteAccount me={me} />
       </div>
     </SettingsBlock>
   );
