@@ -412,12 +412,30 @@ export async function useApi(
   if (REAL_API) {
     // The real backend answers; the requests it receives are recorded the same way.
     // Its accounts are new ones, whose setup is `e2e/backend/onboarding.spec.ts`'s to test: here each is
-    // read as already set up, so these tests start on the workspace.
+    // read as already set up, and accepts the texts (55-consent.md), so these tests start on the workspace.
     await context.route(`${API}/v1/me`, async (route) => {
       if (route.request().method() !== "GET") return route.continue();
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
       const account = z.record(z.string(), z.unknown()).parse(await response.json());
+      const { consent } = z
+        .object({ consent: z.object({ required: z.boolean(), version: z.string() }) })
+        .parse(account);
+      if (consent.required) {
+        const recorded = await route.fetch({
+          url: `${API}/v1/me/consent`,
+          method: "POST",
+          postData: {
+            version: consent.version,
+            language: "en",
+            terms: true,
+            privacy_policy: true,
+            processing_abroad: true,
+            adult: true,
+          },
+        });
+        account["consent"] = await recorded.json();
+      }
       return route.fulfill({ response, json: { ...account, profile_missing: [] } });
     });
     context.on("request", (request) => {

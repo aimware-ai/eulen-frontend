@@ -37,6 +37,7 @@ import {
 import { ME_KEY, useSetLanguage } from "../preferences/usePreferences";
 import { type MessageId, SETUP_MESSAGES } from "./messages";
 import { optional, type Step, stepsFor } from "./steps";
+import { focusMain } from "../shell/focus-main";
 import "./setup.css";
 
 /** The longest name the profile takes (eulen-backend `reference.MAX_NAME_LENGTH`). */
@@ -159,6 +160,7 @@ function Setup({ me, onFinished }: { me: Me; onFinished: () => void }) {
   // Each new question takes focus, so it is read aloud and the keyboard goes on from it.
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
+  useEffect(focusMain, []);
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;

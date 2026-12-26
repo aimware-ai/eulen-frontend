@@ -76,6 +76,19 @@ test("nothing can be made until the texts are accepted, then setup follows", asy
     body: { display_name: "Lina" },
   });
   expect(refused.status).toBe(403);
+  expect(await refused.json()).toMatchObject({ error: { code: "consent_required" } });
+  const outdated = await apiCall(person, "POST", "/v1/me/consent", {
+    body: {
+      version: "2020-01-01",
+      language: "en",
+      terms: true,
+      privacy_policy: true,
+      processing_abroad: true,
+      adult: true,
+    },
+  });
+  expect(outdated.status).toBe(409);
+  expect(await outdated.json()).toMatchObject({ error: { code: "consent_version_outdated" } });
   await openApp(page, person);
   await expect(title(page)).toHaveText("Before we start", { timeout: 30_000 });
   expect(await wcagViolations(page)).toEqual([]);
@@ -85,10 +98,18 @@ test("nothing can be made until the texts are accepted, then setup follows", asy
   await press(page, "Agree and continue");
   await expect(title(page)).toHaveText("Where do you study or work?");
   const { consent } = z
-    .object({ consent: z.object({ required: z.boolean(), accepted_at: z.string().nullable() }) })
+    .object({
+      consent: z.object({
+        required: z.boolean(),
+        version: z.string(),
+        accepted_version: z.string().nullable(),
+        accepted_at: z.string().nullable(),
+      }),
+    })
     .parse(await apiGet(person, "/v1/me"));
   expect(consent.required).toBe(false);
   expect(consent.accepted_at).not.toBeNull();
+  expect(consent.accepted_version).toBe(consent.version);
 });
 
 test("a student is asked for their studies, and the workspace opens on them", async ({

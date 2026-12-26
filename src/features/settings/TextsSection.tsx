@@ -1,5 +1,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
+import { Button } from "../../components/button";
 import { TEXT_LINKS } from "../consent/links";
+import { askForConsent } from "../consent/refused";
 import type { Me } from "../preferences";
 import { SettingsBlock, useT } from "./parts";
 
@@ -12,8 +14,8 @@ export function TextsSection({ me }: { me: Me }) {
   const t = useT();
   const intl = useIntl();
   const { consent } = me;
-  const accepted = consent?.accepted_version ?? null;
-  const at = consent?.accepted_at ?? null;
+  if (consent === undefined) return null;
+  const { accepted_version: accepted, accepted_at: at } = consent;
   return (
     <SettingsBlock
       title={t("settings.texts.title")}
@@ -30,6 +32,14 @@ export function TextsSection({ me }: { me: Me }) {
           })}
         </p>
       )}
+      {consent.required ? (
+        <div className="eulen-settings-row">
+          <p className="eulen-settings-said">{t("consent.needed")}</p>
+          <Button variant="outline" size="sm" onClick={askForConsent}>
+            {t("consent.needed.action")}
+          </Button>
+        </div>
+      ) : null}
     </SettingsBlock>
   );
 }

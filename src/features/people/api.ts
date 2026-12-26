@@ -147,5 +147,10 @@ export function setPresenceMode(client: ApiClient, mode: PresenceMode): Promise<
 
 /** Tells the backend the student was active. Not retried: the next activity reports again. */
 export async function reportActivity(client: ApiClient): Promise<void> {
-  await client.request({ method: "POST", path: "/v1/presence/activity", schema: z.undefined() });
+  await client.request({
+    method: "POST",
+    path: "/v1/presence/activity",
+    schema: z.undefined(),
+    automatic: true,
+  });
 }

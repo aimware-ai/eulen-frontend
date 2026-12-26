@@ -1,10 +1,15 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { ApiProvider, createApiClient, createQueryClient, useApiClient } from "../../lib/api";
+import { z } from "../../lib/api/zod";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { Consent, Me } from "../preferences/api";
+import { ME_KEY } from "../preferences/usePreferences";
+import { TextsSection } from "../settings/TextsSection";
 import { tellConsentRefused } from "../consent/refused";
+import { useLooking } from "./ConsentGate";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 const signOut = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -14,7 +19,11 @@ vi.mock("../../components/toast/toast", () => ({ toast }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn<() => void>() }));
 // The frame's own parts need the router; the frame is tested by the app's end-to-end tests.
 vi.mock("./PublicFrame", () => ({
-  PublicLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  PublicLayout: ({ children }: { children: React.ReactNode }) => (
+    <main id="main" tabIndex={-1}>
+      {children}
+    </main>
+  ),
 }));
 
 const { ConsentGate } = await import("./ConsentGate");
@@ -61,10 +70,16 @@ const ME: Me = {
   institution_admin: false,
   university_unlisted: true,
 };
-const NEW: Me = { ...ME, role: null, profile_missing: ["country", "role"] };
+const NEW: Me = {
+  ...ME,
+  created_at: "2026-12-26T09:00:00+00:00",
+  role: null,
+  profile_missing: ["country", "role"],
+};
 
 const fetchMock = vi.fn<typeof fetch>();
 const recorded: unknown[] = [];
+let sent = false;
 let account: Me;
 let answer: () => Response;
 
@@ -80,6 +95,10 @@ beforeEach(() => {
   answer = () => json(GIVEN);
   fetchMock.mockImplementation((input, init) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+    if (pathname.startsWith("/v1/things")) {
+      sent = true;
+      return Promise.resolve(json({ error: { code: "consent_required", message: null } }, 403));
+    }
     if (pathname !== "/v1/me/consent") return Promise.resolve(json(account));
     recorded.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
     return Promise.resolve(answer());
@@ -94,7 +113,30 @@ afterEach(() => {
   toast.mockReset();
   signOut.mockClear();
   recorded.length = 0;
+  sent = false;
 });
+
+/** Work in the app: something the person does, something the app sends by itself, and Settings. */
+function App() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const send = (automatic: boolean) =>
+    void client
+      .request({ method: "PUT", path: "/v1/things/a", schema: z.unknown(), automatic })
+      .catch(() => undefined);
+  return (
+    <main id="main" tabIndex={-1}>
+      <p>The app{useLooking() ? ", to look at" : ""}</p>
+      <button type="button" onClick={() => send(false)}>
+        Save
+      </button>
+      <button type="button" onClick={() => send(true)}>
+        Automatic
+      </button>
+      <TextsSection me={queryClient.getQueryData<Me>(ME_KEY) ?? account} />
+    </main>
+  );
+}
 
 function setup() {
   const client = createApiClient({
@@ -110,7 +152,7 @@ function setup() {
     <I18nProvider locale="en">
       <ApiProvider client={client} queryClient={createQueryClient()}>
         <ConsentGate>
-          <p>The app</p>
+          <App />
         </ConsentGate>
       </ApiProvider>
     </I18nProvider>,
@@ -118,23 +160,30 @@ function setup() {
   return userEvent.setup();
 }
 
-const refuse = () =>
-  act(() => {
-    tellConsentRefused(
-      new ApiError("Refused", { kind: "http", code: "consent_required", retryable: false }),
-    );
-  });
+const save = () => screen.getByRole("button", { name: "Save" });
 const agree = () => screen.getByRole("button", { name: "Agree and continue" });
 async function tickAll(user: ReturnType<typeof userEvent.setup>) {
   for (const box of await screen.findAllByRole("checkbox")) await user.click(box);
 }
 
+async function look(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "If you don’t agree" }));
+  await user.click(screen.getByRole("button", { name: "Open my work" }));
+  expect(screen.getByText("The app, to look at")).toBeInTheDocument();
+}
+
 describe("ConsentGate", () => {
-  it("opens the app for an account that has agreed, or a backend that asks nothing", async () => {
-    account = ME;
+  it.each([
+    ["has agreed", { ...ME, consent: GIVEN }],
+    ["belongs to a backend that asks nothing", ME],
+  ])("keeps the app open for an account that %s", async (_, served) => {
+    account = served;
     setup();
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    // The step, when it is due, takes the app's place once the answer is read.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
     expect(screen.getByText("The app")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
   it("asks with nothing ticked, sends nothing until all is, then records what was shown", async () => {
@@ -180,33 +229,67 @@ describe("ConsentGate", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("opens existing work without agreeing, and leads back when something is refused", async () => {
+  it("opens existing work without agreeing, and leads back when something they do is refused", async () => {
     const user = setup();
-    await user.click(await screen.findByRole("button", { name: "If you don’t agree" }));
-    await user.click(screen.getByRole("button", { name: "Open my work" }));
-    expect(screen.getByText("The app")).toBeInTheDocument();
+    await look(user);
+    expect(screen.getByRole("main")).toHaveFocus();
     expect(recorded).toEqual([]);
-    refuse();
-    expect(screen.getByText("The app")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Automatic" }));
+    await waitFor(() => expect(sent).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(toast).not.toHaveBeenCalled();
+
+    await user.click(save());
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("The app, to look at")).toBeInTheDocument();
     act(() => toast.mock.calls[0]?.[0].action?.onAction());
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "One thing I need from you",
     );
   });
 
+  it("leads back to the step from Settings", async () => {
+    const user = setup();
+    await look(user);
+    await user.click(screen.getByRole("button", { name: "Read and agree" }));
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("opens the work of an account older than the texts whose profile is incomplete", async () => {
+    account = { ...ME, profile_missing: ["country"], consent: ASKED };
+    await look(setup());
+    expect(recorded).toEqual([]);
+  });
+
   it("asks in the middle of a visit when a new version comes into force", async () => {
     account = { ...ME, consent: GIVEN };
-    setup();
+    const user = setup();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     account = {
       ...ME,
       consent: { ...GIVEN, required: true, reason: "outdated", version: "2027-02-01" },
     };
-    refuse();
+    await user.click(save());
     expect(
       await screen.findByRole("heading", { name: "The Terms and Privacy Policy have changed" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/version of December 25, 2026/)).toBeInTheDocument();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("keeps nothing ticked when the account is read again and the texts have changed", async () => {
+    const user = setup();
+    await tickAll(user);
+    account = { ...ME, consent: { ...ASKED, version: "2027-02-01" } };
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("The texts changed");
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
+    await user.click(agree());
+    expect(recorded).toEqual([]);
   });
 
   it("asks again, with nothing ticked, when the texts changed while the page was open", async () => {

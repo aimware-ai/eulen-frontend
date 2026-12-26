@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, IntlProvider, useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
@@ -11,6 +11,7 @@ import { useLocale } from "../../lib/i18n/preference";
 import { AuthNotice, AuthPanel } from "../auth/AuthPanel";
 import type { Consent, Me } from "../preferences/api";
 import { ME_KEY } from "../preferences/usePreferences";
+import { focusMain } from "../shell/focus-main";
 import { DeleteAccount } from "../settings/DeleteAccountSection";
 import { acceptTexts } from "./api";
 import { TEXT_LINKS } from "./links";
@@ -34,7 +35,13 @@ export interface ConsentScreenProps {
   onLook?: (() => void) | undefined;
 }
 
-function Step({ me, consent, onAccepted, onLook }: ConsentScreenProps) {
+function Step({
+  me,
+  consent,
+  onAccepted,
+  onLook,
+  changed,
+}: ConsentScreenProps & { changed: boolean }) {
   const t = useT();
   const intl = useIntl();
   const locale = useLocale();
@@ -45,8 +52,9 @@ function Step({ me, consent, onAccepted, onLook }: ConsentScreenProps) {
   const [asked, setAsked] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<{ words: MessageId; reference: string | null } | null>(
-    null,
+    changed ? { words: "consent.changed", reference: null } : null,
   );
+  useEffect(focusMain, []);
   const boxes = useRef<Partial<Record<Statement, HTMLInputElement | null>>>({});
 
   async function accept() {
@@ -184,13 +192,19 @@ function Step({ me, consent, onAccepted, onLook }: ConsentScreenProps) {
 export function ConsentScreen(props: ConsentScreenProps) {
   const intl = useIntl();
   const locale = useLocale();
+  const [first] = useState(props.consent.version);
   const messages = useMemo(
     () => ({ ...intl.messages, ...CONSENT_MESSAGES[locale] }),
     [intl.messages, locale],
   );
   return (
     <IntlProvider locale={intl.locale} messages={messages} defaultLocale={intl.defaultLocale}>
-      <Step {...props} />
+      {/* What was ticked was said of one version, in one language: another starts with nothing ticked. */}
+      <Step
+        key={`${props.consent.version} ${locale}`}
+        {...props}
+        changed={props.consent.version !== first}
+      />
     </IntlProvider>
   );
 }

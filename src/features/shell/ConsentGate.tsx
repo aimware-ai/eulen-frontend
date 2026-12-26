@@ -1,15 +1,35 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { createContext, lazy, type ReactNode, Suspense, use, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
-import { onConsentRefused } from "../consent/refused";
+import { onConsentCall } from "../consent/refused";
+import type { Me } from "../preferences/api";
 import { ME_KEY, useMe, useSetLanguage } from "../preferences/usePreferences";
 import { BootSkeleton } from "./BootSkeleton";
+import { focusMain } from "./focus-main";
 import { PublicLayout } from "./PublicFrame";
 
 const ConsentScreen = lazy(() =>
   import("../consent/ConsentScreen").then((module) => ({ default: module.ConsentScreen })),
 );
+
+const Looking = createContext(false);
+
+/** Whether the person opened their work without agreeing: setup, which could save nothing, waits too. */
+export const useLooking = () => use(Looking);
+
+/**
+ * Whether the account may hold work: it agreed to an earlier version, went through setup, or is from
+ * before the version it is asked for (an account from before setup existed may lack part of its profile).
+ */
+function mayHaveWork(me: Me): boolean {
+  const { consent } = me;
+  return (
+    me.profile_missing.length === 0 ||
+    (consent !== undefined &&
+      (consent.accepted_version !== null || me.created_at.slice(0, 10) < consent.version))
+  );
+}
 
 /**
  * The consent step in the workspace's place (docs/design/55-consent.md) until the account has accepted the
@@ -18,7 +38,8 @@ const ConsentScreen = lazy(() =>
  * nothing waits on the account's read.
  *
  * Someone with work here may open it without agreeing, to read and export it. What the backend then
- * refuses says why itself; a message leads back to the step.
+ * refuses them, a message explains and leads back to the step, as Settings does; what the app sends on its
+ * own is refused in silence.
  */
 export function ConsentGate({ children }: { children: ReactNode }) {
   const intl = useIntl();
@@ -32,8 +53,13 @@ export function ConsentGate({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      onConsentRefused(() => {
+      onConsentCall((call) => {
+        if (call === "asked") {
+          setLooking(false);
+          return;
+        }
         if (looking) {
+          if (call === "refused_automatic") return;
           toast({
             id: "consent",
             title: intl.formatMessage({ id: "consent.needed" }),
@@ -51,15 +77,19 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   );
 
   const consent = me.data?.consent;
-  if (
-    me.data === undefined ||
-    consent === undefined ||
-    !consent.required ||
-    consent.version === accepted ||
-    looking
-  ) {
-    return children;
-  }
+  const asking =
+    me.data !== undefined &&
+    consent !== undefined &&
+    consent.required &&
+    consent.version !== accepted &&
+    !looking;
+  const [asked, setAsked] = useState(false);
+  if (asking && !asked) setAsked(true);
+  useEffect(() => {
+    if (asked && !asking) focusMain();
+  }, [asked, asking]);
+
+  if (!asking) return <Looking value={looking}>{children}</Looking>;
   return (
     <Suspense fallback={<BootSkeleton />}>
       <PublicLayout onLanguageChange={setLanguage}>
@@ -67,7 +97,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
           me={me.data}
           consent={consent}
           onAccepted={setAccepted}
-          onLook={me.data.profile_missing.length === 0 ? () => setLooking(true) : undefined}
+          onLook={mayHaveWork(me.data) ? () => setLooking(true) : undefined}
         />
       </PublicLayout>
     </Suspense>

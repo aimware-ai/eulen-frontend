@@ -2,6 +2,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { keepRole, lastRole, LastRoleProvider } from "../preferences/last-role";
 import { useMe, useSetLanguage } from "../preferences/usePreferences";
 import { BootSkeleton } from "./BootSkeleton";
+import { useLooking } from "./ConsentGate";
 import { PublicLayout } from "./PublicFrame";
 
 const SetupScreen = lazy(() =>
@@ -22,6 +23,7 @@ const SetupScreen = lazy(() =>
  */
 export function SetupGate({ userId, children }: { userId: string; children: ReactNode }) {
   const me = useMe();
+  const looking = useLooking();
   const setLanguage = useSetLanguage();
   const [last] = useState(() => lastRole(userId));
   // Once finished here, setup never returns in this visit: a slower answer to an earlier write (the
@@ -36,7 +38,7 @@ export function SetupGate({ userId, children }: { userId: string; children: Reac
     if (role !== null) keepRole(userId, role);
   }, [role, userId]);
 
-  if (me.data !== undefined && !complete && !finished) {
+  if (me.data !== undefined && !complete && !finished && !looking) {
     return (
       <Suspense fallback={<BootSkeleton />}>
         <PublicLayout onLanguageChange={setLanguage}>

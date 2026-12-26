@@ -20,7 +20,8 @@ const en = {
   "consent.outdated.lead":
     "You agreed to the version of {accepted}. The version of {version} applies now. Please read the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy> again. Everything you’ve made is still here.",
   "consent.texts": "I accept the Terms and the Privacy Policy.",
-  "consent.abroad": "I agree to my data being processed outside the Hashemite Kingdom of Jordan.",
+  "consent.abroad":
+    "I agree to my data being processed outside the Hashemite Kingdom of Jordan, and passed to those who help provide Eulen.",
   "consent.abroad.note":
     "Eulen can’t work without this. Some of the countries involved don’t give personal data the level of protection that Jordanian law sets.",
   "consent.adult": "I’m 18 or over.",
@@ -49,7 +50,8 @@ const ar: Record<keyof typeof en, string> = {
   "consent.outdated.lead":
     "وافقت على نسخة {accepted}، والنسخة السارية الآن هي نسخة {version}. اقرأ من فضلك <terms>الشروط</terms> و<privacy>سياسة الخصوصية</privacy> من جديد. وكل ما أنجزته ما زال هنا.",
   "consent.texts": "أقبل الشروط وسياسة الخصوصية.",
-  "consent.abroad": "أوافق على معالجة بياناتي خارج المملكة الأردنية الهاشمية.",
+  "consent.abroad":
+    "أوافق على معالجة بياناتي خارج المملكة الأردنية الهاشمية، وعلى نقلها إلى من يساعد في تقديم Eulen.",
   "consent.abroad.note":
     "لا يمكن أن يعمل Eulen دون ذلك. وبعض الدول المعنية لا توفّر للبيانات الشخصية مستوى الحماية الذي يحدده القانون الأردني.",
   "consent.adult": "عمري ١٨ عامًا أو أكثر.",

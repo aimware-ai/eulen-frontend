@@ -62,6 +62,7 @@ export function savePlace(client: ApiClient, kind: FileKind, id: string, place: 
       path: path(kind, id),
       body: { page: place.page, read_at: new Date(place.at).toISOString() },
       schema: placeSchema,
+      automatic: true,
     })
     .then(placeOf);
 }

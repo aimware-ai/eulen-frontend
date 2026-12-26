@@ -42,6 +42,7 @@ export async function matchSkills(
   const answer = await client.request({
     method: "POST",
     path: "/v1/skills/match",
+    automatic: true,
     body: { text },
     schema: skillMatchSchema,
     // Nothing is stored or charged: asking again is harmless, so it may be retried.
