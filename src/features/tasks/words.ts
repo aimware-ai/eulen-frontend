@@ -75,6 +75,7 @@ const FAILURES: Readonly<Record<string, TasksMessageId>> = {
   writing_failed: "tasks.run.failure.writing_failed",
   internal_error: "tasks.run.failure.internal_error",
   account_deleted: "tasks.run.failure.account_deleted",
+  consent_required: "tasks.run.failure.consent_required",
   no_thread: "tasks.run.failure.no_thread",
 };
 
