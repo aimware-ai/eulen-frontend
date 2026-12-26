@@ -39,6 +39,7 @@ One line on what each document holds. Its status and decisions are at its own he
 | `36-institution.md` | the designated admin's Institution page |
 | `46-courses.md` | Courses and the academic catalogue |
 | `47-setup.md` | the questions a new account is asked |
+| `55-consent.md` | accepting the texts, before setup |
 
 **The marketing site**
 
