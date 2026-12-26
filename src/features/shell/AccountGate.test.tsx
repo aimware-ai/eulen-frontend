@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { ApiError, ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
@@ -20,7 +20,14 @@ vi.mock("./PublicFrame", () => ({
   PublicLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
 
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn<() => void>() }));
+const assign = vi.hoisted(() => vi.fn<(url: string) => void>());
+vi.mock("../billing/leave", () => ({ paymentNavigation: { assign } }));
+
 const { AccountGate } = await import("./AccountGate");
+const { tellAccountRefused } = await import("../consent/refused");
+// Loaded when it is needed; loaded here first, so no test waits on it.
+await import("./ShutOut");
 
 const ME = {
   id: "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45",
@@ -51,6 +58,7 @@ const ME = {
 const fetchMock = vi.fn<typeof fetch>();
 /** What `GET /v1/me` answers without a check's token. */
 let refusal: string | null = null;
+let portal: () => Response;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -63,7 +71,10 @@ beforeEach(() => {
   // Motion is not what this tests; reduced, the buttons change their labels without measuring a move.
   document.documentElement.setAttribute("data-reduce-motion", "");
   refusal = null;
-  fetchMock.mockImplementation((_input, init) => {
+  portal = () => json(200, { portal_url: "https://billing.stripe.com/session" });
+  fetchMock.mockImplementation((input, init) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+    if (pathname === "/v1/billing/portal") return Promise.resolve(portal());
     const checked = new Headers(init?.headers).get("X-Turnstile-Token") === "check-token";
     if (refusal !== null && !(refusal === "captcha_required" && checked)) {
       return Promise.resolve(json(403, { error: { code: refusal, message: null } }));
@@ -78,6 +89,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   signOut.mockClear();
+  assign.mockClear();
   token.mockClear();
 });
 
@@ -89,6 +101,7 @@ function setup() {
       refreshAccessToken: () => Promise.resolve("token"),
     },
     language: () => "en",
+    onRefused: tellAccountRefused,
   });
   return render(
     <I18nProvider locale="en">
@@ -152,5 +165,51 @@ describe("AccountGate", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["account_suspended", "This account is suspended"],
+    ["account_closed", "This account is closed"],
+  ])("leaves %s its plan and its deletion, and says who to write to", async (code, title) => {
+    refusal = code;
+    setup();
+    expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+    expect(screen.queryByText("The workspace")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /support@eulen\.ai/ })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Manage your plan" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.com/session"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: "Delete this account?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when a suspended account has no plan to manage", async () => {
+    refusal = "account_suspended";
+    portal = () => json(409, { error: { code: "no_billing_account", message: null } });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Manage your plan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This account has no plan to manage.",
+    );
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("closes the workspace when the account is suspended in the middle of a visit", async () => {
+    setup();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    refusal = "account_suspended";
+    act(() => {
+      tellAccountRefused(
+        new ApiError("Refused", { kind: "http", code: "account_suspended", retryable: false }),
+        true,
+      );
+    });
+    expect(
+      await screen.findByRole("heading", { name: "This account is suspended" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("The workspace")).not.toBeInTheDocument();
   });
 });

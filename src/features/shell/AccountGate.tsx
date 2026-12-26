@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { ReferenceId } from "../../components/reference-id";
@@ -8,9 +8,13 @@ import { useAuth } from "../../lib/auth";
 import type { MessageId } from "../../lib/i18n/messages";
 import { AuthNotice, AuthPanel } from "../auth/AuthPanel";
 import { CaptchaUnavailable, useCaptcha } from "../auth/useCaptcha";
+import { onAccountCall } from "../consent/refused";
 import { fetchMe } from "../preferences/api";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
+import { BootSkeleton } from "./BootSkeleton";
 import { PublicLayout } from "./PublicFrame";
+
+const ShutOut = lazy(() => import("./ShutOut").then((module) => ({ default: module.ShutOut })));
 
 /** The account states that keep the workspace closed (23-settings-account.md §6, S7). */
 type GateState = "captcha_required" | "account_restricted" | "account_deleted";
@@ -143,10 +147,31 @@ function Deleted() {
  */
 export function AccountGate({ children }: { children: ReactNode }) {
   const me = useMe();
-  const code =
-    me.data === undefined && me.error instanceof ApiError && me.error.code !== null
-      ? me.error.code
-      : null;
+  const queryClient = useQueryClient();
+  // Shut out in the middle of a visit: whatever was refused says so first, and the account is read again.
+  useEffect(
+    () =>
+      onAccountCall((call) => {
+        // A read of the account that was itself refused is the answer, not a reason to ask again.
+        if (call === "shut_out" && queryClient.getQueryState(ME_KEY)?.fetchStatus !== "fetching")
+          void queryClient.invalidateQueries({ queryKey: ME_KEY });
+      }),
+    [queryClient],
+  );
+  const refusal = me.error instanceof ApiError ? me.error.code : null;
+  if (refusal === "account_suspended" || refusal === "account_closed") {
+    return (
+      <Suspense fallback={<BootSkeleton />}>
+        <PublicLayout>
+          <ShutOut
+            state={refusal === "account_closed" ? "closed" : "suspended"}
+            email={me.data?.email ?? null}
+          />
+        </PublicLayout>
+      </Suspense>
+    );
+  }
+  const code = me.data === undefined ? refusal : null;
   if (code === null || !GATED.has(code)) return children;
   return (
     <PublicLayout>

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, lazy, type ReactNode, Suspense, use, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
-import { onConsentCall } from "../consent/refused";
+import { onAccountCall } from "../consent/refused";
 import type { Me } from "../preferences/api";
 import { ME_KEY, useMe, useSetLanguage } from "../preferences/usePreferences";
 import { BootSkeleton } from "./BootSkeleton";
@@ -53,7 +53,8 @@ export function ConsentGate({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      onConsentCall((call) => {
+      onAccountCall((call) => {
+        if (call === "shut_out") return;
         if (call === "asked") {
           setLooking(false);
           return;

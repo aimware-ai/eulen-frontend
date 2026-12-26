@@ -8,7 +8,7 @@ import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { Consent, Me } from "../preferences/api";
 import { ME_KEY } from "../preferences/usePreferences";
 import { TextsSection } from "../settings/TextsSection";
-import { tellConsentRefused } from "../consent/refused";
+import { tellAccountRefused } from "../consent/refused";
 import { useLooking } from "./ConsentGate";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
@@ -146,7 +146,7 @@ function setup() {
       refreshAccessToken: () => Promise.resolve("token"),
     },
     language: () => "en",
-    onRefused: tellConsentRefused,
+    onRefused: tellAccountRefused,
   });
   render(
     <I18nProvider locale="en">

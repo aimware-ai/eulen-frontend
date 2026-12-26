@@ -12,10 +12,10 @@ import { deleteAccount } from "../preferences/api";
 import { ltr, SettingsBlock, useT } from "./parts";
 
 /**
- * Deletes the account after one destructive confirmation naming it. On success Eulen signs out here and
+ * Deletes the account after one destructive confirmation naming it, where its address is known. On success Eulen signs out here and
  * says so; there is no undo, because the backend offers none.
  */
-export function DeleteAccount({ me }: { me: Me }) {
+export function DeleteAccount({ email }: { email: string | null }) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -42,7 +42,11 @@ export function DeleteAccount({ me }: { me: Me }) {
           {t("settings.delete.action")}
         </Button>
       }
-      title={t("settings.delete.confirm.title", { email: ltr(me.email) })}
+      title={
+        email === null
+          ? t("settings.delete.confirm.title.unnamed")
+          : t("settings.delete.confirm.title", { email: ltr(email) })
+      }
       description={t("settings.delete.confirm.body")}
       confirmLabel={t("settings.delete.action")}
       pendingLabel={t("settings.delete.confirm.pending")}
@@ -61,7 +65,7 @@ export function DeleteAccountSection({ me }: { me: Me }) {
   return (
     <SettingsBlock title={t("settings.delete.title")} note={t("settings.delete.body")}>
       <div className="eulen-settings-actions">
-        <DeleteAccount me={me} />
+        <DeleteAccount email={me.email} />
       </div>
     </SettingsBlock>
   );

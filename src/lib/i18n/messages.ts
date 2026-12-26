@@ -458,6 +458,17 @@ const en = {
   "account.gate.restricted.body":
     "Eulen can’t create an account from here right now. Try again later, or on another device or network.",
   "account.gate.tryAgain": "Try again",
+  "account.gate.suspended.title": "This account is suspended",
+  "account.gate.suspended.body":
+    "The email we sent you says why. To have it looked at again, write to {email}. You can still cancel a paid plan or delete the account.",
+  "account.gate.closed.title": "This account is closed",
+  "account.gate.closed.body":
+    "The email we sent you says why. To have it looked at again, write to {email}. A paid plan won’t renew. You can still delete the account.",
+  "account.gate.plan.open": "Manage your plan",
+  "account.gate.plan.opening": "Opening",
+  "account.gate.plan.none": "This account has no plan to manage.",
+  "account.gate.plan.failed": "Couldn’t open your plan. Try again.",
+  "settings.delete.confirm.title.unnamed": "Delete this account?",
   "account.gate.deleted.title": "This account was deleted",
   "account.gate.deleted.body":
     "The account and everything in it are no longer available. You can sign out and use another account.",
@@ -1683,6 +1694,17 @@ const ar: Record<MessageId, string> = {
   "account.gate.restricted.body":
     "لا يستطيع Eulen إنشاء حساب من هنا حاليًا. حاول لاحقًا، أو من جهاز آخر أو شبكة أخرى.",
   "account.gate.tryAgain": "حاول مرة أخرى",
+  "account.gate.suspended.title": "هذا الحساب موقوف",
+  "account.gate.suspended.body":
+    "ستجد السبب في الرسالة التي أرسلناها إلى بريدك الإلكتروني. لإعادة النظر في الأمر، راسلنا على {email}. وما زال بإمكانك إلغاء خطة مدفوعة أو حذف الحساب.",
+  "account.gate.closed.title": "هذا الحساب مغلق",
+  "account.gate.closed.body":
+    "ستجد السبب في الرسالة التي أرسلناها إلى بريدك الإلكتروني. لإعادة النظر في الأمر، راسلنا على {email}. ولن تتجدد أي خطة مدفوعة. وما زال بإمكانك حذف الحساب.",
+  "account.gate.plan.open": "إدارة خطتك",
+  "account.gate.plan.opening": "جارٍ الفتح",
+  "account.gate.plan.none": "لا توجد خطة لإدارتها في هذا الحساب.",
+  "account.gate.plan.failed": "تعذّر فتح خطتك. حاول مرة أخرى.",
+  "settings.delete.confirm.title.unnamed": "حذف هذا الحساب؟",
   "account.gate.deleted.title": "حُذف هذا الحساب",
   "account.gate.deleted.body":
     "لم يعد الحساب وكل ما فيه متاحًا. يمكنك تسجيل الخروج واستخدام حساب آخر.",
