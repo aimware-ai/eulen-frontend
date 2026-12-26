@@ -465,6 +465,7 @@ const en = {
   "account.gate.closed.body":
     "The email we sent you says why. To have it looked at again, write to {email}. A paid plan won’t renew. You can still delete the account.",
   "account.gate.plan.open": "Manage your plan",
+  "account.gate.plan.cancel": "Cancel your plan",
   "account.gate.plan.opening": "Opening",
   "account.gate.plan.none": "This account has no plan to manage.",
   "account.gate.plan.failed": "Couldn’t open your plan. Try again.",
@@ -1701,6 +1702,7 @@ const ar: Record<MessageId, string> = {
   "account.gate.closed.body":
     "ستجد السبب في الرسالة التي أرسلناها إلى بريدك الإلكتروني. لإعادة النظر في الأمر، راسلنا على {email}. ولن تتجدد أي خطة مدفوعة. وما زال بإمكانك حذف الحساب.",
   "account.gate.plan.open": "إدارة خطتك",
+  "account.gate.plan.cancel": "إلغاء خطتك",
   "account.gate.plan.opening": "جارٍ الفتح",
   "account.gate.plan.none": "لا توجد خطة لإدارتها في هذا الحساب.",
   "account.gate.plan.failed": "تعذّر فتح خطتك. حاول مرة أخرى.",

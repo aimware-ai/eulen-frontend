@@ -184,6 +184,27 @@ test("a refusal is said under the plan's button, in the backend's words, and not
   expect(visited).toEqual([]);
 });
 
+test("a plan whose payment failed can be paid for or cancelled", async ({ page, context }) => {
+  await useApi(
+    context,
+    {},
+    {
+      "GET /v1/capabilities": {
+        body: { ...idleCapabilities(PLUS_YEARLY_CARD), status: "past_due" },
+      },
+      "POST /v1/billing/portal": { body: { portal_url: `${PAY}/portal?outcome=portal` } },
+    },
+  );
+  await usePaymentPages(context);
+  await signIn(page, await confirmedAccount());
+  await page.goto("/plan");
+  await expect(page.getByRole("button", { name: "Open billing settings" })).toBeVisible();
+  const asked = page.waitForRequest((request) => request.url().includes("/v1/billing/portal"));
+  await page.getByRole("button", { name: "Cancel plan" }).click();
+  expect(new URL((await asked).url()).search).toBe("?action=cancel");
+  await expect(page).toHaveURL(`${WEB}/plan`, { timeout: 15_000 });
+});
+
 test("a paying student changes their plan in billing settings, not by buying again", async ({
   page,
   context,

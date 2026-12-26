@@ -14,7 +14,7 @@ import { SupportLink } from "../support/SupportLink";
 /**
  * Eulen has suspended or closed the account (`account_suspended`, `account_closed`;
  * 23-settings-account.md §6). The reason is in the email the person was sent. Of everything in the app
- * the backend leaves them two things: their plan's billing page, to cancel it, and deleting the account.
+ * the backend leaves them two things: their plan's billing page, to pay or to cancel, and deleting the account.
  */
 export function ShutOut({
   state,
@@ -28,16 +28,16 @@ export function ShutOut({
   const t = (id: MessageId) => intl.formatMessage({ id });
   const auth = useAuth();
   const client = useApiClient();
-  const [opening, setOpening] = useState(false);
+  const [opening, setOpening] = useState<"manage" | "cancel" | null>(null);
   const [failure, setFailure] = useState<{ words: MessageId; reference: string | null } | null>(
     null,
   );
 
-  async function openPlan() {
-    setOpening(true);
+  async function openPlan(action?: "cancel") {
+    setOpening(action ?? "manage");
     setFailure(null);
     try {
-      paymentNavigation.assign(await openBillingSettings(client));
+      paymentNavigation.assign(await openBillingSettings(client, action));
     } catch (error) {
       const refused = error instanceof ApiError ? error : null;
       setFailure(
@@ -48,7 +48,7 @@ export function ShutOut({
             : { words: "account.gate.plan.failed", reference: refused?.correlationId ?? null },
       );
     }
-    setOpening(false);
+    setOpening(null);
   }
 
   return (
@@ -73,13 +73,26 @@ export function ShutOut({
         variant="primary"
         size="lg"
         fullWidth
-        loading={opening}
+        loading={opening === "manage"}
         loadingLabel={t("account.gate.plan.opening")}
         onClick={() => void openPlan()}
       >
         {t("account.gate.plan.open")}
       </Button>
-      <Button variant="outline" size="lg" fullWidth onClick={() => void auth.signOut()}>
+      {state === "suspended" ? (
+        // On its own: a plan that is owed for can be cancelled nowhere else. A closed account's has ended.
+        <Button
+          variant="outline"
+          size="lg"
+          fullWidth
+          loading={opening === "cancel"}
+          loadingLabel={t("account.gate.plan.opening")}
+          onClick={() => void openPlan("cancel")}
+        >
+          {t("account.gate.plan.cancel")}
+        </Button>
+      ) : null}
+      <Button variant="ghost" size="lg" fullWidth onClick={() => void auth.signOut()}>
         {t("app.signOut")}
       </Button>
       <DeleteAccount email={email} column="ghost" />

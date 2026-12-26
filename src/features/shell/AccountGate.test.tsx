@@ -185,6 +185,16 @@ describe("AccountGate", () => {
     ).toBeInTheDocument();
   });
 
+  it("lets a suspended account cancel its plan, owed for or not", async () => {
+    refusal = "account_suspended";
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel your plan" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.com/session"));
+    expect(fetchMock.mock.calls.map(([input]) => new Request(input).url)).toContain(
+      "https://api.test/v1/billing/portal?action=cancel",
+    );
+  });
+
   it("says so when a suspended account has no plan to manage", async () => {
     refusal = "account_suspended";
     portal = () => json(409, { error: { code: "no_billing_account", message: null } });
