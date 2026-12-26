@@ -1,8 +1,8 @@
 # The marketing site's Privacy and security page
 
-status: built 2026-12-25 at the founders' request ("plan out, design, build, and write up a preview of the Privacy and Security page based on the latest eulen stuff"); for their review; on its review address only (`/preview/privacy-and-security`, `/ar/preview/privacy-and-security`), not yet at `/privacy-and-security`. **Not to be published before §6 is met and counsel has read it**
+status: built 2026-12-25; approved by the founders 2026-12-26; served at `/privacy-and-security`, `/ar/privacy-and-security`. **The site is not to be deployed before §6 is met and counsel has read this page.** Being in `main` publishes nothing
 inputs: `38-site-structure.md` §5 and its wireframe (since removed); `36-institution.md` I7, I9, I10; `23-settings-account.md` (Memory, deleting, other devices); `eulen-backend` as read at `chore/weekly-updates` `30f3bad`; the app as on `main` at `fa54786`; the laws of Jordan listed in §4, each read in its own Arabic text
-unknowns: final copy (`site/src/preview/privacy-words.ts`); the points in §7
+unknowns: final copy (`site/src/pages/privacy-words.ts`); the points in §7
 grounding: WCAG 1.3.1, WCAG 1.4.1, WCAG 1.4.10, WCAG 2.4.1, WCAG 2.4.3, WCAG 2.4.7, WCAG 2.5.8
 
 ## 1. The founders' decisions (2026-12-25)
@@ -31,7 +31,7 @@ No provision of Jordanian law read for this page requires a public page to name 
 
 ## 3. The page
 
-`site/src/components/privacy/Privacy.tsx`, its words in `site/src/preview/privacy-words.ts`, drawn for review by `site/src/preview/PrivacyReview.tsx`.
+`site/src/components/privacy/Privacy.tsx`, its words in `site/src/pages/privacy-words.ts`, placed on its address by `site/src/pages/PrivacyAndSecurityPage.tsx`.
 
 1. **Head.** Eulen, the heading "What happens to your work" with the pen's underline under its last words, two short lines, and "Last updated" with the day in the language's own form and digits.
 2. **In short.** Six answers (`38-site-structure.md` §5): what I keep; what I remember, and how you change it; export and delete; if your institution provides your plan; paying; asking me about your data. Each answer's name is a link that opens its full part.
@@ -146,8 +146,8 @@ D1 and D2 are the two backend changes the founders' choices call for. Under `CLA
 
 Resolved here (`CLAUDE.md` §8.1):
 
-- **Home said more than is true** (`site/src/preview/home-words.ts`): "Everything I remember … is listed", "Export your work … delete your account", "it sees how much you use me", "I never store [card details]", and "you can export or delete your work at any time". Each now says what the product does, in both languages.
-- **Product said "Every fact I keep about you is listed"** (`site/src/preview/product-words.ts`). Now "The facts I use about you are listed".
+- **Home said more than is true** (`site/src/pages/home-words.ts`): "Everything I remember … is listed", "Export your work … delete your account", "it sees how much you use me", "I never store [card details]", and "you can export or delete your work at any time". Each now says what the product does, in both languages.
+- **Product said "Every fact I keep about you is listed"** (`site/src/pages/product-words.ts`). Now "The facts I use about you are listed".
 - **The app's Arabic for deleting an account was stronger than its English**: the English says everything disappears "from view", the Arabic said it disappears. The Arabic now says عن الأنظار (`src/lib/i18n/messages.ts`, `settings.delete.body`).
 
 Reported for the backend work in §6:

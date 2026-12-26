@@ -1,6 +1,6 @@
 # The marketing site's Not found page
 
-status: built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §4, §5); for the founders' review; on its review address only (`/preview/not-found`, `/ar/preview/not-found`), not yet served with the 404
+status: built 2026-12-20; approved by the founders 2026-12-26; served at `404.html` in each language
 inputs: `38-site-structure.md` §4, §5, §10; `44-site-header.md`; `39-site-hero-and-footer.md` §5; `site/server/Caddyfile`; TanStack Start's pre-rendering
 unknowns: final copy (working copy below); a screen reader
 grounding: WCAG 2.4.1, WCAG 2.4.2, WCAG 2.4.4, WCAG 2.5.8, WCAG 1.4.10, WCAG 3.1.1
@@ -25,7 +25,7 @@ All three are the site's ways in (`Action`), so they keep the app's button state
 - **The section** holds most of the first screen, so the footer comes after a pause rather than straight under one line.
 - **Ground:** the page's own Ivory. No field and no Eulen here: the footer's Eulen is the page's only figure.
 
-## 2. Words (working copy, `site/src/preview/NotFoundReview.tsx`)
+## 2. Words (`site/src/pages/not-found-words.ts`)
 
 | | English | Arabic |
 |---|---|---|
@@ -41,7 +41,7 @@ All three are the site's ways in (`Action`), so they keep the app's button state
 
 ## 3. Serving it with the 404: not yet, and how
 
-**Why it isn't served yet.** Its header, its footer and its way on link to Product, Pricing, Institutions, About, Privacy and security and the legal pages. None of these exists yet, so served today the page would lead to more of itself. Pre-rendering also follows every link it finds and fails the build on a missing page (TanStack Start's `prerender`: a response that is not OK throws while `failOnError` is on). That is why the header and footer are drawn on review pages only so far (`44-site-header.md`). The page goes live with them, once those pages exist.
+**How it is served** (since 2026-12-26). The page is pre-rendered at `/404` and `/ar/404` as `404.html`. The server answers every address with no page with the file of that address's language, a 404 and `no-store`; the file's own address answers the same (`site/server/Caddyfile`). In the browser the page starts up as the page it was built as, whatever address was asked for (`site/src/router.tsx`): read from the address bar, it matched nothing it was drawn as. Its language links lead to the other language's Home.
 
 **How it is served then:**
 1. **Pre-rendering.** Each language's page is pre-rendered from a route that answers 200, as `/404.html` and `/ar/404.html` (`autoSubfolderIndex: false` for those two). A route that throws `notFound()` cannot be used: it answers 404, and pre-rendering refuses it.

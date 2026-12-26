@@ -1,6 +1,6 @@
 # The marketing site's header: the bar, Product's panel and the narrow menu
 
-status: designed and built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §3, §8) and under their full creative freedom; for the founders' review; on the review page only, not yet on `/`
+status: designed and built 2026-12-20; approved by the founders 2026-12-26; served at every page but Home, which has its own bar. Its panel lists Product's chapters alone: Home's five moments and the still of its demonstration left with the earlier Home, so what §2 and §3 say of them no longer applies
 inputs: `38-site-structure.md` §3, §5, §8, Q14; `43-site-interaction.md`; `components/Sheet.md`; the app's own descriptions of its parts (Tasks, Writer, Library, Settings' memory, `24-study-groups.md` §1)
 unknowns: final copy (working copy below, both languages); a real phone; a screen reader
 grounding: WCAG 2.4.1, WCAG 2.4.3, WCAG 2.4.7, WCAG 2.4.11, WCAG 2.5.3, WCAG 2.5.8, WCAG 1.4.10, WCAG 1.4.13, WCAG 4.1.2; `[D:HIG-LAYOUT]`
@@ -105,7 +105,7 @@ Rows are at least 44 px. Choosing anything closes the sheet. A moment on this pa
 
 **Sheet change (additive).** The Sheet gains an optional `onOpenChangeComplete` (Base UI's own, passed through) for exactly this. Nothing in the app uses it yet, and it changes nothing for the app's sheets.
 
-## 4. Words (working copy, `site/src/preview/header-words.ts`)
+## 4. Words (`site/src/pages/header-words.ts`)
 
 | | English | Arabic |
 |---|---|---|

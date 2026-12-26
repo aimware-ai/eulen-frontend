@@ -43,7 +43,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(2.6rem, 6.2cqi, 4.6rem);
+  font-size: clamp(min(2.6rem, 17cqi), 6.2cqi, 4.6rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -97,7 +97,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(1.9rem, 3.6cqi, 2.8rem);
+  font-size: clamp(min(1.9rem, 17cqi), 3.6cqi, 2.8rem);
   line-height: 1.1;
   text-wrap: balance;
 }

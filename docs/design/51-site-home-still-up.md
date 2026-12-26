@@ -1,6 +1,6 @@
 # The marketing site's new Home, "Still up?"
 
-status: built 2026-12-25 at the founders' request, with a free hand beyond the minimum brand (`38-site-structure.md`; `CLAUDE.md` §4.6); for their review; on its review address only (`/preview/home`, `/ar/preview/home`), not yet at `/`. The earlier Home stays at `/preview` until they choose
+status: built 2026-12-25; approved by the founders 2026-12-26; served at `/`, `/ar`. It took the earlier Home's place on 2026-12-26: asked which of the two goes at `/`, the founders had not answered, and the agent chose this one. Going back means reverting the commit "Put the site's pages at their real addresses"
 inputs: the founders' brief of 2026-12-25; `16-brand.md`; `17-character.md`; `50-site-pricing.md` §2 (the published plans); the app's `src/features/billing/compare.ts` (`ADVERTISED_ALLOWANCE`)
 unknowns: final copy (`site/src/components/still-up/words-en.ts`, `words-ar.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 1.4.11, WCAG 2.1.1, WCAG 2.2.2, WCAG 2.3.3, WCAG 2.4.11, WCAG 2.5.8

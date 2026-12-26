@@ -1,8 +1,8 @@
 # The marketing site's About page
 
-status: built 2026-12-21 at the founders' request, from what they told that day; for their review; on its review address only (`/preview/about`, `/ar/preview/about`), not yet at `/about`
+status: built 2026-12-21; approved by the founders 2026-12-26; served at `/about`, `/ar/about`
 inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9.1 (Q3); `42-site-scroll-path.md` §5 (Moments' pen marks); `41-site-bridge-and-page.md` §2, §3; `eulen-backend/EULEN_VOICE.md` §1, §2, §5
-unknowns: final copy (working copy in `site/src/preview/about-words.ts`); whether the three contact addresses receive mail (given by the founders, not checked)
+unknowns: counsel's and readers' view of the copy (`site/src/pages/about-words.ts`); whether the three contact addresses receive mail (given by the founders, not checked)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 1.4.11, WCAG 2.3.3, WCAG 2.4.7, WCAG 2.5.8
 
 ## 1. What the founders told, 2026-12-21
@@ -32,7 +32,7 @@ It is one reading column, 38rem wide, in the middle of the page, on the light gr
 6. **How to reach us.** A description list: one row per kind of person, with its address as a `mailto:` link. Each address reads left to right in Arabic too. Below 520px, the address goes under its label.
 7. **Closing.** The site's closing band, as Home's: `Closing` in `home/Sections.tsx`, now exported, with the same words and lines.
 
-**Copy:** `site/src/preview/about-words.ts`, in both languages, is working copy for review. "Eulen" and "Aimware Labs" stay in Latin script in Arabic.
+**Copy:** `site/src/pages/about-words.ts`, in both languages, is working copy for review. "Eulen" and "Aimware Labs" stay in Latin script in Arabic.
 
 ## 3. The pen's marks (`site/src/components/pen-marks/`: `PenMarks.tsx`, `marks.ts`, shared with Institutions, `49-site-institutions.md`)
 

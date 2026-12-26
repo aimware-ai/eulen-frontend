@@ -1,6 +1,6 @@
 # The marketing site's legal texts: the Privacy Policy and the Terms
 
-status: built 2026-12-25 at the founders' request ("plan out, design, build, and write up a preview of the Privacy Policy and Terms pages"); for their review and counsel's; on review addresses only (`/preview/privacy`, `/preview/terms`, and the same under `/ar`), not yet at `/privacy` and `/terms`. **Not to be published before §6 is met and counsel has read both**
+status: built 2026-12-25; approved by the founders 2026-12-26; served at `/privacy`, `/terms`, and the same under `/ar`. **The site is not to be deployed before §6 is met and counsel has read both texts.** Being in `main` publishes nothing
 inputs: `38-site-structure.md` §5; `53-site-privacy-and-security.md` (decisions, law, checked facts); `50-site-pricing.md` (published answers); `36-institution.md`; `eulen-backend` at `30f3bad`; the laws in §5
 unknowns: the points in §7
 grounding: WCAG 1.4.1, WCAG 1.4.10, WCAG 2.4.1, WCAG 2.4.3, WCAG 2.4.7, WCAG 2.5.8
@@ -30,13 +30,13 @@ The refunds the law itself requires stay in 8.2, and the liabilities the law doe
 
 ## 3. The Privacy Policy
 
-Fifteen sections, fifty clauses; `site/src/preview/privacy-policy-words.ts`. It says in the company's "we" what Privacy and security says in Eulen's "I", from the same checked facts (`53` §5). It is the text a person accepts, so it is shorter and more exact: each kind of data, each purpose with its ground, who receives data, processing outside the Kingdom with the statement on lower protection, periods, erasure, rights, complaints.
+Fifteen sections, fifty clauses; `site/src/pages/privacy-policy-words.ts`. It says in the company's "we" what Privacy and security says in Eulen's "I", from the same checked facts (`53` §5). It is the text a person accepts, so it is shorter and more exact: each kind of data, each purpose with its ground, who receives data, processing outside the Kingdom with the statement on lower protection, periods, erasure, rights, complaints.
 
 Most sections take their provisions from Privacy and security's own words, so the two pages can't cite the law differently. A change of fact has to be made in both pages' words.
 
 ## 4. The Terms
 
-Nineteen sections, sixty clauses; `site/src/preview/terms-words.ts`. They lean Eulen's way as far as Jordanian law allows. A clause that claims more than the law allows is void (Consumer Protection Law, Article 21) or may be struck out as unfair (Article 22), and then protects nothing, so each protection stops where the law does.
+Nineteen sections, sixty clauses; `site/src/pages/terms-words.ts`. They lean Eulen's way as far as Jordanian law allows. A clause that claims more than the law allows is void (Consumer Protection Law, Article 21) or may be struck out as unfair (Article 22), and then protects nothing, so each protection stops where the law does.
 
 | Protection | How far it goes | Why it stops there |
 |---|---|---|
@@ -88,7 +88,7 @@ Read on 2026-12-25, in Arabic. The laws behind the Privacy Policy are in `53` §
 
 ## 8. The page
 
-One template for both: `site/src/components/legal/LegalText.tsx`, `legal.css`; drawn for review by `site/src/preview/LegalReview.tsx`.
+One template for both: `site/src/components/legal/LegalText.tsx`, `legal.css`; placed on its address by `site/src/pages/LegalPages.tsx`.
 
 - **The quietest page on the site**: no pen, no character, no closing band, no action. The person came to read or to find one clause.
 - **Head**: the title, two lines, the version's day, and which language prevails.

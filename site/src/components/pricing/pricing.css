@@ -45,7 +45,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(2.6rem, 6cqi, 4.8rem);
+  font-size: clamp(min(2.6rem, 17cqi), 6cqi, 4.8rem);
   line-height: 1.04;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -363,6 +363,17 @@
 
   .pricing-rows {
     display: block;
+  }
+}
+
+/* At the largest text on the narrowest screens the words need the room the frame would take. */
+@container home (inline-size < 12rem) {
+  .pricing-plan {
+    padding: 0.75rem;
+  }
+
+  .pricing-plan .site-action {
+    padding-inline: 0.5rem;
   }
 }
 

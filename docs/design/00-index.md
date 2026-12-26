@@ -45,10 +45,10 @@ One line on what each document holds. Its status and decisions are at its own he
 | File | What it holds |
 |---|---|
 | `38-site-structure.md` | visitors' tasks, navigation, every page's structure and states |
-| `39-site-hero-and-footer.md` | Home's hero background and the footer |
-| `40-site-moments.md` | Home's Moments |
-| `41-site-bridge-and-page.md` | Home after Moments |
-| `42-site-scroll-path.md` | the hand-drawn line down Home |
+| `39-site-hero-and-footer.md` | the footer; the earlier Home's hero, removed |
+| `40-site-moments.md` | the earlier Home's Moments, removed |
+| `41-site-bridge-and-page.md` | the earlier Home after Moments, removed but for the closing and the questions |
+| `42-site-scroll-path.md` | the earlier Home's hand-drawn line, removed but for the pen's strokes |
 | `43-site-interaction.md` | interaction states |
 | `44-site-header.md` | the header |
 | `45-site-not-found.md` | Not found |
@@ -59,7 +59,7 @@ One line on what each document holds. Its status and decisions are at its own he
 | `52-site-product.md` | Product |
 | `53-site-privacy-and-security.md` | Privacy and security |
 | `54-site-legal-texts.md` | the Privacy Policy and the Terms |
-| `site-visuals/source/` | the originals of the site's pictures |
+| `site-visuals/source/` | the original of the earlier Home's sky; no page uses it |
 
 **Shared**
 

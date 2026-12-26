@@ -22,7 +22,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  font-size: clamp(min(2.4rem, 12.5vw), 5vw, 4.25rem);
   line-height: 1.06;
   text-wrap: balance;
   /* A word longer than a narrow column at the largest text sizes breaks, hyphenated, rather than being cut. */

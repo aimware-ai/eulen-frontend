@@ -12,8 +12,10 @@
   overflow-wrap: anywhere;
   container: product / inline-size;
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  /* A column of flex, not grid, here and in the chapters: WebKit measures nested grids again at every
+     level, which held this page back for seconds (52-site-product.md §7). */
+  display: flex;
+  flex-direction: column;
   gap: clamp(4rem, 9cqi, 7rem);
   /* The header lies over the page's top (site-header.css): the words start clear of it. */
   padding-block: calc(var(--site-header-height) + clamp(3rem, 9vh, 6rem)) 0;
@@ -58,7 +60,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(2.6rem, 6.4cqi, 5rem);
+  font-size: clamp(min(2.6rem, 17cqi), 6.4cqi, 5rem);
   line-height: 1.04;
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -101,8 +103,8 @@
 /* ---------- Chapters ---------- */
 
 .product-chapters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: clamp(5rem, 10cqi, 8rem);
 }
 
@@ -133,7 +135,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-weight: var(--weight-semibold);
-  font-size: clamp(1.9rem, 4cqi, 3rem);
+  font-size: clamp(min(1.9rem, 17cqi), 4cqi, 3rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -152,6 +154,17 @@
 
 .product-also > .product-chapter-name {
   margin-block-end: 0.75rem;
+}
+
+/* At the largest text on the narrowest screens the number stands above the name, not beside it. */
+@container product (inline-size < 12rem) {
+  .product-chapter-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-chapter-number {
+    grid-row: auto;
+  }
 }
 
 /* Included in: every plan by name, those it isn't in struck through by the pen. */

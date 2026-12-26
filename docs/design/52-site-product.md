@@ -1,8 +1,8 @@
 # The marketing site's Product page
 
-status: built 2026-12-25 at the founders' request ("plan out, design, build, and write up a preview of the Product page based on the latest eulen stuff"); for their review; on its review address only (`/preview/product`, `/ar/preview/product`), not yet at `/product`
+status: built 2026-12-25; approved by the founders 2026-12-26; served at `/product`, `/ar/product`
 inputs: `38-site-structure.md` §3–§7 and sheet 03 (removed with this page, §11 there); `44-site-header.md` (the panel's chapters); `50-site-pricing.md` (`usePricing`, the app's comparison); the app's shipped features (`src/features/`: chat, reader, writer, cards, courses, dashboard, tasks, groups, search); `eulen-backend`'s entitlement matrix (`eulen/accounts/entitlements.py`) as published by `GET /v1/plans`
-unknowns: final copy (`site/src/preview/product-words.ts`)
+unknowns: final copy (`site/src/pages/product-words.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.1, WCAG 1.4.10, WCAG 2.4.3, WCAG 2.4.8
 
 ## 1. Decisions taken for this preview
@@ -82,7 +82,7 @@ With motion reduced, the marks are there from the start. In forced colours they 
 
 ## 5. Changed elsewhere with this page
 
-- **The header's panel** (`site/src/preview/header-words.ts`): "Over time, and together" now starts with Courses and exams (`/product#courses`), so the panel lists all eight chapters.
+- **The header's panel** (`site/src/pages/header-words.ts`): "Over time, and together" now starts with Courses and exams (`/product#courses`), so the panel lists all eight chapters.
 - **Home's showcases** (`components/home/showcases.tsx`): `CitedAnswer` and `Review` are exported for Product's Chat and Writer. `Review` now takes its draft as a property, and Home passes its own.
 - **The footer at its narrowest** (`site-footer.css`): below 20rem of width the link groups stack in one column. At 320px with 200% text, Arabic's "Sign in ↗ (opens the app)" was wider than its half column on every page.
 - **The header at its narrowest** (`site-header.css`): below 18rem, the bar's gutters and gaps tighten, so the name, Start free and Menu fit at 320px with 200% text. Before this, the page scrolled 3px sideways in Arabic on every page.
@@ -103,5 +103,7 @@ With motion reduced, the marks are there from the start. In forced colours they 
 - **Keyboard:** the head's two actions, the contents' nine links, then the footer. Nothing inside a demonstration takes focus (21 controls, all inert). Choosing a chapter moves to it below the header, and `aria-current` follows.
 - **Reduced motion and forced colours:** looked at in screenshots. The marks are there from the start; desks, chips and the contents are outlined in system colours.
 - **Unit tests:** `product/plans.test.ts` (every rule, unknown entitlements, unnamed tiers, deep research's row) and `pen-marks/marks.test.ts` (strike, numerals 1 to 8). All 137 site tests pass, with lint, styles, formatting and types clean.
-- **Not verified:** Firefox and WebKit, and the site's end-to-end suite, which doesn't cover review pages. Screen readers, real phones and low-end frame times are not owed for the site (CLAUDE.md §4.4).
+- **Since 2026-12-26** the site's end-to-end suite covers the page in Chromium, Firefox and WebKit. Screen readers, real phones and low-end frame times are not owed for the site (CLAUDE.md §4.4).
 - **Local environment:** some browser requests to the local API stalled in Docker's port relay and never reached it, while curl's were answered in milliseconds. In those runs the page waits, then falls back to §3's failed state as designed.
+
+**WebKit's loading time** (2026-12-26). The English page took about 5.6 s to load in Playwright's WebKit: nested single-column grids, measured again at each level, with words that may break anywhere. The page and its list of chapters are flex columns instead, which takes 0.55 s; no element moved at 320, 768 or 1440 px in either language. Not measured on a real iPhone or Mac.
