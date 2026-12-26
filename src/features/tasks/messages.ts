@@ -198,6 +198,7 @@ const en = {
   "tasks.run.failure.account_deleted": "The account was deleted",
   "tasks.run.failure.consent_required":
     "Skipped: you hadn’t agreed to the Terms and Privacy Policy then",
+  "tasks.run.failure.account_shut_out": "Skipped: the account was suspended or closed then",
   "tasks.run.failure.no_thread": "There was no conversation to put the result in",
   "tasks.run.failure.unknown": "This run didn’t finish",
 } as const;
@@ -393,6 +394,7 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.run.failure.internal_error": "حدث خطأ من جهتي",
   "tasks.run.failure.account_deleted": "حُذف الحساب",
   "tasks.run.failure.consent_required": "تخطّت: لم تكن قد وافقت حينها على الشروط وسياسة الخصوصية",
+  "tasks.run.failure.account_shut_out": "تخطّت: كان الحساب موقوفًا أو مغلقًا حينها",
   "tasks.run.failure.no_thread": "لم تكن هناك محادثة لوضع النتيجة فيها",
   "tasks.run.failure.unknown": "لم يكتمل هذا التنفيذ",
 };
