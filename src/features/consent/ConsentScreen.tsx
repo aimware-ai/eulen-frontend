@@ -170,7 +170,7 @@ function Step({
         <div className="eulen-consent-otherwise">
           <p>{t(onLook === undefined ? "consent.otherwise.new" : "consent.otherwise.existing")}</p>
           {onLook === undefined ? (
-            <DeleteAccount email={me.email} />
+            <DeleteAccount email={me.email} column="outline" />
           ) : (
             <Button variant="outline" size="lg" fullWidth onClick={onLook}>
               {t("consent.look")}

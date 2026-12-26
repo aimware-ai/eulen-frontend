@@ -15,7 +15,14 @@ import { ltr, SettingsBlock, useT } from "./parts";
  * Deletes the account after one destructive confirmation naming it, where its address is known. On success Eulen signs out here and
  * says so; there is no undo, because the backend offers none.
  */
-export function DeleteAccount({ email }: { email: string | null }) {
+export function DeleteAccount({
+  email,
+  column,
+}: {
+  email: string | null;
+  /** In a column of full-width buttons: its weight among them. The confirmation carries the red. */
+  column?: "outline" | "ghost";
+}) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -38,9 +45,15 @@ export function DeleteAccount({ email }: { email: string | null }) {
   return (
     <ConfirmModal
       trigger={
-        <Button variant="destructive" size="sm">
-          {t("settings.delete.action")}
-        </Button>
+        column === undefined ? (
+          <Button variant="destructive" size="sm">
+            {t("settings.delete.action")}
+          </Button>
+        ) : (
+          <Button variant={column} size="lg" fullWidth>
+            {t("settings.delete.action")}
+          </Button>
+        )
       }
       title={
         email === null

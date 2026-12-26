@@ -82,7 +82,7 @@ export function ShutOut({
       <Button variant="outline" size="lg" fullWidth onClick={() => void auth.signOut()}>
         {t("app.signOut")}
       </Button>
-      <DeleteAccount email={email} />
+      <DeleteAccount email={email} column="ghost" />
     </AuthPanel>
   );
 }
