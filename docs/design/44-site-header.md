@@ -54,7 +54,7 @@ The page is long and its grounds are immersive, and a bar fixed over the night a
 ## 2. Product's panel (`ProductPanel.tsx`)
 
 **Layout.** As wide as the page's content, under the bar, over the page, neither dimming nor moving it. Its five columns:
-- the Product page's seven chapters in three groups, each a name and a line;
+- the Product page's eight chapters in three groups, each a name and a line (Courses and exams joined the third group with Product's page, `52-site-product.md` §5);
 - Home's five moments, in Home's order;
 - a still of Home's demonstration.
 

@@ -9,7 +9,9 @@ import { appLink } from "../app-links";
  * The header's words (docs/design/44-site-header.md §4), working copy for the founders' review. Each
  * chapter's line says what the student does with that part of Eulen as the app itself says it: Tasks'
  * "Hand off work that keeps going", Writer's "nothing changes until you accept them", Settings' memory
- * "Change or forget anything here", a study group's shared conversations (24-study-groups.md §1).
+ * "Change or forget anything here", a study group's shared conversations (24-study-groups.md §1), a
+ * course's exams sent to the calendar (46-courses.md). Product's chapters give each the same line
+ * (product-words.ts).
  */
 
 /** An address on the site in a language: English at the root, Arabic under `/ar`. */
@@ -74,6 +76,11 @@ function fixed(locale: SiteLocale): Fixed {
           {
             title: "مع الوقت، ومعًا",
             chapters: [
+              {
+                label: "المقررات والامتحانات",
+                text: "كل مقرر في مكان واحد، وكل امتحان في تقويمك.",
+                href: p("/product#courses"),
+              },
               {
                 label: "لوحة المتابعة والذاكرة",
                 text: "دراستك في مكان واحد، وما أتذكّره عنك، تعدّله متى شئت.",
@@ -152,6 +159,11 @@ function fixed(locale: SiteLocale): Fixed {
         {
           title: "Over time, and together",
           chapters: [
+            {
+              label: "Courses and exams",
+              text: "Each course in one place, and every exam on your calendar.",
+              href: p("/product#courses"),
+            },
             {
               label: "Dashboard and memory",
               text: "Your studying in one place, and what I remember, yours to change.",

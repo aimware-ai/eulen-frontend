@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ring } from "../scroll-path/notes";
-import { arrow, feather, markStrokes, numeral, star } from "./marks";
+import { arrow, feather, markStrokes, numeral, star, strike } from "./marks";
 
 const box = { x: 100, y: 200, width: 24, height: 24 };
 
@@ -70,10 +70,10 @@ describe("About's pen marks", () => {
     expect(strokes).toHaveLength(4);
   });
 
-  it("write each step's number, 1 to 4 and ١ to ٤, within its slot", () => {
+  it("write each step's number, 1 to 8 and ١ to ٨, within its slot", () => {
     const slot = { x: 0, y: 0, width: 44, height: 40 };
     for (const script of ["latin", "arabic"] as const) {
-      for (const digit of [1, 2, 3, 4]) {
+      for (const digit of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const strokes = numeral(slot, digit, script, digit);
         expect(strokes.length).toBeGreaterThan(0);
         const drawn = bounds(strokes);
@@ -83,8 +83,8 @@ describe("About's pen marks", () => {
         expect(drawn.bottom).toBeLessThanOrEqual(slot.height + 3);
       }
     }
-    // A step past the fourth has no digit to draw rather than a wrong one.
-    expect(numeral(slot, 5, "latin", 1)).toEqual([]);
+    // A step past the eighth has no digit to draw rather than a wrong one.
+    expect(numeral(slot, 9, "latin", 1)).toEqual([]);
   });
 
   it("draw the arrow up from before the address, its tip just short of it", () => {
@@ -99,5 +99,26 @@ describe("About's pen marks", () => {
     expect(rtlTip[0]).toBeGreaterThan(address.x + address.width);
     expect(bounds([rtlShaft!]).right).toBeGreaterThan(address.x + address.width + 40);
     expect(arrow(address, 1, 4)).toHaveLength(3);
+  });
+
+  it("strike a plan's name through its middle, a little past both ends, either way it reads", () => {
+    const name = { x: 200, y: 40, width: 50, height: 22 };
+    for (const forward of [1, -1] as const) {
+      const strokes = strike(name, forward, 6);
+      expect(strokes).toHaveLength(1);
+      const drawn = bounds(strokes);
+      expect(drawn.left).toBeLessThan(name.x);
+      expect(drawn.right).toBeGreaterThan(name.x + name.width);
+      expect(drawn.left).toBeGreaterThan(name.x - 8);
+      expect(drawn.right).toBeLessThan(name.x + name.width + 8);
+      expect(drawn.top).toBeGreaterThan(name.y + name.height * 0.25);
+      expect(drawn.bottom).toBeLessThan(name.y + name.height * 0.8);
+      // It starts on the side the line is read from.
+      const first = strokes[0]![0]!;
+      expect(forward > 0 ? first[0] < name.x : first[0] > name.x + name.width).toBe(true);
+    }
+    expect(markStrokes({ kind: "strike", box: name, lines: [], forward: 1, seed: 6 })).toEqual(
+      strike(name, 1, 6),
+    );
   });
 });

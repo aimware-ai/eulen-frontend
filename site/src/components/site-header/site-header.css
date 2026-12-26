@@ -210,6 +210,17 @@ html {
   }
 }
 
+/*
+ * Narrowest, which in the page's rem is a phone at the largest text sizes: the bar's gutters and gaps
+ * tighten so the brand, Start free and Menu fit without widening the page (38-site-structure.md §7).
+ */
+@container site-header (width < 18rem) {
+  .site-header-bar {
+    --site-header-gutter: var(--space-3);
+    gap: var(--space-1);
+  }
+}
+
 /* The narrowest screens with the largest text: Start free goes to the menu, which holds it too. */
 @container site-header (width < 22rem) {
   .site-header-end > .eulen-button[data-variant="primary"] {

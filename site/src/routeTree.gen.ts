@@ -16,6 +16,10 @@ import { Route as Char123LocaleChar125PreviewAboutRouteImport } from './routes/{
 import { Route as Char123LocaleChar125PreviewInstitutionsRouteImport } from './routes/{-$locale}/preview_.institutions'
 import { Route as Char123LocaleChar125PreviewNotFoundRouteImport } from './routes/{-$locale}/preview_.not-found'
 import { Route as Char123LocaleChar125PreviewPricingRouteImport } from './routes/{-$locale}/preview_.pricing'
+import { Route as Char123LocaleChar125PreviewPrivacyRouteImport } from './routes/{-$locale}/preview_.privacy'
+import { Route as Char123LocaleChar125PreviewPrivacyAndSecurityRouteImport } from './routes/{-$locale}/preview_.privacy-and-security'
+import { Route as Char123LocaleChar125PreviewProductRouteImport } from './routes/{-$locale}/preview_.product'
+import { Route as Char123LocaleChar125PreviewTermsRouteImport } from './routes/{-$locale}/preview_.terms'
 
 const Char123LocaleChar125RouteRoute =
   Char123LocaleChar125RouteRouteImport.update({
@@ -59,6 +63,30 @@ const Char123LocaleChar125PreviewPricingRoute =
     path: '/preview/pricing',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
+const Char123LocaleChar125PreviewPrivacyRoute =
+  Char123LocaleChar125PreviewPrivacyRouteImport.update({
+    id: '/preview_/privacy',
+    path: '/preview/privacy',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewPrivacyAndSecurityRoute =
+  Char123LocaleChar125PreviewPrivacyAndSecurityRouteImport.update({
+    id: '/preview_/privacy-and-security',
+    path: '/preview/privacy-and-security',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewProductRoute =
+  Char123LocaleChar125PreviewProductRouteImport.update({
+    id: '/preview_/product',
+    path: '/preview/product',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewTermsRoute =
+  Char123LocaleChar125PreviewTermsRouteImport.update({
+    id: '/preview_/terms',
+    path: '/preview/terms',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
@@ -68,6 +96,10 @@ export interface FileRoutesByFullPath {
   '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
+  '/{-$locale}/preview/privacy': typeof Char123LocaleChar125PreviewPrivacyRoute
+  '/{-$locale}/preview/privacy-and-security': typeof Char123LocaleChar125PreviewPrivacyAndSecurityRoute
+  '/{-$locale}/preview/product': typeof Char123LocaleChar125PreviewProductRoute
+  '/{-$locale}/preview/terms': typeof Char123LocaleChar125PreviewTermsRoute
 }
 export interface FileRoutesByTo {
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
@@ -76,6 +108,10 @@ export interface FileRoutesByTo {
   '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
+  '/{-$locale}/preview/privacy': typeof Char123LocaleChar125PreviewPrivacyRoute
+  '/{-$locale}/preview/privacy-and-security': typeof Char123LocaleChar125PreviewPrivacyAndSecurityRoute
+  '/{-$locale}/preview/product': typeof Char123LocaleChar125PreviewProductRoute
+  '/{-$locale}/preview/terms': typeof Char123LocaleChar125PreviewTermsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,6 +122,10 @@ export interface FileRoutesById {
   '/{-$locale}/preview_/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview_/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
   '/{-$locale}/preview_/pricing': typeof Char123LocaleChar125PreviewPricingRoute
+  '/{-$locale}/preview_/privacy': typeof Char123LocaleChar125PreviewPrivacyRoute
+  '/{-$locale}/preview_/privacy-and-security': typeof Char123LocaleChar125PreviewPrivacyAndSecurityRoute
+  '/{-$locale}/preview_/product': typeof Char123LocaleChar125PreviewProductRoute
+  '/{-$locale}/preview_/terms': typeof Char123LocaleChar125PreviewTermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,6 +137,10 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview/institutions'
     | '/{-$locale}/preview/not-found'
     | '/{-$locale}/preview/pricing'
+    | '/{-$locale}/preview/privacy'
+    | '/{-$locale}/preview/privacy-and-security'
+    | '/{-$locale}/preview/product'
+    | '/{-$locale}/preview/terms'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/{-$locale}/preview'
@@ -105,6 +149,10 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview/institutions'
     | '/{-$locale}/preview/not-found'
     | '/{-$locale}/preview/pricing'
+    | '/{-$locale}/preview/privacy'
+    | '/{-$locale}/preview/privacy-and-security'
+    | '/{-$locale}/preview/product'
+    | '/{-$locale}/preview/terms'
   id:
     | '__root__'
     | '/{-$locale}'
@@ -114,6 +162,10 @@ export interface FileRouteTypes {
     | '/{-$locale}/preview_/institutions'
     | '/{-$locale}/preview_/not-found'
     | '/{-$locale}/preview_/pricing'
+    | '/{-$locale}/preview_/privacy'
+    | '/{-$locale}/preview_/privacy-and-security'
+    | '/{-$locale}/preview_/product'
+    | '/{-$locale}/preview_/terms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +223,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125PreviewPricingRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
+    '/{-$locale}/preview_/privacy': {
+      id: '/{-$locale}/preview_/privacy'
+      path: '/preview/privacy'
+      fullPath: '/{-$locale}/preview/privacy'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewPrivacyRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/privacy-and-security': {
+      id: '/{-$locale}/preview_/privacy-and-security'
+      path: '/preview/privacy-and-security'
+      fullPath: '/{-$locale}/preview/privacy-and-security'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewPrivacyAndSecurityRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/product': {
+      id: '/{-$locale}/preview_/product'
+      path: '/preview/product'
+      fullPath: '/{-$locale}/preview/product'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewProductRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/terms': {
+      id: '/{-$locale}/preview_/terms'
+      path: '/preview/terms'
+      fullPath: '/{-$locale}/preview/terms'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewTermsRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
   }
 }
 
@@ -181,6 +261,10 @@ interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125PreviewInstitutionsRoute: typeof Char123LocaleChar125PreviewInstitutionsRoute
   Char123LocaleChar125PreviewNotFoundRoute: typeof Char123LocaleChar125PreviewNotFoundRoute
   Char123LocaleChar125PreviewPricingRoute: typeof Char123LocaleChar125PreviewPricingRoute
+  Char123LocaleChar125PreviewPrivacyRoute: typeof Char123LocaleChar125PreviewPrivacyRoute
+  Char123LocaleChar125PreviewPrivacyAndSecurityRoute: typeof Char123LocaleChar125PreviewPrivacyAndSecurityRoute
+  Char123LocaleChar125PreviewProductRoute: typeof Char123LocaleChar125PreviewProductRoute
+  Char123LocaleChar125PreviewTermsRoute: typeof Char123LocaleChar125PreviewTermsRoute
 }
 
 const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChildren =
@@ -195,6 +279,14 @@ const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChil
       Char123LocaleChar125PreviewNotFoundRoute,
     Char123LocaleChar125PreviewPricingRoute:
       Char123LocaleChar125PreviewPricingRoute,
+    Char123LocaleChar125PreviewPrivacyRoute:
+      Char123LocaleChar125PreviewPrivacyRoute,
+    Char123LocaleChar125PreviewPrivacyAndSecurityRoute:
+      Char123LocaleChar125PreviewPrivacyAndSecurityRoute,
+    Char123LocaleChar125PreviewProductRoute:
+      Char123LocaleChar125PreviewProductRoute,
+    Char123LocaleChar125PreviewTermsRoute:
+      Char123LocaleChar125PreviewTermsRoute,
   }
 
 const Char123LocaleChar125RouteRouteWithChildren =

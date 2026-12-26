@@ -1,0 +1,778 @@
+/*
+ * Product (docs/design/52-site-product.md): on the page's light ground, set only in the brand's faces,
+ * Inter and Rubik at 400 and 600 (the name "Eulen" alone is Newsreader's, beside the mark). Contents
+ * stand beside the chapters at wide widths; each chapter's demonstration sits on a desk of one of the
+ * pen's inks, so the page keeps a rhythm down its length; the pen marks it here and there
+ * (pen-marks/PenMarks.tsx).
+ */
+
+.product {
+  /* A word longer than its column at the largest text sizes on the narrowest screens breaks inside it
+     rather than widening the page (38-site-structure.md §7); words that fit are never broken. */
+  overflow-wrap: anywhere;
+  container: product / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(4rem, 9cqi, 7rem);
+  /* The header lies over the page's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(3rem, 9vh, 6rem)) 0;
+  padding-inline: clamp(1.25rem, 6vw, 8rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.product > :not(.pen-marks, .home-morning) {
+  inline-size: 100%;
+  max-inline-size: 78rem;
+  margin-inline: auto;
+}
+
+/* The closing band, as on every page, across the page's full width. */
+.product > .home-morning {
+  margin-inline: calc(-1 * clamp(1.25rem, 6vw, 8rem));
+}
+
+.product-quiet {
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The page head ---------- */
+
+.product-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem clamp(2rem, 6cqi, 5rem);
+}
+
+.product-head-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.5rem;
+}
+
+.product-heading {
+  max-inline-size: 16ch;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(2.6rem, 6.4cqi, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Never letter-spacing in Arabic: it breaks the joining (CLAUDE.md §5). */
+.product-heading:lang(ar) {
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.product-lead {
+  margin: 0;
+  max-inline-size: 38rem;
+  font-size: clamp(1.0625rem, 1.5cqi, 1.25rem);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+.product-eulen {
+  inline-size: clamp(5rem, 11cqi, 8.5rem);
+}
+
+/* ---------- Contents beside the chapters ---------- */
+
+.product-body {
+  display: grid;
+  grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2.5rem, 6cqi, 6rem);
+}
+
+/* ---------- Chapters ---------- */
+
+.product-chapters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(5rem, 10cqi, 8rem);
+}
+
+.product-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.product-chapter-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.35rem 1rem;
+}
+
+/* The chapter's number, written by hand in the margin before its name. */
+.product-chapter-number {
+  grid-row: span 2;
+  align-self: start;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  margin-block-start: 0.35rem;
+}
+
+.product-chapter-name {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.9rem, 4cqi, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.product-chapter-name:lang(ar) {
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+
+.product-chapter-purpose {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.product-also > .product-chapter-name {
+  margin-block-end: 0.75rem;
+}
+
+/* Included in: every plan by name, those it isn't in struck through by the pen. */
+.product-plans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+}
+
+.product-plans-label {
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.product-plans-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.product-plan {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding: 0.2rem 0.85rem;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 999px;
+  font-size: var(--type-callout-size);
+  color: var(--color-text-secondary);
+}
+
+.product-plan[data-included] {
+  border-color: var(--color-border-control);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* While the plans are read: the line holds its place, sized like a name. */
+.product-plan-placeholder {
+  inline-size: 3.6rem;
+  border-color: transparent;
+  background-color: var(--color-fill);
+}
+
+/* Without scripting the plans are never read: the line is left out rather than waiting forever. */
+@media (scripting: none) {
+  .product-plans {
+    display: none;
+  }
+}
+
+/* The demonstration, on a desk of the chapter's ink. */
+.product-stage {
+  --product-ink: var(--site-ink-lilac);
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block: 0.75rem;
+  padding: clamp(1rem, 4cqi, 3rem);
+  --product-desk-radius: calc(var(--radius-dialog) * 1.6);
+  border-radius: var(--product-desk-radius);
+  background-color: color-mix(in oklab, var(--product-ink) 13%, var(--color-background));
+}
+
+.product-stage:is([data-chapter="library"], [data-chapter="courses"], [data-chapter="groups"]) {
+  --product-ink: var(--site-ink-mint);
+}
+
+.product-stage:is([data-chapter="writer"], [data-chapter="dashboard"]) {
+  --product-ink: var(--site-ink-pen);
+}
+
+.product-stage[data-chapter="tasks"] {
+  --product-ink: var(--site-color-royal);
+}
+
+.product-window-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  overflow: clip;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  box-shadow: 0 1.5rem 3rem -1.75rem color-mix(in oklab, var(--site-night-deep) 50%, transparent);
+  text-align: start;
+}
+
+/* Chat and the Reader are cut at a set height, the thread and the page fading out under it. */
+.product-window-fixed {
+  block-size: 26rem;
+}
+
+/* Specifics: two to four facts, two across. */
+.product-specifics,
+.product-also-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 4cqi, 3.5rem);
+  inline-size: 100%;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-specific,
+.product-also-item {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.product-specific-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.1rem, 1.7cqi, 1.3rem);
+  line-height: 1.3;
+}
+
+.product-text {
+  margin: 0;
+  max-inline-size: 32rem;
+  font-size: var(--type-body-size);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* Which plans have one detail: a quiet line under it, its edge in the pen's lilac. */
+.product-note {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid color-mix(in oklab, var(--site-ink-lilac) 55%, transparent);
+  font-size: var(--type-footnote-size);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.product-note > p {
+  margin: 0;
+}
+
+.product-note-values {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+}
+
+/* Also in Eulen: three across, a star in the margin before each. */
+.product-also-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.product-also-item {
+  position: relative;
+  padding-inline-start: 2.5rem;
+}
+
+.product-also-star {
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inset-inline-start: 0;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+}
+
+.product-keys {
+  margin: 0.25rem 0 0;
+}
+
+.product-kbd {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote-size);
+  white-space: pre-wrap;
+}
+
+/* ---------- Inside the demonstrations ---------- */
+
+.product-label,
+.product-dashboard-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* Chat: the thread, and the composer at its foot. */
+.product-chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: 100%;
+}
+
+.product-thread {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-block-size: 0;
+  overflow: clip;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.5rem) 0;
+  mask-image: linear-gradient(black calc(100% - 2.5rem), transparent);
+}
+
+.product-opened {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-fill);
+}
+
+.product-composer {
+  padding: 0.5rem clamp(0.75rem, 2cqi, 1rem) 0.75rem;
+}
+
+/* Library and Reader: a page on the reader's desk, the selection's actions docked below. */
+.product-reader {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: 100%;
+}
+
+.product-reader-desk {
+  min-block-size: 0;
+  overflow: clip;
+  padding: 1.5rem clamp(1rem, 5cqi, 3rem) 0;
+  background-color: var(--color-fill);
+}
+
+.product-reader-page {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding: 1.5rem 1.75rem;
+  background-color: var(--color-background);
+  box-shadow: 0 0.25rem 1rem -0.5rem color-mix(in oklab, var(--site-night-deep) 35%, transparent);
+}
+
+.product-reader-running {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-size: var(--type-caption-size, 0.75rem);
+  color: var(--color-text-secondary);
+}
+
+.product-reader-text {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: 1.7;
+}
+
+.product-reader-faint {
+  opacity: 0.35;
+}
+
+.product-reader-selected {
+  background-color: color-mix(
+    in oklab,
+    var(--color-evidence, var(--site-color-royal)) 18%,
+    transparent
+  );
+  color: inherit;
+}
+
+.product-reader-actions {
+  grid-row: auto;
+  animation: none;
+}
+
+/* Flashcards: the session's card, its controls, and the reading after it. */
+.product-session {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 0.75rem;
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: 1rem clamp(1rem, 3cqi, 1.5rem);
+}
+
+.product-session-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.product-session-title {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.product-session-set {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.product-session .eulen-study-card {
+  align-self: center;
+}
+
+.product-session-controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.product-session-reading {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Courses: the course's name, its topics, and its exam. */
+.product-course {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.75rem);
+}
+
+.product-course-name {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.2cqi, 1.4rem);
+  font-weight: var(--weight-semibold);
+}
+
+.product-course-topics {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.product-course-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.65rem;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.product-course-topic-name {
+  font-weight: var(--weight-semibold);
+}
+
+.product-course-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.product-course-exam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-fill);
+}
+
+.product-course-exam-text {
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--type-callout-size);
+}
+
+.product-course-exam-title {
+  font-weight: var(--weight-semibold);
+}
+
+.product-course-reminds {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+}
+
+/* Dashboard: what's due, the session's offer, the days in a row. */
+.product-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0.85rem;
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: 1rem;
+  background-color: var(--color-fill);
+}
+
+.product-dashboard-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-background);
+  font-size: var(--type-callout-size);
+}
+
+.product-dashboard-due {
+  grid-row: span 2;
+}
+
+.product-dashboard-card > p {
+  margin: 0;
+}
+
+.product-dashboard-big {
+  font-size: clamp(1.05rem, 2cqi, 1.25rem);
+  font-weight: var(--weight-semibold);
+}
+
+.product-dashboard-courses {
+  display: grid;
+  gap: 0.4rem;
+  inline-size: 100%;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.product-dashboard-courses > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.35rem;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* Tasks: three standing tasks, each its kind, what it is about and when it runs. */
+.product-tasks {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.5rem);
+  list-style: none;
+}
+
+.product-task {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  font-size: var(--type-callout-size);
+}
+
+.product-task-kind {
+  font-size: var(--type-footnote-size);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.product-task-title {
+  font-weight: var(--weight-semibold);
+}
+
+.product-task-when {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.product-task-status {
+  font-weight: var(--weight-semibold);
+}
+
+.product-task-status[data-status="active"] {
+  color: var(--color-text-primary);
+}
+
+/* Study groups: who is in it, the shared conversations and a shared set. */
+.product-group {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.5rem);
+}
+
+.product-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.product-group-name {
+  font-size: clamp(1.1rem, 2.2cqi, 1.3rem);
+  font-weight: var(--weight-semibold);
+}
+
+.product-group-part {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.product-group-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-group-list > li,
+.product-group-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.6rem;
+  border-block-end: 1px solid var(--color-border-hairline);
+  font-size: var(--type-callout-size);
+}
+
+.product-group-set > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.product-group-title {
+  font-weight: var(--weight-semibold);
+}
+
+.product-group-list .product-quiet,
+.product-group-set .product-quiet {
+  font-size: var(--type-footnote-size);
+}
+
+/* ---------- Narrower ---------- */
+
+@container product (inline-size < 900px) {
+  .product-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The contents (contents/Contents.tsx): the closed row above the chapters instead of the list beside. */
+  .product-body > .site-contents {
+    display: none;
+  }
+
+  .product-body > .site-contents-narrow {
+    display: block;
+  }
+
+  .product-also-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container product (inline-size < 600px) {
+  .product-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-eulen {
+    grid-row: 1;
+    inline-size: 4.5rem;
+  }
+
+  .product-specifics,
+  .product-also-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-stage {
+    padding: 0.75rem;
+  }
+
+  .product-window-fixed {
+    block-size: 24rem;
+  }
+
+  .product-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .product-dashboard-due {
+    grid-row: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .product {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .product-plan,
+  .product-plan[data-included] {
+    border-color: CanvasText;
+  }
+
+  .product-plan:not([data-included]) {
+    color: GrayText;
+  }
+
+  .product-stage {
+    border: 1px solid CanvasText;
+  }
+}

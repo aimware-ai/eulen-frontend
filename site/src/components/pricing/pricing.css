@@ -43,8 +43,8 @@
 
 .pricing-heading {
   margin: 0;
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: clamp(2.6rem, 6cqi, 4.8rem);
   line-height: 1.04;
   letter-spacing: -0.02em;
@@ -52,8 +52,6 @@
 }
 
 .pricing-heading:lang(ar) {
-  font-family: var(--font-ui);
-  font-weight: var(--weight-semibold);
   line-height: 1.3;
   letter-spacing: normal;
 }
@@ -127,6 +125,8 @@
 
 .pricing-plan {
   display: grid;
+  /* One column the card's width, never its content's, so no placeholder or long word can widen it. */
+  grid-template-columns: minmax(0, 1fr);
   /* Name, price, daily figure, action, then what the plan adds: the actions stand level on every card. */
   grid-template-rows: auto auto auto auto 1fr;
   align-content: start;
@@ -145,8 +145,8 @@
 
 .pricing-plan-name {
   margin: 0 0 0.25rem;
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: clamp(1.6rem, 2.4cqi, 2rem);
   line-height: 1.15;
 }
@@ -178,6 +178,7 @@
 .pricing-placeholder {
   display: block;
   inline-size: 7.5rem;
+  max-inline-size: 100%;
   block-size: 1.2em;
   border-radius: var(--radius-pill);
   background-color: var(--color-fill);
@@ -285,8 +286,8 @@
   inset-block-start: var(--site-header-height);
   z-index: 2;
   background-color: var(--color-background);
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: 1.25rem;
   border-block-end-color: var(--color-text-primary);
 }

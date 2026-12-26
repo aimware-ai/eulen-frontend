@@ -20,7 +20,7 @@ All three are the site's ways in (`Action`), so they keep the app's button state
 **Around it.** The full header and footer, so every other page is one step away: the bar with Product's panel, the narrow menu, the skip link, and the footer with its signature band.
 
 **How it is set:**
-- **The heading** is in Home's heading voice: the wordmark's serif in English, the interface face in Arabic, which takes no letter-spacing.
+- **The heading** is in the site's heading face: Inter at 600 in English, Rubik at 600 in Arabic, which takes no letter-spacing (the founders' rule of 2026-12-25, `52-site-product.md` §6).
 - **Its place** is the hero's: clear of the header that lies over the page's top, at the reading start.
 - **The section** holds most of the first screen, so the footer comes after a pause rather than straight under one line.
 - **Ground:** the page's own Ivory. No field and no Eulen here: the footer's Eulen is the page's only figure.

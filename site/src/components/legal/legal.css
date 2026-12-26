@@ -1,0 +1,225 @@
+/*
+ * The legal texts (docs/design/54-site-legal-texts.md): one template for the Privacy Policy and the
+ * Terms. Made to be read and pointed at, so it is the site's quietest page: no pen, no character, one
+ * reading column, and a number on every section and clause.
+ */
+
+.legal {
+  overflow-wrap: anywhere;
+  container: legal / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 6vh, 4rem);
+  /* The header lies over the page's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(2.5rem, 8vh, 5rem)) clamp(4rem, 10vh, 7rem);
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.legal > * {
+  inline-size: 100%;
+  max-inline-size: 66rem;
+  margin-inline: auto;
+}
+
+.legal p {
+  margin: 0;
+}
+
+.legal-head {
+  display: grid;
+  gap: clamp(1rem, 2.4cqi, 1.5rem);
+}
+
+.legal-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(2.2rem, 5cqi, 3.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.legal-title:lang(ar),
+.legal-section-title:lang(ar) {
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.legal-lead {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 42rem;
+  font-size: clamp(1.0625rem, 1.5cqi, 1.2rem);
+  line-height: 1.65;
+}
+
+.legal-version {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--type-subhead-size);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.legal-link {
+  color: var(--color-text-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--color-border-control);
+}
+
+.legal-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .legal-link:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* ---------- The contents beside, the sections in one reading column ---------- */
+
+.legal-body {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5cqi, 4.5rem);
+}
+
+/* Longer than a short window, the contents scroll in their own place instead of running off it. */
+.legal-body > .site-contents {
+  max-block-size: calc(100dvh - var(--site-header-height) - 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for a link's focus outline, which scrolling would clip, without moving the list. */
+  padding: 4px;
+  margin: -4px;
+}
+
+.legal-sections {
+  display: grid;
+  gap: clamp(2.5rem, 5cqi, 3.75rem);
+  max-inline-size: 42rem;
+}
+
+.legal-section {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.legal-section-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.35rem, 2.3cqi, 1.65rem);
+  line-height: 1.25;
+}
+
+.legal-section-number,
+.legal-clause-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.legal-section-number {
+  margin-inline-end: 0.35em;
+  color: var(--color-text-secondary);
+}
+
+.legal-clause {
+  display: grid;
+  gap: 0.75rem;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.125rem);
+  line-height: 1.7;
+}
+
+.legal-clause-number {
+  margin-inline-end: 0.35em;
+  font-size: 0.9em;
+  color: var(--color-text-secondary);
+}
+
+/* A clause reached by its address is marked by its edge, so it is found among its neighbors. */
+.legal-clause:target {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--site-ink-pen);
+}
+
+.legal-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.legal-rows {
+  display: grid;
+  margin: 0;
+}
+
+.legal-rows > div {
+  display: grid;
+  gap: 0.2rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.legal-rows > div:last-child {
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.legal-rows dt {
+  font-weight: var(--weight-semibold);
+}
+
+.legal-rows dd {
+  margin: 0;
+}
+
+.legal-law {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-border-hairline);
+  font-size: var(--type-subhead-size);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.legal-law-label {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+@container legal (inline-size < 900px) {
+  .legal-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The contents (contents/Contents.tsx): the closed row above the sections instead of the list. */
+  .legal-body > .site-contents {
+    display: none;
+  }
+
+  .legal-body > .site-contents-narrow {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) {
+  .legal {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .legal-link {
+    color: LinkText;
+  }
+}

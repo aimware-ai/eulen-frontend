@@ -145,3 +145,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Narrowest, or at the largest text sizes on a phone: one group under another, so no link's longest
+   word is wider than its column (38-site-structure.md §7). In rem, so larger text reaches it sooner. */
+@container site-footer (inline-size < 20rem) {
+  .site-footer-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

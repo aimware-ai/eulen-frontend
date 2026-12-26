@@ -63,19 +63,19 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
       items: [
         {
           title: "See what I remember",
-          text: "Everything I remember about you is listed in Settings, for you to change or forget.",
+          text: "What I remember about you is listed in Settings, for you to change or forget.",
         },
         {
           title: "Take it with you, or delete it",
-          text: "Export your work whenever you like, and delete your account when you're done.",
+          text: "Download what you make as files whenever you like. Delete your account when you're done, and ask me to erase what I hold.",
         },
         {
           title: "Your institution sees use, never content",
-          text: "If your university gives you a seat, it sees how much you use me, never what you write or ask.",
+          text: "If your university gives you a seat, it sees your email address and how much you use me, never what you write or ask.",
         },
         {
           title: "Paying happens on a secure page",
-          text: "Your card details go into a secure payment page. I never store them.",
+          text: "You enter your card on a secure payment page. Its full number never reaches me.",
         },
       ],
       more: "Privacy and security",
@@ -111,7 +111,7 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
         {
           question: "Is what I share private?",
           answer:
-            "Your conversations and files are yours. Your institution never sees them, and you can export or delete your work at any time.",
+            "Your conversations and files are yours. Your institution never sees them. You can download what you make at any time, and ask me to erase what I hold.",
         },
         {
           question: "Can my university give me a seat?",
@@ -183,19 +183,19 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
       items: [
         {
           title: "اطّلع على ما أتذكره",
-          text: "كل ما أتذكره عنك مُدرج في الإعدادات، لتغيّره أو تطلب مني نسيانه.",
+          text: "ما أتذكره عنك مُدرج في الإعدادات، لتغيّره أو تطلب مني نسيانه.",
         },
         {
           title: "خذه معك، أو احذفه",
-          text: "صدّر عملك متى شئت، واحذف حسابك حين تنتهي.",
+          text: "نزّل ما تصنعه في ملفات متى شئت. واحذف حسابك حين تنتهي، واطلب مني محو ما أحتفظ به.",
         },
         {
           title: "ترى مؤسستك الاستخدام، لا المحتوى",
-          text: "إن منحتك جامعتك مقعدًا، فإنها ترى مقدار استخدامك لي، ولا ترى أبدًا ما تكتبه أو تسأل عنه.",
+          text: "إن منحتك جامعتك مقعدًا، فإنها ترى بريدك الإلكتروني ومقدار استخدامك لي، ولا ترى أبدًا ما تكتبه أو تسأل عنه.",
         },
         {
           title: "يتم الدفع في صفحة آمنة",
-          text: "تُدخل بيانات بطاقتك في صفحة دفع آمنة، ولا أحتفظ بها أبدًا.",
+          text: "تُدخل بيانات بطاقتك في صفحة دفع آمنة، ولا يصلني رقمها كاملًا أبدًا.",
         },
       ],
       more: "الخصوصية والأمان",
@@ -229,7 +229,8 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
         },
         {
           question: "هل ما أشاركه خاص؟",
-          answer: "محادثاتك وملفاتك لك. لا تراها مؤسستك أبدًا، ويمكنك تصدير عملك أو حذفه في أي وقت.",
+          answer:
+            "محادثاتك وملفاتك لك. لا تراها مؤسستك أبدًا. ويمكنك تنزيل ما تصنعه في أي وقت، وأن تطلب مني محو ما أحتفظ به.",
         },
         {
           question: "هل يمكن أن تمنحني جامعتي مقعدًا؟",

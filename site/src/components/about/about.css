@@ -1,7 +1,8 @@
 /*
  * About (docs/design/48-site-about.md): one reading column on the page's light ground, the way a letter
- * is read. Eulen opens it, the headings are in Home's voice (Newsreader in English, the interface face
- * in Arabic), and a pen marks the page here and there (pen-marks/PenMarks.tsx), in Home's inks.
+ * is read. Eulen opens it, the headings are in the brand's faces (Inter, and Rubik in Arabic; Newsreader
+ * is the name's alone, beside the mark), and a pen marks the page here and there
+ * (pen-marks/PenMarks.tsx), in Home's inks.
  */
 
 .about {
@@ -40,8 +41,8 @@
 
 .about-heading {
   margin: 0;
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: clamp(2.6rem, 6.2cqi, 4.6rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -55,8 +56,6 @@
 .about-subheading:lang(ar),
 .about-name-line:lang(ar),
 .about-principle-title:lang(ar) {
-  font-family: var(--font-ui);
-  font-weight: var(--weight-semibold);
   line-height: 1.35;
   letter-spacing: normal;
 }
@@ -96,8 +95,8 @@
 
 .about-subheading {
   margin: 0;
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: clamp(1.9rem, 3.6cqi, 2.8rem);
   line-height: 1.1;
   text-wrap: balance;
@@ -113,7 +112,7 @@
 /* The name's line, ending on the word the feather is drawn by. */
 .about-name-line {
   margin: 0.5rem 0 0;
-  font-family: var(--font-wordmark);
+  font-family: var(--font-ui);
   font-size: clamp(1.4rem, 2.4cqi, 1.8rem);
   line-height: 1.3;
 }
@@ -144,8 +143,8 @@
 
 .about-principle-title {
   margin: 0;
-  font-family: var(--font-wordmark);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
   font-size: clamp(1.35rem, 2.1cqi, 1.6rem);
   line-height: 1.2;
 }

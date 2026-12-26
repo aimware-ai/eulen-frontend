@@ -42,10 +42,12 @@ At the section's foot **the morning rises**: a wide arc of the page's ground. Th
   - **States:** loading keeps the tiles with placeholders; a failure (no origin, a refusal, an unreadable answer, ten seconds without one) keeps the names and points to Pricing; an empty `plans` says prices aren't available right now. The status line is an `output` element.
   - **Phones:** rows of name and price.
 - **Your work stays yours.** Four commitments, each true today:
-  - memory listed in Settings, to change or forget;
-  - account export (`request_account_export`) and deletion;
-  - an institution sees use, never content (`36-institution.md` I9);
-  - payment on a secure page, card details never stored by Eulen.
+  - what Eulen remembers is listed in Settings, to change or forget (a fact Eulen has replaced is kept and not listed);
+  - what a person makes can be downloaded as files, and the account deleted; deleting hides and does not erase, and erasure is on request (no client calls the backend's account export);
+  - an institution sees the email address and use, never content (`36-institution.md` I9);
+  - payment on a secure page; the card's full number never reaches Eulen (a payment record can hold the kind of card and its last four digits).
+
+  Corrected 2026-12-25 to what the product does (`53-site-privacy-and-security.md` §5, §8).
 
   Links to Privacy and security.
 - **Institutions.** One band in two halves: a watercolor of a campus filling its start half edge to edge (`site/src/assets/institutions/campus-watercolor.webp`, decorative, so `alt=""`), the words and "For institutions" at its end; stacked, the campus first, below 720 px.

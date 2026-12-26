@@ -55,7 +55,9 @@ One line on what each document holds. Its status and decisions are at its own he
 | `48-site-about.md` | About |
 | `49-site-institutions.md` | Institutions |
 | `50-site-pricing.md` | Pricing |
-| `site-wireframes/source/` | wireframes of the pages not built yet |
+| `52-site-product.md` | Product |
+| `53-site-privacy-and-security.md` | Privacy and security |
+| `54-site-legal-texts.md` | the Privacy Policy and the Terms |
 | `site-visuals/source/` | the originals of the site's pictures |
 
 **Shared**

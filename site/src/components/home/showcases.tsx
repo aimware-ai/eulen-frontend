@@ -12,7 +12,7 @@ import { isolate } from "../../../../src/lib/i18n/isolate";
 import type { SiteLocale } from "../../locales";
 import { citationMarkers } from "../hero-conversation/scenario";
 import { FeatureWords, ShowcaseFrame } from "../showcase/Frame";
-import { type CitedExchange, HOME_CONTENT } from "./content";
+import { type CitedExchange, type DraftChange, HOME_CONTENT } from "./content";
 
 /*
  * The windows of "How Eulen answers" and Languages (docs/design/41-site-bridge-and-page.md §2, §3): the
@@ -21,7 +21,7 @@ import { type CitedExchange, HOME_CONTENT } from "./content";
  */
 
 /** An answer citing one passage of the student's reading, as the app draws it. */
-function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
+export function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
   return (
     <AssistantMessage>
       <Answer
@@ -78,16 +78,18 @@ export function DraftShowcase({ locale }: { locale: SiteLocale }) {
   return (
     <ShowcaseFrame locale={locale} className="home-window-stage">
       <FeatureWords catalog={WRITER_MESSAGES} locale={locale}>
-        <Review locale={locale} />
+        <Review draft={HOME_CONTENT[locale].draft} />
       </FeatureWords>
     </ShowcaseFrame>
   );
 }
 
-/** The Writer's review (`src/features/writer/Review.tsx`), drawn with its classes and words. */
-function Review({ locale }: { locale: SiteLocale }) {
+/**
+ * The Writer's review (`src/features/writer/Review.tsx`), drawn with its classes and words, holding one
+ * suggested change: Home's, and Product's Writer (product/showcases.tsx).
+ */
+export function Review({ draft }: { draft: DraftChange }) {
   const intl = useIntl();
-  const draft = HOME_CONTENT[locale].draft;
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id }, values);
   return (

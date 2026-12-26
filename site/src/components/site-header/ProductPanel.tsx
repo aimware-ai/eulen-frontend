@@ -41,7 +41,7 @@ function Onward({ link, onChoose }: { link: HeaderLink; onChoose: ProductPanelPr
 /**
  * Product's panel (docs/design/38-site-structure.md §3, §8; docs/design/44-site-header.md §2): under the
  * bar, as wide as the page's content, over the page, neither dimming nor moving it. The Product page's
- * seven chapters in three groups by what the student does, Home's five moments, a still of Home's
+ * eight chapters in three groups by what the student does, Home's five moments, a still of Home's
  * demonstration, then the onward links. Ordinary links, in lists named by their columns, that follows Product in the
  * document, so Tab goes from Product into it and on to Pricing. It is in the pre-rendered page whole,
  * hidden, and waits for nothing.
