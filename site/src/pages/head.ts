@@ -12,9 +12,9 @@ const HEADS: Record<SitePath, Record<SiteLocale, { title: string; description: s
         "Bring Eulen the reading, the draft or the question. It explains plainly and shows you the line each answer came from.",
     },
     ar: {
-      title: "Eulen: ساهر ما دمت ساهرًا",
+      title: "Eulen: سهران طول ما إنت سهران",
       description:
-        "أحضر إلى Eulen القراءة أو المسودة أو السؤال. يشرح لك بوضوح، ويريك السطر الذي جاءت منه كل إجابة.",
+        "هات لـ Eulen المادة أو المسودة أو السؤال. بيشرحلك ببساطة، وبيورجيك السطر اللي إجت منه كل إجابة.",
     },
   },
   "/product": {
