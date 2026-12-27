@@ -816,15 +816,12 @@ export function Conversation({
         const { turn } = item;
         const finished = isFinished(turn.phase);
         const status = statusOf(turn);
-        const lastUser = detail.messages.findLast((message) => message.role === "user");
+        const question = detail.messages.find((message) => message.id === turn.questionId);
         const retry =
           turn.phase !== "failed"
             ? undefined
-            : lastUser !== undefined &&
-                lastUser.content === turn.content &&
-                me !== undefined &&
-                lastUser.author_user_id === me.id
-              ? () => regenerate(lastUser.id, turn)
+            : question !== undefined && me !== undefined && question.author_user_id === me.id
+              ? () => regenerate(question.id, turn)
               : turn.content.trim() !== ""
                 ? () => {
                     conversation.dismiss(turn.key);

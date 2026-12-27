@@ -183,7 +183,9 @@ export const refusalSchema = z.object({
 
 /**
  * `TurnRequestResponse`: one submission. `position` counts from 1 while it waits; `generation_id` is
- * set once its answer has started.
+ * set once its answer has started, and with it the messages it wrote: `question_message_id`, the student's,
+ * and `answer_message_id`, empty until the answer is stored. A regeneration's question is a new message
+ * with the same words, not the one asked again.
  */
 export const turnRequestSchema = z.object({
   id: z.uuid(),
@@ -195,6 +197,8 @@ export const turnRequestSchema = z.object({
   content: z.string(),
   position: z.number().int().positive().nullable(),
   generation_id: z.uuid().nullable(),
+  question_message_id: z.uuid().nullable().default(null),
+  answer_message_id: z.uuid().nullable().default(null),
   skills: z.array(z.string()).default([]),
   refusal: refusalSchema.nullable(),
   /**

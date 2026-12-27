@@ -44,6 +44,8 @@ const RUNNING: TurnRequest = {
   content: "Hi",
   position: null,
   generation_id: GENERATION,
+  question_message_id: null,
+  answer_message_id: null,
   skills: [],
   refusal: null,
   resume_at: null,
