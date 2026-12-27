@@ -404,10 +404,9 @@ test("a press holds a glide under way, which goes on when it is let go", async (
   const held = page.evaluate(async () => {
     const dock = document.querySelector<HTMLElement>(".eulen-chat > .eulen-workspace-dock");
     if (dock === null) throw new Error("no composer");
-    const frame = () => new Promise(requestAnimationFrame);
-    while (dock.style.transform === "") await frame();
+    while (dock.style.transform === "") await new Promise(requestAnimationFrame);
     dock.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    await frame();
+    await new Promise(requestAnimationFrame);
     const top = dock.getBoundingClientRect().top;
     await new Promise((done) => setTimeout(done, 400));
     const later = dock.getBoundingClientRect().top;
