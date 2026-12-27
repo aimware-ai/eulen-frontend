@@ -700,13 +700,22 @@ describe("another member's turn followed while it answers", () => {
     expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
   });
 
-  it("shows a send of this tab once when the thread holds its answer before its stream ends", () => {
+  it("shows the second of two equal questions while it is answered, after the first's answer", () => {
+    // Both sent from this tab behind another turn: the first one's stored question is stamped when it
+    // starts, later than the second was asked, and is not the second's.
+    const question = { ...message("u1", "user", "Go on", null), created_at: LATER };
     const items = conversationItems({
       ...NONE,
-      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "So.", "u1")],
-      turns: [turn({ key: "local", requestId: "r1", content: "Why?", phase: "answering" })],
+      messages: [question, message("a1", "assistant", "More.", "u1")],
+      turns: [turn({ key: "local", requestId: "r2", content: "Go on", phase: "answering" })],
+      running: request("r2", "running", "Go on"),
     });
-    expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "message:a1",
+      "live-user:local:user",
+      "live-answer:local:answer",
+    ]);
   });
 
   it("still shows a running turn whose words repeat a question answered before it was asked", () => {
