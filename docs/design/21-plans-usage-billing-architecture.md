@@ -271,7 +271,7 @@ The follower lives in `_app.tsx` (§4), so leaving `/plan` or returning to the t
 ### 11.2 Paused and past due
 
 - **`dormant`** (status `paused`): "paused, resumable on re-upgrade — nothing is lost" (blueprint §10.8). `/plan` says the plan in `held_tier` is paused and that everything is kept, with **Resume {plan}** as its one primary action: a checkout for `held_tier` (checkout does not refuse a paused account, `billing/router.py:239-245`), at the interval held before (gap G2), or the default interval until G2 exists. The comparison on `/plans` marks `held_tier` as the plan to resume.
-- **`past_due`**: still entitled ("a card Stripe is still retrying", `subscriptions.py:130-139`). `/plan` says the last payment didn't go through and the plan continues while it is retried, with **Open billing settings** as the primary action. No countdown and no threat (`CLAUDE.md` §6.3).
+- **`past_due`**: still entitled ("a card Stripe is still retrying", `subscriptions.py:130-139`). `/plan` says the last payment didn't go through and the plan continues while it is retried, with **Open billing settings** as the primary action, and **Cancel plan** (`?action=cancel`) under Billing settings, because the payment processor's own page offers no cancellation until the bill is paid. No countdown and no threat (`CLAUDE.md` §6.3).
 
 ### 11.3 Institutional seats and the fallback card
 

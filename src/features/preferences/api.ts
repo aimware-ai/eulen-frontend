@@ -16,6 +16,21 @@ const PROFILE_FIELDS = ["country", "role", "university", "major", "academic_year
 export type ProfileField = (typeof PROFILE_FIELDS)[number];
 
 /**
+ * Whether the account has accepted the Terms and Privacy Policy in force (`eulen-backend`
+ * `ConsentResponse`). While `required`, the backend refuses whatever creates or changes work.
+ */
+export const consentSchema = z.object({
+  required: z.boolean(),
+  /** Never accepted, or an older version was; null when nothing is asked. */
+  reason: z.enum(["not_given", "outdated"]).nullable(),
+  /** The version in force, by its day: what to show, and what to send back. */
+  version: z.iso.date(),
+  accepted_version: z.iso.date().nullable(),
+  accepted_at: z.iso.datetime({ offset: true }).nullable(),
+});
+export type Consent = z.output<typeof consentSchema>;
+
+/**
  * The signed-in account, as `GET /v1/me` and `PATCH /v1/me/preferences` return it (`eulen-backend`
  * `eulen/accounts/schemas.py`, `MeResponse`).
  */
@@ -73,6 +88,8 @@ export const meSchema = z.object({
    * shows Institution only then. Absent from a backend that has not published it: not the admin.
    */
   institution_admin: z.boolean().default(false),
+  /** Absent from a backend that has not published it: nothing is asked. */
+  consent: consentSchema.optional(),
 });
 
 export type Me = z.output<typeof meSchema>;

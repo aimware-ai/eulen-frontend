@@ -264,6 +264,7 @@ export function PlanScreen() {
 
 function Plan() {
   const intl = useIntl();
+  const consentAsked = useMe().data?.consent?.required === true;
   const t: Translate = (id, values) => intl.formatMessage({ id }, values);
   const session = useSession();
   const online = useOnline();
@@ -319,11 +320,13 @@ function Plan() {
   const credits = usage?.overage_credits ?? "0";
   const creditCount = Math.floor(Number(credits));
 
-  const openSettings = () => {
+  const openSettings = (action?: "cancel") => {
     setRefusal(null);
-    leave({ kind: "portal" }, "portal").catch((error: unknown) => {
-      setRefusal(refusalOf(error, intl).message);
-    });
+    leave({ kind: "portal", ...(action && { action }) }, action ?? "portal").catch(
+      (error: unknown) => {
+        setRefusal(refusalOf(error, intl).message);
+      },
+    );
   };
   const resume = () => {
     setRefusal(null);
@@ -356,7 +359,7 @@ function Plan() {
       <Button
         loading={leaving === "portal"}
         loadingLabel={t("plans.opening")}
-        onClick={openSettings}
+        onClick={() => openSettings()}
       >
         {t("plan.billing.open")}
       </Button>
@@ -424,14 +427,34 @@ function Plan() {
 
         {account?.has_billing_account === true && standing !== "institutional" ? (
           <Section id="eulen-plan-billing" title={t("plan.billing")}>
-            <p className="eulen-settings-note">{t("plan.billing.line")}</p>
-            {standing === "paying" && capabilities.status === "past_due" ? null : (
+            <p className="eulen-settings-note">
+              {/* Until the texts are accepted, a plan that renews can be cancelled there, and not changed. */}
+              {t(
+                consentAsked && standing === "paying" && !account.ends_at_period_end
+                  ? "plan.billing.line.consent"
+                  : "plan.billing.line",
+              )}
+            </p>
+            {standing === "paying" && capabilities.status === "past_due" ? (
+              account.ends_at_period_end ? null : (
+                <div>
+                  <Button
+                    variant="outline"
+                    loading={leaving === "cancel"}
+                    loadingLabel={t("plans.opening")}
+                    onClick={() => openSettings("cancel")}
+                  >
+                    {t("plan.billing.cancel")}
+                  </Button>
+                </div>
+              )
+            ) : (
               <div>
                 <Button
                   variant="outline"
                   loading={leaving === "portal"}
                   loadingLabel={t("plans.opening")}
-                  onClick={openSettings}
+                  onClick={() => openSettings()}
                 >
                   {t("plan.billing.open")}
                 </Button>
@@ -449,7 +472,7 @@ function Plan() {
                   variant="ghost"
                   loading={leaving === "portal"}
                   loadingLabel={t("plans.opening")}
-                  onClick={openSettings}
+                  onClick={() => openSettings()}
                 >
                   {t("plan.billing.open")}
                 </Button>

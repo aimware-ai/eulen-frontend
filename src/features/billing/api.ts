@@ -77,11 +77,15 @@ export async function startOverage(client: ApiClient, idempotencyKey: string): P
   return answer.checkout_url;
 }
 
-/** Opens the billing settings (Stripe's portal): change the plan, update the card, cancel. */
-export async function openBillingSettings(client: ApiClient): Promise<string> {
+/**
+ * Opens the billing settings (Stripe's portal): change the plan, update the card, cancel. `cancel` opens
+ * the cancellation itself, the one way to end a plan that is owed for: the settings offer it only once
+ * the bill is paid.
+ */
+export async function openBillingSettings(client: ApiClient, action?: "cancel"): Promise<string> {
   const answer = await client.request({
     method: "POST",
-    path: "/v1/billing/portal",
+    path: action === undefined ? "/v1/billing/portal" : `/v1/billing/portal?action=${action}`,
     schema: portalSchema,
   });
   return answer.portal_url;

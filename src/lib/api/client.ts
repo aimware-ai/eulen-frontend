@@ -70,6 +70,11 @@ export interface RequestOptions<Schema extends z.ZodType> {
    * while the student waits and kept nowhere, so a request given up on is an answer lost.
    */
   timeoutMs?: number;
+  /**
+   * The app sends this on its own (being active, the page last read), not because the person did
+   * something: `onRefused` is told so, and nobody is shown a refusal of what they never asked for.
+   */
+  automatic?: boolean;
   /** Cancels the request and any wait before a retry. The returned promise rejects with its reason. */
   signal?: AbortSignal;
 }
@@ -199,6 +204,11 @@ export interface ApiClientOptions {
    * backend counts the accounts opened on one device (eulen-backend `security/abuse.py`).
    */
   deviceSignal?: () => Promise<string | null>;
+  /**
+   * Told of every refusal the backend gives a request or a stream, as well as its caller: for one that is
+   * about the account rather than the request (`features/consent`).
+   */
+  onRefused?: (error: ApiError, automatic: boolean) => void;
 }
 
 const log = logger("api");
@@ -541,6 +551,7 @@ interface Attempted {
   method: HttpMethod;
   path: string;
   idempotencyKey?: string | undefined;
+  automatic?: boolean | undefined;
   signal?: AbortSignal | undefined;
 }
 
@@ -559,6 +570,7 @@ export function createApiClient({
   tokens,
   language,
   deviceSignal,
+  onRefused,
 }: ApiClientOptions): ApiClient {
   const origin = baseUrl.replace(/\/+$/, "");
 
@@ -615,6 +627,7 @@ export function createApiClient({
         }
         if (answer.status >= 200 && answer.status < 300) return read(answer);
         error = failure(answer);
+        onRefused?.(error, options.automatic === true);
         retryAfter = retryAfterMs(answer.header("Retry-After"));
       } catch (caught) {
         if (!(caught instanceof ApiError)) throw caught;
@@ -728,12 +741,14 @@ export function createApiClient({
     headers: (token) => headersFor(token, "text/event-stream"),
     failure: async (response) => {
       const body = await response.text().catch(() => "");
-      return failure({
+      const refusal = failure({
         status: response.status,
         header: (name) => response.headers.get(name),
         text: () => body,
         blob: () => new Blob([body]),
       });
+      onRefused?.(refusal, false);
+      return refusal;
     },
   };
 

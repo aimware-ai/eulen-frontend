@@ -3,6 +3,7 @@ import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { PresenceProvider } from "../people/presence";
 import { AccountGate } from "./AccountGate";
+import { ConsentGate } from "./ConsentGate";
 import { SetupGate } from "./SetupGate";
 import {
   useAccountLanguage,
@@ -32,6 +33,7 @@ function AccountPreferences() {
  * - the account's preferences, applied while it is signed in and handed back to the device after;
  * - the account's own gate (`AccountGate`): a challenge before a new account is made, or an account
  *   restricted or deleted, in the workspace's place;
+ * - the consent step (`ConsentGate`), until the account has accepted the texts in force;
  * - setup (`SetupGate`), until the profile holds what the person's role needs. The preferences apply
  *   there too, so the language and look they choose show as they choose them.
  */
@@ -63,9 +65,11 @@ export function SignedInScope({
     <ApiProvider client={client} queryClient={queryClient}>
       <AccountGate>
         <AccountPreferences />
-        <SetupGate userId={userId}>
-          <PresenceProvider>{children}</PresenceProvider>
-        </SetupGate>
+        <ConsentGate>
+          <SetupGate userId={userId}>
+            <PresenceProvider>{children}</PresenceProvider>
+          </SetupGate>
+        </ConsentGate>
       </AccountGate>
     </ApiProvider>
   );

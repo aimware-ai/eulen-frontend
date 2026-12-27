@@ -78,6 +78,7 @@ export function markReadThrough(client: ApiClient, through: string): Promise<Mar
   return client.request({
     method: "POST",
     path: "/v1/notifications/read",
+    automatic: true,
     body: { through },
     schema: markedSchema,
   });

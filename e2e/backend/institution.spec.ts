@@ -194,10 +194,16 @@ test("a key typed at sign-up waits through the email confirmation and is offered
   const landing = new URL(verified.headers.get("location") ?? "");
   await page.goto(`${WEB}${landing.pathname}${landing.search}${landing.hash}`);
 
-  // The first signed-in screen is /activate, with the key filled in, once: behind setup, which a new
-  // account answers first (47-setup.md), here as a researcher, the shortest way through.
+  // The first signed-in screen is /activate, with the key filled in, once: behind the texts, which a
+  // new account accepts first (55-consent.md), and setup (47-setup.md), here as a researcher, the
+  // shortest way through.
   await expect(page).toHaveURL(new RegExp(`^${WEB}/activate(?:[?]next=.*)?$`), { timeout: 30_000 });
-  await page.getByRole("radio", { name: "Jordan" }).check({ timeout: 30_000 });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Before we start", { timeout: 30_000 });
+  for (const box of await page.getByRole("checkbox").all()) await box.click();
+  await page.getByRole("button", { name: "Agree and continue", exact: true }).click();
+  await expect(title).toHaveText("Where do you study or work?");
+  await page.getByRole("radio", { name: "Jordan" }).check();
   for (let step = 0; step < 3; step += 1) {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
   }

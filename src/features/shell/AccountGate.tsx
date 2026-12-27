@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { ReferenceId } from "../../components/reference-id";
@@ -8,18 +8,28 @@ import { useAuth } from "../../lib/auth";
 import type { MessageId } from "../../lib/i18n/messages";
 import { AuthNotice, AuthPanel } from "../auth/AuthPanel";
 import { CaptchaUnavailable, useCaptcha } from "../auth/useCaptcha";
+import { onAccountCall } from "../consent/refused";
 import { fetchMe } from "../preferences/api";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
+import { BootSkeleton } from "./BootSkeleton";
+import { focusMain } from "./focus-main";
 import { PublicLayout } from "./PublicFrame";
 
-/** The account states that keep the workspace closed (23-settings-account.md §6, S7). */
-type GateState = "captcha_required" | "account_restricted" | "account_deleted";
+const ShutOut = lazy(() => import("./ShutOut").then((module) => ({ default: module.ShutOut })));
 
-const GATED: ReadonlySet<string> = new Set<GateState>([
-  "captcha_required",
-  "account_restricted",
-  "account_deleted",
-]);
+/** The account states that keep the workspace closed (23-settings-account.md §6, S7). */
+type GateState = "captcha_required" | "account_restricted";
+
+const GATED: ReadonlySet<string> = new Set<GateState>(["captcha_required", "account_restricted"]);
+
+/** The states that also close it over an account already read, in the middle of a visit. */
+type ShutState = "account_suspended" | "account_closed" | "account_deleted";
+
+function shutState(code: string | null): ShutState | null {
+  return code === "account_suspended" || code === "account_closed" || code === "account_deleted"
+    ? code
+    : null;
+}
 
 function useT() {
   const intl = useIntl();
@@ -125,6 +135,7 @@ function Restricted({ onRetry, retrying }: { onRetry: () => void; retrying: bool
 /** The account was deleted (`account_deleted`): nothing in it can be opened again. */
 function Deleted() {
   const t = useT();
+  useEffect(focusMain, []);
   return (
     <AuthPanel
       title={t("account.gate.deleted.title")}
@@ -143,19 +154,56 @@ function Deleted() {
  */
 export function AccountGate({ children }: { children: ReactNode }) {
   const me = useMe();
-  const code =
-    me.data === undefined && me.error instanceof ApiError && me.error.code !== null
-      ? me.error.code
-      : null;
+  const queryClient = useQueryClient();
+  const refusal = me.error instanceof ApiError ? me.error.code : null;
+  const refused = shutState(refusal);
+  // The notice stays until a read succeeds: while the account is read again, or can't be, its last answer
+  // stands, and opening the workspace would only have everything in it refused.
+  const [shut, setShut] = useState<ShutState | null>(null);
+  if (refused !== null && refused !== shut) setShut(refused);
+  else if (shut !== null && me.isSuccess) setShut(null);
+
+  // Shut out in the middle of a visit: whatever was refused says so first, and the account is read again.
+  useEffect(
+    () =>
+      onAccountCall((call) => {
+        // A read of the account that was itself refused is the answer, not a reason to ask again.
+        if (
+          call === "shut_out" &&
+          shut === null &&
+          queryClient.getQueryState(ME_KEY)?.fetchStatus !== "fetching"
+        )
+          void queryClient.invalidateQueries({ queryKey: ME_KEY });
+      }),
+    [queryClient, shut],
+  );
+  if (shut === "account_deleted") {
+    return (
+      <PublicLayout>
+        <Deleted />
+      </PublicLayout>
+    );
+  }
+  if (shut !== null) {
+    return (
+      <Suspense fallback={<BootSkeleton />}>
+        <PublicLayout>
+          <ShutOut
+            state={shut === "account_closed" ? "closed" : "suspended"}
+            email={me.data?.email ?? null}
+          />
+        </PublicLayout>
+      </Suspense>
+    );
+  }
+  const code = me.data === undefined ? refusal : null;
   if (code === null || !GATED.has(code)) return children;
   return (
     <PublicLayout>
       {code === "captcha_required" ? (
         <Challenge />
-      ) : code === "account_restricted" ? (
-        <Restricted onRetry={() => void me.refetch()} retrying={me.isFetching} />
       ) : (
-        <Deleted />
+        <Restricted onRetry={() => void me.refetch()} retrying={me.isFetching} />
       )}
     </PublicLayout>
   );

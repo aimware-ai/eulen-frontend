@@ -217,6 +217,12 @@ const en = {
   "settings.help.title": "Help",
   "settings.help.body":
     "Something wrong, or a question about your account? Write to {email}. If Eulen showed you a reference, include it.",
+  "consent.needed": "Agree to the Terms and Privacy Policy to add or change anything",
+  "consent.needed.action": "Read and agree",
+  "settings.texts.title": "Terms and privacy",
+  "settings.texts.links":
+    "Read the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>. You can withdraw your agreement at any time. Eulen can’t work without it, so withdrawing it means deleting your account.",
+  "settings.texts.accepted": "You agreed to the version of {version} on {date}.",
   "settings.delete.title": "Delete account",
   "settings.delete.body":
     "Your account and everything in it disappear from view at once. A paid plan on your card ends when the period you’ve paid for ends, with no refund. You leave your study groups. This can’t be undone.",
@@ -452,6 +458,18 @@ const en = {
   "account.gate.restricted.body":
     "Eulen can’t create an account from here right now. Try again later, or on another device or network.",
   "account.gate.tryAgain": "Try again",
+  "account.gate.suspended.title": "This account is suspended",
+  "account.gate.suspended.body":
+    "The email we sent you says why. To have it looked at again, write to {email}. You can still cancel a paid plan or delete the account.",
+  "account.gate.closed.title": "This account is closed",
+  "account.gate.closed.body":
+    "The email we sent you says why. To have it looked at again, write to {email}. A paid plan won’t renew. You can still delete the account.",
+  "account.gate.plan.open": "Go to billing",
+  "account.gate.plan.cancel": "Cancel your plan",
+  "account.gate.plan.opening": "Opening",
+  "account.gate.plan.none": "This account has no plan to manage.",
+  "account.gate.plan.failed": "Couldn’t open your plan. Try again.",
+  "settings.delete.confirm.title.unnamed": "Delete this account?",
   "account.gate.deleted.title": "This account was deleted",
   "account.gate.deleted.body":
     "The account and everything in it are no longer available. You can sign out and use another account.",
@@ -1436,6 +1454,12 @@ const ar: Record<MessageId, string> = {
   "settings.help.title": "المساعدة",
   "settings.help.body":
     "هل واجهتك مشكلة، أو لديك سؤال عن حسابك؟ راسلنا على {email}. وإن أظهر لك Eulen مرجعًا، فأرفقه.",
+  "consent.needed": "وافق على الشروط وسياسة الخصوصية لتضيف شيئًا أو تغيّره",
+  "consent.needed.action": "اقرأ ووافق",
+  "settings.texts.title": "الشروط والخصوصية",
+  "settings.texts.links":
+    "اقرأ <terms>الشروط</terms> و<privacy>سياسة الخصوصية</privacy>. يمكنك سحب موافقتك في أي وقت. ولا يمكن أن يعمل Eulen من دونها، لذلك يعني سحبها حذف حسابك.",
+  "settings.texts.accepted": "وافقت على نسخة {version} في {date}.",
   "settings.delete.title": "حذف الحساب",
   "settings.delete.body":
     "يختفي حسابك وكل ما فيه عن الأنظار فورًا. وإن كانت لديك خطة مدفوعة ببطاقتك، فتنتهي بانتهاء الفترة التي دفعت ثمنها، دون استرداد. وتغادر مجموعات الدراسة. ولا يمكن التراجع عن ذلك.",
@@ -1671,6 +1695,18 @@ const ar: Record<MessageId, string> = {
   "account.gate.restricted.body":
     "لا يستطيع Eulen إنشاء حساب من هنا حاليًا. حاول لاحقًا، أو من جهاز آخر أو شبكة أخرى.",
   "account.gate.tryAgain": "حاول مرة أخرى",
+  "account.gate.suspended.title": "هذا الحساب موقوف",
+  "account.gate.suspended.body":
+    "ستجد السبب في الرسالة التي أرسلناها إلى بريدك الإلكتروني. لإعادة النظر في الأمر، راسلنا على {email}. وما زال بإمكانك إلغاء خطة مدفوعة أو حذف الحساب.",
+  "account.gate.closed.title": "هذا الحساب مغلق",
+  "account.gate.closed.body":
+    "ستجد السبب في الرسالة التي أرسلناها إلى بريدك الإلكتروني. لإعادة النظر في الأمر، راسلنا على {email}. ولن تتجدد أي خطة مدفوعة. وما زال بإمكانك حذف الحساب.",
+  "account.gate.plan.open": "الانتقال إلى الفوترة",
+  "account.gate.plan.cancel": "إلغاء خطتك",
+  "account.gate.plan.opening": "جارٍ الفتح",
+  "account.gate.plan.none": "لا توجد خطة لإدارتها في هذا الحساب.",
+  "account.gate.plan.failed": "تعذّر فتح خطتك. حاول مرة أخرى.",
+  "settings.delete.confirm.title.unnamed": "حذف هذا الحساب؟",
   "account.gate.deleted.title": "حُذف هذا الحساب",
   "account.gate.deleted.body":
     "لم يعد الحساب وكل ما فيه متاحًا. يمكنك تسجيل الخروج واستخدام حساب آخر.",

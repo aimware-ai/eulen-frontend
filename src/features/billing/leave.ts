@@ -14,7 +14,7 @@ import { baselineOf } from "./confirm";
 export type Destination =
   | { kind: "subscription"; tier: string; interval: string }
   | { kind: "overage"; block: PendingBlock | null }
-  | { kind: "portal" };
+  | { kind: "portal"; action?: "cancel" };
 
 /** Sends the browser to a payment page in this same tab (doc 21 §8.2). A seam for tests. */
 export const paymentNavigation = {
@@ -58,7 +58,7 @@ export async function leaveForPayment(
       ? await startCheckout(client, { tier: destination.tier, interval: destination.interval }, key)
       : destination.kind === "overage"
         ? await startOverage(client, key)
-        : await openBillingSettings(client);
+        : await openBillingSettings(client, destination.action);
   const kind: PurchaseKind = destination.kind;
   writePending({
     id: key,

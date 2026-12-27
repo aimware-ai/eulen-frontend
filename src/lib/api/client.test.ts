@@ -67,6 +67,27 @@ function rejection(result: PromiseSettledResult<unknown>): unknown {
 }
 
 describe("createApiClient", () => {
+  it("tells of each refusal, and whether the app sent the request on its own", async () => {
+    const onRefused = vi.fn<(error: ApiError, automatic: boolean) => void>();
+    const api = createApiClient({
+      baseUrl: "https://api.test/",
+      tokens: tokens(),
+      language: () => "en",
+      onRefused,
+    });
+    for (const automatic of [false, true]) {
+      fetchMock.mockResolvedValueOnce(json(403, envelope("consent_required")));
+      await expect(
+        api.request({ method: "PUT", path: "/v1/things/a", schema: itemSchema, automatic }),
+      ).rejects.toMatchObject({ code: "consent_required" });
+      expect(onRefused).toHaveBeenLastCalledWith(
+        expect.objectContaining({ code: "consent_required" }),
+        automatic,
+      );
+    }
+    expect(onRefused).toHaveBeenCalledTimes(2);
+  });
+
   it("sends the bearer token, the interface language and no cookies, and parses the answer", async () => {
     fetchMock.mockResolvedValueOnce(json(200, { id: "a" }));
 
