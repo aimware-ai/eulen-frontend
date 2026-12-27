@@ -79,7 +79,10 @@ export interface LiveTurn {
   connection: StreamStatus;
   requestId: string | null;
   generationId: string | null;
-  /** The student's message it wrote, once it has started (a regeneration writes one too). */
+  /**
+   * The student's message it wrote, once it has started. A regeneration writes one too, the same words
+   * again; until then it is the message this tab asked again.
+   */
   questionId: string | null;
   /** Place in the thread's queue, from 1, while `waiting`. */
   position: number | null;
@@ -119,17 +122,17 @@ export interface SentAttachment {
 
 export function newTurn(
   fields: Pick<LiveTurn, "key" | "threadId" | "kind" | "content"> &
-    Partial<Pick<LiveTurn, "attachments">>,
+    Partial<Pick<LiveTurn, "attachments" | "questionId">>,
 ): LiveTurn {
   return {
     attachments: [],
     authorId: null,
+    questionId: null,
     ...fields,
     phase: "submitting",
     connection: "connecting",
     requestId: null,
     generationId: null,
-    questionId: null,
     position: null,
     resumeAt: null,
     attachmentsPending: null,

@@ -202,6 +202,18 @@ export function turnsOfExchange(
   );
 }
 
+/**
+ * The student's message a failed turn's Try again answers again, or null where its words are sent again
+ * instead: it wrote no message, or others follow the one it wrote, and answering that again would leave
+ * them on an older version. A regeneration refused before it started is asked again as it was.
+ */
+export function questionToRetry(messages: readonly Message[], turn: LiveTurn): Message | null {
+  const last = messages.findLast((message) => message.role === "user");
+  if (last !== undefined && last.id === turn.questionId) return last;
+  if (turn.generationId !== null) return null;
+  return messages.find((message) => message.id === turn.questionId) ?? null;
+}
+
 /** What `shownRuns` and `handOver` read of a Deep research run or a Council session. */
 interface Job {
   id: string;

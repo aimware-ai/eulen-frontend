@@ -63,7 +63,14 @@ import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
-import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
+import {
+  type ChatItem,
+  conversationItems,
+  jobsShown,
+  questionToRetry,
+  shownRuns,
+  turnsOfExchange,
+} from "./items";
 import { useMissedOffer } from "./missed";
 import { useOpenSource } from "./Workspace";
 
@@ -816,11 +823,11 @@ export function Conversation({
         const { turn } = item;
         const finished = isFinished(turn.phase);
         const status = statusOf(turn);
-        const question = detail.messages.find((message) => message.id === turn.questionId);
+        const question = questionToRetry(detail.messages, turn);
         const retry =
           turn.phase !== "failed"
             ? undefined
-            : question !== undefined && me !== undefined && question.author_user_id === me.id
+            : question !== null && me !== undefined && question.author_user_id === me.id
               ? () => regenerate(question.id, turn)
               : turn.content.trim() !== ""
                 ? () => {

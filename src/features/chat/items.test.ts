@@ -4,7 +4,14 @@ import { newTurn } from "../conversation/turn";
 import type { CouncilSession } from "../council/api";
 import type { ResearchRun } from "../research/api";
 import type { FollowedRun } from "../research/follow-store";
-import { conversationItems, handOver, jobsShown, shownRuns, turnsOfExchange } from "./items";
+import {
+  conversationItems,
+  handOver,
+  jobsShown,
+  questionToRetry,
+  shownRuns,
+  turnsOfExchange,
+} from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
@@ -131,6 +138,34 @@ describe("an exchange deleted while a turn of it is kept for its notice", () => 
     // In the same words, and still another exchange.
     const other = turn({ key: "o", content: "Delete me", phase: "failed", questionId: "u1" });
     expect(turnsOfExchange(before, [other], "u2")).toEqual([]);
+  });
+});
+
+const failedTurn = (fields: Partial<LiveTurn>) =>
+  turn({ key: "k", content: "Why?", phase: "failed", ...fields });
+
+describe("Try again on a failed turn", () => {
+  const first = message("u1", "user", "Why?", null);
+  const later = [
+    first,
+    message("u2", "user", "Why?", "u1"),
+    message("a2", "assistant", "So.", "u2"),
+  ];
+
+  it("answers the message it wrote again, while nothing follows it", () => {
+    const started = failedTurn({ generationId: "g", questionId: "u1" });
+    expect(questionToRetry([first], started)?.id).toBe("u1");
+    // Answered again, `u2` would be left on an older version: the words are sent again.
+    expect(questionToRetry(later, started)).toBeNull();
+  });
+
+  it("sends the words of a message refused before it was written, though they repeat the last", () => {
+    expect(questionToRetry(later, failedTurn({}))).toBeNull();
+  });
+
+  it("asks again the message a refused Answer again was for, never sending it as a new one", () => {
+    const refused = failedTurn({ kind: "regenerate", questionId: "u1" });
+    expect(questionToRetry(later, refused)?.id).toBe("u1");
   });
 });
 
