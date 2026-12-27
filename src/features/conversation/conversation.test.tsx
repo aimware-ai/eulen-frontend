@@ -255,6 +255,21 @@ describe("the conversation's live turns", () => {
     expect(view.result.current.turns).toEqual([]);
   });
 
+  it("knows the message an answer was asked again for when the asking is refused as it waits", async () => {
+    const { fake, view } = setup();
+    act(() => {
+      view.result.current.conversation.regenerate(THREAD, MESSAGE);
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+    emit(stream.options, "accepted", { request: { ...QUEUED, kind: "regenerate" } });
+    emit(stream.options, "error", { code: "window_exhausted" });
+    await settle();
+    expect(view.result.current.turns).toMatchObject([
+      { phase: "failed", kind: "regenerate", generationId: null, questionId: MESSAGE },
+    ]);
+  });
+
   it("gives every submission its own key, kept for its reconnections", async () => {
     const { fake, view } = setup();
     act(() => {

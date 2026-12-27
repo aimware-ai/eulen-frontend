@@ -823,12 +823,16 @@ export function Conversation({
         const { turn } = item;
         const finished = isFinished(turn.phase);
         const status = statusOf(turn);
-        const question = questionToRetry(detail.messages, turn);
+        const question = questionToRetry(turn, {
+          messages: detail.messages,
+          me: me?.id ?? null,
+          busy: running || detail.turns.queue.length > 0,
+        });
         const retry =
           turn.phase !== "failed"
             ? undefined
-            : question !== null && me !== undefined && question.author_user_id === me.id
-              ? () => regenerate(question.id, turn)
+            : question !== null
+              ? () => regenerate(question, turn)
               : turn.content.trim() !== ""
                 ? () => {
                     conversation.dismiss(turn.key);

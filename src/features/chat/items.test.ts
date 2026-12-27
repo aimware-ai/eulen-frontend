@@ -151,21 +151,31 @@ describe("Try again on a failed turn", () => {
     message("u2", "user", "Why?", "u1"),
     message("a2", "assistant", "So.", "u2"),
   ];
+  const idle = { messages: [first], me: ME, busy: false };
+  const started = failedTurn({ generationId: "g", questionId: "u1" });
 
-  it("answers the message it wrote again, while nothing follows it", () => {
-    const started = failedTurn({ generationId: "g", questionId: "u1" });
-    expect(questionToRetry([first], started)?.id).toBe("u1");
-    // Answered again, `u2` would be left on an older version: the words are sent again.
-    expect(questionToRetry(later, started)).toBeNull();
+  it("answers the message it wrote again", () => {
+    expect(questionToRetry(started, idle)).toBe("u1");
   });
 
-  it("sends the words of a message refused before it was written, though they repeat the last", () => {
-    expect(questionToRetry(later, failedTurn({}))).toBeNull();
+  it("sends the words again where answering the message again would hide what follows it", () => {
+    expect(questionToRetry(started, { ...idle, messages: later })).toBeNull();
+    // What follows is waiting or being answered, and the thread, as read, does not hold it yet.
+    expect(questionToRetry(started, { ...idle, busy: true })).toBeNull();
   });
 
-  it("asks again the message a refused Answer again was for, never sending it as a new one", () => {
+  it("sends the words again where they wrote no message of the student's own", () => {
+    // Refused before it started, in the words of the last message.
+    expect(questionToRetry(failedTurn({}), idle)).toBeNull();
+    // Another member's.
+    expect(questionToRetry(started, { ...idle, me: "someone else" })).toBeNull();
+  });
+
+  it("asks a refused Answer again once more, never sending it as a new message", () => {
     const refused = failedTurn({ kind: "regenerate", questionId: "u1" });
-    expect(questionToRetry(later, refused)?.id).toBe("u1");
+    expect(questionToRetry(refused, { ...idle, messages: later, busy: true })).toBe("u1");
+    // The version shown no longer holds the message.
+    expect(questionToRetry(refused, { ...idle, messages: later.slice(1) })).toBe("u1");
   });
 });
 

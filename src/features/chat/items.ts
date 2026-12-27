@@ -203,15 +203,21 @@ export function turnsOfExchange(
 }
 
 /**
- * The student's message a failed turn's Try again answers again, or null where its words are sent again
- * instead: it wrote no message, or others follow the one it wrote, and answering that again would leave
- * them on an older version. A regeneration refused before it started is asked again as it was.
+ * The student's message, by id, that a failed turn's Try again answers again, or null where its words are
+ * sent again instead: it wrote no message, or another member did, or others follow the one it wrote or
+ * are about to (`busy`: the thread has a turn waiting or running), and answering that again would leave
+ * them on an older version. A regeneration refused before it started is asked again as it was, whatever
+ * version is shown now.
  */
-export function questionToRetry(messages: readonly Message[], turn: LiveTurn): Message | null {
+export function questionToRetry(
+  turn: LiveTurn,
+  { messages, me, busy }: { messages: readonly Message[]; me: string | null; busy: boolean },
+): string | null {
+  if (turn.kind === "regenerate" && turn.generationId === null) return turn.questionId;
   const last = messages.findLast((message) => message.role === "user");
-  if (last !== undefined && last.id === turn.questionId) return last;
-  if (turn.generationId !== null) return null;
-  return messages.find((message) => message.id === turn.questionId) ?? null;
+  return !busy && last !== undefined && last.id === turn.questionId && last.author_user_id === me
+    ? last.id
+    : null;
 }
 
 /** What `shownRuns` and `handOver` read of a Deep research run or a Council session. */
