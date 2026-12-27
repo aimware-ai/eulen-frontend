@@ -44,6 +44,19 @@ function hasOwnWords(turn: LiveTurn): boolean {
   return turn.kind !== "regenerate";
 }
 
+/**
+ * Whether a stored question is the turn's own: its words, and no older than the turn's request. The
+ * same words asked before it are another question, which stays.
+ */
+function asked(turn: LiveTurn, question: Message): boolean {
+  return (
+    hasOwnWords(turn) &&
+    turn.requestedAt !== null &&
+    turn.content === question.content &&
+    Date.parse(question.created_at) >= Date.parse(turn.requestedAt)
+  );
+}
+
 /** The roles a student reads: their messages and Eulen's answers. */
 const SHOWN_ROLES: ReadonlySet<string> = new Set(["user", "assistant"]);
 
@@ -107,21 +120,35 @@ export function conversationItems({
 
   // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
   const hidden = new Set<string>(revealing);
+  // The thread read while a turn was answered ends in its question, with an empty answer or none. The
+  // live turn shows both until the thread is read again, whatever the activity stream has said since:
+  // it can name the next turn, or none, before this one's own stream ends.
   const last = messages.at(-1);
-  if (running !== null && last !== undefined && last.role === "assistant" && last.content === "") {
-    hidden.add(last.id);
-    const parent = messages.find((message) => message.id === last.parent_message_id);
-    const live = unfinished.find((turn) => turn.requestId === running.id);
-    if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
-  } else if (running !== null && last !== undefined && last.role === "user") {
-    // A thread read before the running turn's answer has a message holds only its question: the live
-    // turn shows it with the answer it is writing, once (another member's turn, followed in a shared
-    // thread, reads this way).
-    const live = unfinished.find((turn) => turn.requestId === running.id);
-    if (live !== undefined && hasOwnWords(live) && live.content === last.content) {
-      hidden.add(last.id);
-    }
-  }
+  const empty = last?.role === "assistant" && last.content === "" ? last : undefined;
+  const question =
+    empty === undefined
+      ? last?.role === "user"
+        ? last
+        : undefined
+      : byId.get(empty.parent_message_id ?? "");
+  // The backend can stamp a question moments before its request, where the two were written at once:
+  // beside an empty answer, the words are enough for the turn the thread says is running.
+  const asking =
+    question === undefined
+      ? undefined
+      : (unfinished.find((turn) => asked(turn, question)) ??
+        unfinished.find(
+          (turn) =>
+            empty !== undefined &&
+            turn.requestId !== null &&
+            turn.requestId === running?.id &&
+            hasOwnWords(turn) &&
+            turn.content === question.content,
+        ));
+  if (question !== undefined && asking !== undefined) hidden.add(question.id);
+  const answering =
+    asking ?? unfinished.find((turn) => turn.requestId !== null && !hasOwnWords(turn));
+  if (empty !== undefined && (answering !== undefined || running !== null)) hidden.add(empty.id);
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
   for (const turn of turns) {

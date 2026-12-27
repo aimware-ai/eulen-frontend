@@ -78,6 +78,8 @@ export interface LiveTurn {
   /** Where the stream's connection stands. */
   connection: StreamStatus;
   requestId: string | null;
+  /** When the backend took the submission, once it has said: a stored question before it is another's. */
+  requestedAt: string | null;
   generationId: string | null;
   /** Place in the thread's queue, from 1, while `waiting`. */
   position: number | null;
@@ -126,6 +128,7 @@ export function newTurn(
     phase: "submitting",
     connection: "connecting",
     requestId: null,
+    requestedAt: null,
     generationId: null,
     position: null,
     resumeAt: null,
@@ -164,6 +167,7 @@ export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
   const next: LiveTurn = {
     ...turn,
     requestId: request.id,
+    requestedAt: request.created_at,
     authorId: request.author_user_id,
     content: request.content,
     generationId: request.generation_id ?? turn.generationId,
