@@ -582,6 +582,69 @@ describe("another member's turn followed while it answers", () => {
     expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
   });
 
+  it.each([
+    ["with an empty answer", [message("a1", "assistant", "", "u1")]],
+    ["without an answer", []],
+  ])(
+    "shows the exchange once when the turn has ended and the thread, read before, holds it %s",
+    (_held, answer) => {
+      // The activity stream says nothing runs any more, the messages are still those read while the
+      // answer was written, and the turn's own stream has not ended (CI 2026-12-27, Firefox).
+      const items = conversationItems({
+        ...NONE,
+        messages: [message("u1", "user", "Who has the lab notes?", null), ...answer],
+        turns: [
+          turn({
+            key: "r1",
+            requestId: "r1",
+            content: "Who has the lab notes?",
+            phase: "answering",
+          }),
+        ],
+      });
+      expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
+    },
+  );
+
+  it("shows a send of this tab once when it has ended and the thread holds its answer empty", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "", "u1")],
+      turns: [turn({ key: "local", requestId: "r1", content: "Why?", phase: "answering" })],
+    });
+    expect(kinds(items)).toEqual(["live-user:local:user", "live-answer:local:answer"]);
+  });
+
+  it("shows a regenerated answer once when it has ended and the thread holds it empty", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Why?", null), message("a2", "assistant", "", "u1")],
+      turns: [
+        turn({
+          key: "local",
+          requestId: "r1",
+          kind: "regenerate",
+          content: "",
+          phase: "answering",
+        }),
+      ],
+    });
+    expect(kinds(items)).toEqual(["message:u1", "live-answer:local:answer"]);
+  });
+
+  it("still shows a question asked again beside the one that was never answered", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Why?", null)],
+      turns: [turn({ key: "local", requestId: "r2", content: "Why?", phase: "answering" })],
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "live-user:local:user",
+      "live-answer:local:answer",
+    ]);
+  });
+
   it("still shows a running turn whose words repeat a question answered before it was asked", () => {
     const items = conversationItems({
       ...NONE,

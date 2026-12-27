@@ -121,6 +121,29 @@ export function conversationItems({
     if (live !== undefined && hasOwnWords(live) && live.content === last.content) {
       hidden.add(last.id);
     }
+  } else if (last !== undefined) {
+    // The activity stream says a turn has ended before its own stream does, while the messages are still
+    // those read as it was answered: its question, with an empty answer or none. The live turn goes on
+    // showing them until the thread is read again. With no answer to tell it by, only a turn followed
+    // from the thread is known to be that question's; a send of this tab may be asking it again.
+    const empty = last.role === "assistant" && last.content === "" ? last : undefined;
+    const question = empty
+      ? messages.find((message) => message.id === empty.parent_message_id)
+      : last.role === "user"
+        ? last
+        : undefined;
+    const live = unfinished.find(
+      (turn) =>
+        turn.requestId !== null &&
+        (hasOwnWords(turn)
+          ? turn.content === question?.content &&
+            (empty !== undefined || turn.key === turn.requestId)
+          : empty !== undefined),
+    );
+    if (live !== undefined) {
+      if (empty !== undefined) hidden.add(empty.id);
+      if (question !== undefined && hasOwnWords(live)) hidden.add(question.id);
+    }
   }
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
