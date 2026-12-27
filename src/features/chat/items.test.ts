@@ -700,6 +700,29 @@ describe("another member's turn followed while it answers", () => {
     expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
   });
 
+  it("keeps a question whose answer is written again when the same words are sent after it", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "", "u1")],
+      turns: [
+        turn({ key: "r1", requestId: "r1", kind: "regenerate", content: "", phase: "answering" }),
+        turn({
+          key: "local",
+          requestId: "r2",
+          requestedAt: LATER,
+          content: "Why?",
+          phase: "answering",
+        }),
+      ],
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "live-answer:r1:answer",
+      "live-user:local:user",
+      "live-answer:local:answer",
+    ]);
+  });
+
   it("shows the second of two equal questions while it is answered, after the first's answer", () => {
     // Both sent from this tab behind another turn: the first one's stored question is stamped when it
     // starts, later than the second was asked, and is not the second's.

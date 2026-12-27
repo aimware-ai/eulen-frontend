@@ -131,16 +131,20 @@ export function conversationItems({
         ? last
         : undefined
       : byId.get(empty.parent_message_id ?? "");
-  // Beside an empty answer the words are enough: that question is being answered. The backend can stamp
-  // it moments before its request, where the two were written at once.
+  // The backend can stamp a question moments before its request, where the two were written at once:
+  // beside an empty answer, the words are enough for the turn the thread says is running.
   const asking =
     question === undefined
       ? undefined
-      : unfinished.find((turn) =>
-          empty === undefined
-            ? asked(turn, question)
-            : turn.requestId !== null && hasOwnWords(turn) && turn.content === question.content,
-        );
+      : (unfinished.find((turn) => asked(turn, question)) ??
+        unfinished.find(
+          (turn) =>
+            empty !== undefined &&
+            turn.requestId !== null &&
+            turn.requestId === running?.id &&
+            hasOwnWords(turn) &&
+            turn.content === question.content,
+        ));
   if (question !== undefined && asking !== undefined) hidden.add(question.id);
   const answering =
     asking ?? unfinished.find((turn) => turn.requestId !== null && !hasOwnWords(turn));
