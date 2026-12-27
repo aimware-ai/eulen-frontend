@@ -78,7 +78,7 @@ test("sending: one submission, accepted, answered and stored", async ({ page }) 
     ]);
   const stored = await storedThread(student, threadId);
   expect(stored.messages.map((message) => [message.id, message.role, message.content])).toEqual([
-    [expect.any(String), "user", content],
+    [done.questionId, "user", content],
     [done.messageId, "assistant", answer],
   ]);
   expect(stored.turns).toEqual({ running: null, queue: [] });
@@ -216,6 +216,7 @@ test("a queued submission re-sent after a drop is the same submission", async ({
   const waiting = await waitForPhase(page, queued, "waiting");
   expect(waiting.position).toBe(1);
   expect(waiting.generationId).toBeNull();
+  expect([waiting.questionId, waiting.messageId]).toEqual([null, null]);
 
   expect(await dropConnection(1_000)).toBeGreaterThanOrEqual(2);
   const [firstDone, secondDone] = await Promise.all([
@@ -244,6 +245,13 @@ test("a queued submission re-sent after a drop is the same submission", async ({
     ["assistant", answer],
     ["user", second],
     ["assistant", answer],
+  ]);
+  // Each turn knew its own messages, the waiting one from when it started.
+  expect(stored.messages.map((message) => message.id)).toEqual([
+    firstDone.questionId,
+    firstDone.messageId,
+    secondDone.questionId,
+    secondDone.messageId,
   ]);
   expect((await answerCalls(second.slice("Second ".length))).map((call) => call.outcome)).toEqual([
     "complete",
