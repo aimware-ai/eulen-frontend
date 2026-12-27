@@ -130,7 +130,14 @@ function silence(): Buffer {
   return wav;
 }
 
-async function open(page: Page, browserName: string, path: string, locale: "en" | "ar" = "en") {
+async function open(
+  page: Page,
+  browserName: string,
+  path: string,
+  locale: "en" | "ar" = "en",
+  /** Answers of the test's own; a promise answers once it resolves. */
+  more: Record<string, unknown> = {},
+) {
   await guardFirefoxAriaReflection(page, browserName);
   const answers: Record<string, unknown> = {
     "GET /v1/me": {
@@ -246,7 +253,8 @@ async function open(page: Page, browserName: string, path: string, locale: "en" 
   });
   await page.route(`${API_ORIGIN}/v1/**`, async (route) => {
     const request = route.request();
-    const body = answers[`${request.method()} ${new URL(request.url()).pathname}`];
+    const name = `${request.method()} ${new URL(request.url()).pathname}`;
+    const body = await (more[name] ?? answers[name]);
     await route.fulfill(
       body === undefined
         ? { status: 404, json: { error: { code: "not_found", message: null } } }
@@ -277,6 +285,29 @@ for (const locale of ["en", "ar"] as const) {
       await expect(page.getByRole("searchbox")).toBeVisible();
       await fits(page);
       expect(await wcagViolations(page)).toEqual([]);
+    });
+
+    test("opens what was deleted though the row fills while it is pressed", async ({
+      page,
+      browserName,
+    }) => {
+      // The course filter and the search arrive with their answers, before this button in the row: it slid
+      // from under the press, and nothing opened (CI 2026-12-27, Firefox).
+      const { promise: courses, resolve: arrive } = Promise.withResolvers<unknown>();
+      const { promise: documents, resolve: list } = Promise.withResolvers<unknown>();
+      await open(page, browserName, "/writer", locale, {
+        "GET /v1/courses/mine": courses,
+        "GET /v1/documents": documents,
+        "GET /v1/documents/removed": [],
+      });
+      await page.getByRole("button", { name: ar ? "المحذوفة مؤخرًا" : "Recently deleted" }).hover();
+      await page.mouse.down();
+      arrive([{ course, year: 2, semester: 1, elective: false }]);
+      list([{ id: ESSAY, kind: "doc", title: essay.title, updated_at: AT, course_id: COURSE }]);
+      await expect(page.getByRole("combobox")).toBeVisible();
+      await expect(page.getByRole("searchbox")).toBeVisible();
+      await page.mouse.up();
+      await expect(page.getByRole("dialog")).toBeVisible();
     });
 
     test("shows feedback beside the words it quotes, and changes none", async ({

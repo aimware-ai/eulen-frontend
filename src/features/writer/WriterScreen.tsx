@@ -391,6 +391,7 @@ function Documents() {
           <CourseFilter value={course} onChange={(next) => show(searchOf(q, next))} />
           <Button
             ref={removedButton}
+            className="eulen-writer-removed"
             variant="ghost"
             size="sm"
             leadingIcon={<History strokeWidth={2} />}

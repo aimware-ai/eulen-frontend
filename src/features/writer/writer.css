@@ -32,6 +32,11 @@
   gap: var(--space-2);
 }
 
+/* At the row's end, so it stays in place as the search and the course filter arrive. */
+.eulen-writer-removed {
+  margin-inline-start: auto;
+}
+
 .eulen-writer-search {
   flex: 1 1 16rem;
   min-inline-size: 0;
