@@ -4,10 +4,16 @@ import { newTurn } from "../conversation/turn";
 import type { CouncilSession } from "../council/api";
 import type { ResearchRun } from "../research/api";
 import type { FollowedRun } from "../research/follow-store";
-import { conversationItems, handOver, jobsShown, shownRuns, turnsOfExchange } from "./items";
+import {
+  conversationItems,
+  handOver,
+  jobsShown,
+  questionToRetry,
+  shownRuns,
+  turnsOfExchange,
+} from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
-const LATER = "2026-12-06T10:05:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
 
 function message(
@@ -56,6 +62,8 @@ function request(id: string, status: string, content: string): TurnRequest {
     content,
     position: status === "pending" ? 1 : null,
     generation_id: status === "running" ? "generation" : null,
+    question_message_id: null,
+    answer_message_id: null,
     skills: [],
     refusal: null,
     resume_at: null,
@@ -64,12 +72,7 @@ function request(id: string, status: string, content: string): TurnRequest {
 }
 
 function turn(fields: Partial<LiveTurn> & Pick<LiveTurn, "key" | "content">): LiveTurn {
-  return {
-    ...newTurn({ threadId: "thread", kind: "send", ...fields }),
-    // The backend names a request and says when it took it together.
-    requestedAt: fields.requestId === undefined || fields.requestId === null ? null : AT,
-    ...fields,
-  };
+  return { ...newTurn({ threadId: "thread", kind: "send", ...fields }), ...fields };
 }
 
 const kinds = (items: ReturnType<typeof conversationItems>) =>
@@ -104,7 +107,14 @@ describe("an exchange deleted while a turn of it is kept for its notice", () => 
   }
 
   it("does not bring back a failed answer's words", () => {
-    const failed = turn({ key: "k", content: "Delete me", phase: "failed", requestId: "r" });
+    const failed = turn({
+      key: "k",
+      content: "Delete me",
+      phase: "failed",
+      requestId: "r",
+      questionId: "u2",
+      messageId: "a2",
+    });
     expect(kinds(conversationItems({ ...NONE, messages: before, turns: [failed] }))).toContain(
       "live-answer:k:answer",
     );
@@ -125,8 +135,55 @@ describe("an exchange deleted while a turn of it is kept for its notice", () => 
   });
 
   it("leaves the turns of other exchanges alone", () => {
-    const other = turn({ key: "o", content: "Keep", phase: "failed", requestId: "r0" });
+    // In the same words, and still another exchange.
+    const other = turn({ key: "o", content: "Delete me", phase: "failed", questionId: "u1" });
     expect(turnsOfExchange(before, [other], "u2")).toEqual([]);
+  });
+});
+
+const failedTurn = (fields: Partial<LiveTurn>) =>
+  turn({ key: "k", content: "Why?", phase: "failed", ...fields });
+
+describe("Try again on a failed turn", () => {
+  const first = message("u1", "user", "Why?", null);
+  const later = [
+    first,
+    message("u2", "user", "Why?", "u1"),
+    message("a2", "assistant", "So.", "u2"),
+  ];
+  const idle = { ...NONE, messages: [first], me: ME };
+  const started = failedTurn({ requestId: "r1", generationId: "g", questionId: "u1" });
+
+  it("answers the message it wrote again", () => {
+    expect(questionToRetry(started, idle)).toBe("u1");
+    // The thread still names the failed turn itself as running.
+    const running = request("r1", "running", "Why?");
+    expect(questionToRetry(started, { ...idle, turns: [started], running })).toBe("u1");
+  });
+
+  it("sends the words again where answering the message again would hide what follows it", () => {
+    expect(questionToRetry(started, { ...idle, messages: later })).toBeNull();
+    // What follows is waiting or being answered, and the thread, as read, does not hold it yet.
+    for (const next of [
+      { queue: [request("r2", "pending", "Next")] },
+      { running: request("r2", "running", "Next") },
+      { turns: [started, turn({ key: "k2", content: "Next", phase: "submitting" })] },
+    ])
+      expect(questionToRetry(started, { ...idle, ...next })).toBeNull();
+  });
+
+  it("sends the words again where they wrote no message of the student's own", () => {
+    // Refused before it started, in the words of the last message.
+    expect(questionToRetry(failedTurn({}), idle)).toBeNull();
+    // Another member's.
+    expect(questionToRetry(started, { ...idle, me: "someone else" })).toBeNull();
+  });
+
+  it("asks a refused Answer again once more, never sending it as a new message", () => {
+    const refused = failedTurn({ kind: "regenerate", questionId: "u1" });
+    expect(questionToRetry(refused, { ...idle, messages: later })).toBe("u1");
+    // The version shown no longer holds the message.
+    expect(questionToRetry(refused, { ...idle, messages: later.slice(1) })).toBe("u1");
   });
 });
 
@@ -175,6 +232,8 @@ describe("the conversation's items", () => {
       content: "Why?",
       phase: "answering",
       requestId: "r1",
+      questionId: "u2",
+      messageId: "a2",
       text: "Bec",
     });
     const items = conversationItems({
@@ -219,6 +278,7 @@ describe("the conversation's items", () => {
       key: "k1",
       content: "Why?",
       phase: "done",
+      questionId: "u2",
       messageId: "a2",
       text: "Because",
     });
@@ -230,7 +290,13 @@ describe("the conversation's items", () => {
   });
 
   it("keeps a failed turn the thread does not hold, with its words once", () => {
-    const failed = turn({ key: "k1", content: "Why?", phase: "failed", requestId: "r1" });
+    const failed = turn({
+      key: "k1",
+      content: "Why?",
+      phase: "failed",
+      requestId: "r1",
+      questionId: "u2",
+    });
     const stored = conversationItems({
       ...NONE,
       messages: [message("u2", "user", "Why?", null)],
@@ -242,6 +308,21 @@ describe("the conversation's items", () => {
     expect(kinds(unstored)).toEqual(["live-user:k1:user", "live-answer:k1:answer"]);
   });
 
+  it("shows the words of a send refused before it started, though they repeat the last question", () => {
+    const refused = turn({ key: "k1", content: "Why?", phase: "failed" });
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "So.", "u1")],
+      turns: [refused],
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "message:a1",
+      "live-user:k1:user",
+      "live-answer:k1:answer",
+    ]);
+  });
+
   it("shows a regenerated answer without repeating the question", () => {
     const again = turn({
       key: "k1",
@@ -249,6 +330,8 @@ describe("the conversation's items", () => {
       kind: "regenerate",
       phase: "answering",
       requestId: "r1",
+      questionId: "u1",
+      messageId: "a1",
     });
     const items = conversationItems({
       ...NONE,
@@ -533,257 +616,104 @@ describe("a report handed over from its run to its stored message", () => {
   });
 });
 
-describe("another member's turn followed while it answers", () => {
-  it("shows the question once when the thread, as read, holds it without an answer yet", () => {
-    // A member opens a shared thread while another member's answer is written: the read holds the
-    // question, not yet the answer's message, and the turn followed from the activity stream carries the
-    // same words (Study Groups, CI 2026-12-08: the question showed twice).
-    const items = conversationItems({
-      ...NONE,
-      messages: [message("u1", "user", "Who has the lab notes?", null)],
-      turns: [
-        turn({
-          key: "r1",
-          requestId: "r1",
-          content: "Who has the lab notes?",
-          phase: "answering",
-          text: "Lina",
-        }),
-      ],
-      running: request("r1", "running", "Who has the lab notes?"),
-    });
-    expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
-  });
+const itemsOf = (messages: Message[], turns: LiveTurn[]) =>
+  kinds(conversationItems({ ...NONE, messages, turns }));
 
-  it("shows the exchange once when the thread, read again, holds its answer before the turn has ended", () => {
-    // Read again once the answer is stored, the thread no longer lists the turn running, while the turn
-    // followed from the first read has not heard its end yet (CI 2026-12-22, Firefox: the question and
-    // its answer showed twice, the second answer still "Working on it").
-    const items = conversationItems({
-      ...NONE,
-      messages: [
-        message("u1", "user", "Who has the lab notes?", null),
-        message("a1", "assistant", "Lina has them.", "u1"),
-      ],
-      turns: [
-        turn({ key: "r1", requestId: "r1", content: "Who has the lab notes?", phase: "answering" }),
-      ],
+describe("a turn whose thread is read again while it is followed", () => {
+  const Q = "Who has the lab notes?";
+  const question = message("u1", "user", Q, null);
+  const empty = message("a1", "assistant", "", "u1");
+  const answer = message("a1", "assistant", "Lina has them.", "u1");
+  const running = {
+    ...request("r1", "running", Q),
+    question_message_id: "u1",
+    answer_message_id: "a1",
+  };
+  /** The turn that wrote `u1` and is writing `a1`. */
+  const first = (fields: Partial<LiveTurn> = {}) =>
+    turn({
+      key: "r1",
+      requestId: "r1",
+      content: Q,
+      phase: "answering",
+      questionId: "u1",
+      messageId: "a1",
+      ...fields,
     });
-    expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
-  });
+  /** The same words sent again: another turn, with messages of its own. */
+  const again = (fields: Partial<LiveTurn> = {}) =>
+    first({ key: "r2", requestId: "r2", questionId: "u2", messageId: "a2", ...fields });
+  const live = ["live-user:r1:user", "live-answer:r1:answer"];
+  const asStored = ["message:u1", "message:a1"];
 
-  it("shows the exchange once when the thread holds its answer and still lists the turn running", () => {
-    // Read between the answer being stored and the turn being closed (CI 2026-12-23, Firefox).
-    const items = conversationItems({
-      ...NONE,
-      messages: [
-        message("u1", "user", "Who has the lab notes?", null),
-        message("a1", "assistant", "Lina has them.", "u1"),
-      ],
-      turns: [
-        turn({ key: "r1", requestId: "r1", content: "Who has the lab notes?", phase: "answering" }),
-      ],
-      running: request("r1", "running", "Who has the lab notes?"),
-    });
-    expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
-  });
+  // The snapshot names this turn, the next one, or none, before the turn's own stream ends.
+  const snapshots = [
+    ["still names it", running],
+    ["names the next", request("r9", "running", "Next")],
+    ["names none", null],
+  ] as const;
 
-  it.each([
-    ["with an empty answer", [message("a1", "assistant", "", "u1")]],
-    ["without an answer", []],
-  ])(
-    "shows the exchange once when the turn has ended and the thread, read before, holds it %s",
-    (_held, answer) => {
-      // The activity stream says nothing runs any more, the messages are still those read while the
-      // answer was written, and the turn's own stream has not ended (CI 2026-12-27, Firefox).
-      const items = conversationItems({
-        ...NONE,
-        messages: [message("u1", "user", "Who has the lab notes?", null), ...answer],
-        turns: [
-          turn({
-            key: "r1",
-            requestId: "r1",
-            content: "Who has the lab notes?",
-            phase: "answering",
-          }),
-        ],
-      });
-      expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
+  it.each(snapshots)(
+    "shows the exchange once, live, while its answer is empty: the thread %s",
+    (_, now) => {
+      for (const messages of [[question], [question, empty]]) {
+        const items = conversationItems({ ...NONE, messages, turns: [first()], running: now });
+        expect(kinds(items)).toEqual(live);
+      }
     },
   );
 
-  it("shows a send of this tab once when it has ended and the thread holds its answer empty", () => {
+  it.each(snapshots)(
+    "shows the exchange once, as stored, once its answer is: the thread %s",
+    (_, now) => {
+      for (const key of ["r1", "local"]) {
+        const items = conversationItems({
+          ...NONE,
+          messages: [question, answer],
+          turns: [first({ key })],
+          running: now,
+        });
+        expect(kinds(items)).toEqual(asStored);
+      }
+    },
+  );
+
+  it("takes the thread's word for a turn's messages before its own stream has named them", () => {
     const items = conversationItems({
       ...NONE,
-      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "", "u1")],
-      turns: [turn({ key: "local", requestId: "r1", content: "Why?", phase: "answering" })],
+      messages: [question, empty],
+      turns: [first({ questionId: null, messageId: null })],
+      running,
     });
-    expect(kinds(items)).toEqual(["live-user:local:user", "live-answer:local:answer"]);
+    expect(kinds(items)).toEqual(live);
   });
 
-  it("shows a regenerated answer once when it has ended and the thread holds it empty", () => {
+  it("leaves out the empty answer of a turn not followed yet, and keeps its question", () => {
+    const items = conversationItems({ ...NONE, messages: [question, empty], running });
+    expect(kinds(items)).toEqual(["message:u1"]);
+  });
+
+  it("shows an answer written again once, under its question", () => {
     const items = conversationItems({
       ...NONE,
-      messages: [message("u1", "user", "Why?", null), message("a2", "assistant", "", "u1")],
-      turns: [
-        turn({
-          key: "local",
-          requestId: "r1",
-          kind: "regenerate",
-          content: "",
-          phase: "answering",
-        }),
-      ],
+      messages: [question, empty],
+      turns: [first({ kind: "regenerate" })],
     });
-    expect(kinds(items)).toEqual(["message:u1", "live-answer:local:answer"]);
+    expect(kinds(items)).toEqual(["message:u1", "live-answer:r1:answer"]);
   });
 
-  it.each([
-    ["a send of this tab", "local"],
-    ["another member's", "r2"],
-  ])("still shows a question asked again beside the unanswered one: %s", (_whose, key) => {
-    const sources = {
-      ...NONE,
-      messages: [message("u1", "user", "Why?", null)],
-      turns: [
-        turn({ key, requestId: "r2", requestedAt: LATER, content: "Why?", phase: "answering" }),
-      ],
-    };
-    const expected = ["message:u1", `live-user:${key}:user`, `live-answer:${key}:answer`];
-    expect(kinds(conversationItems(sources))).toEqual(expected);
-    const running = { ...request("r2", "running", "Why?"), created_at: LATER };
-    expect(kinds(conversationItems({ ...sources, running }))).toEqual(expected);
-  });
-
-  it.each([
-    ["with an empty answer", [message("a1", "assistant", "", "u1")]],
-    ["without an answer", []],
-  ])("shows an exchange held %s once when the next turn is already running", (_held, answer) => {
-    // The backend starts the next waiting turn before it says the last one ended.
-    const first = turn({ key: "r1", requestId: "r1", content: "Why?", phase: "answering" });
-    const sources = {
-      ...NONE,
-      messages: [message("u1", "user", "Why?", null), ...answer],
-      running: { ...request("r2", "running", "How?"), created_at: LATER },
-    };
-    const expected = ["live-user:r1:user", "live-answer:r1:answer"];
-    expect(kinds(conversationItems({ ...sources, turns: [first] }))).toEqual(expected);
-    const next = { key: "r2", requestId: "r2", requestedAt: LATER, phase: "answering" } as const;
-    expect(
-      kinds(conversationItems({ ...sources, turns: [first, turn({ ...next, content: "How?" })] })),
-    ).toEqual([...expected, "live-user:r2:user", "live-answer:r2:answer"]);
-    expect(
-      kinds(
-        conversationItems({
-          ...sources,
-          turns: [first, turn({ ...next, kind: "regenerate", content: "" })],
-        }),
-      ),
-    ).toEqual([...expected, "live-answer:r2:answer"]);
-  });
-
-  it("shows a question being answered once, though it is stamped just before its request", () => {
-    const items = conversationItems({
-      ...NONE,
-      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "", "u1")],
-      turns: [
-        turn({
-          key: "r1",
-          requestId: "r1",
-          requestedAt: LATER,
-          content: "Why?",
-          phase: "answering",
-        }),
-      ],
-      running: { ...request("r1", "running", "Why?"), created_at: LATER },
-    });
-    expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
-  });
-
-  it("keeps a question whose answer is written again when the same words are sent after it", () => {
-    const items = conversationItems({
-      ...NONE,
-      messages: [message("u1", "user", "Why?", null), message("a1", "assistant", "", "u1")],
-      turns: [
-        turn({ key: "r1", requestId: "r1", kind: "regenerate", content: "", phase: "answering" }),
-        turn({
-          key: "local",
-          requestId: "r2",
-          requestedAt: LATER,
-          content: "Why?",
-          phase: "answering",
-        }),
-      ],
-    });
-    expect(kinds(items)).toEqual([
+  it("keeps a question when its words are sent again, answered or not", () => {
+    const next = ["live-user:r2:user", "live-answer:r2:answer"];
+    expect(itemsOf([question], [again()])).toEqual(["message:u1", ...next]);
+    expect(itemsOf([question, answer], [again()])).toEqual([...asStored, ...next]);
+    // The first is still being written, or has just been stored; the second has started too.
+    expect(itemsOf([question, empty], [first(), again()])).toEqual([...live, ...next]);
+    expect(itemsOf([question, answer], [first(), again()])).toEqual([...asStored, ...next]);
+    // The first's answer is being written again.
+    expect(itemsOf([question, empty], [first({ kind: "regenerate" }), again()])).toEqual([
       "message:u1",
       "live-answer:r1:answer",
-      "live-user:local:user",
-      "live-answer:local:answer",
-    ]);
-  });
-
-  it("shows the second of two equal questions while it is answered, after the first's answer", () => {
-    // Both sent from this tab behind another turn: the first one's stored question is stamped when it
-    // starts, later than the second was asked, and is not the second's.
-    const question = { ...message("u1", "user", "Go on", null), created_at: LATER };
-    const items = conversationItems({
-      ...NONE,
-      messages: [question, message("a1", "assistant", "More.", "u1")],
-      turns: [turn({ key: "local", requestId: "r2", content: "Go on", phase: "answering" })],
-      running: request("r2", "running", "Go on"),
-    });
-    expect(kinds(items)).toEqual([
-      "message:u1",
-      "message:a1",
-      "live-user:local:user",
-      "live-answer:local:answer",
-    ]);
-  });
-
-  it("still shows a running turn whose words repeat a question answered before it was asked", () => {
-    const items = conversationItems({
-      ...NONE,
-      messages: [message("u1", "user", "Again?", null), message("a1", "assistant", "Yes.", "u1")],
-      turns: [
-        turn({
-          key: "r2",
-          requestId: "r2",
-          requestedAt: LATER,
-          content: "Again?",
-          phase: "answering",
-        }),
-      ],
-      running: { ...request("r2", "running", "Again?"), created_at: LATER },
-    });
-    expect(kinds(items)).toEqual([
-      "message:u1",
-      "message:a1",
-      "live-user:r2:user",
-      "live-answer:r2:answer",
-    ]);
-  });
-
-  it("still shows a send of this tab whose words repeat the last stored question", () => {
-    // Its own key, not the thread's: a new question, however alike, is never taken for one answered.
-    const items = conversationItems({
-      ...NONE,
-      messages: [message("u1", "user", "Again?", null), message("a1", "assistant", "Yes.", "u1")],
-      turns: [
-        turn({
-          key: "local",
-          requestId: "r2",
-          requestedAt: LATER,
-          content: "Again?",
-          phase: "answering",
-        }),
-      ],
-    });
-    expect(kinds(items)).toEqual([
-      "message:u1",
-      "message:a1",
-      "live-user:local:user",
-      "live-answer:local:answer",
+      ...next,
     ]);
   });
 });

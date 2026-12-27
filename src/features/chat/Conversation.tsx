@@ -63,7 +63,14 @@ import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
-import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
+import {
+  type ChatItem,
+  conversationItems,
+  jobsShown,
+  questionToRetry,
+  shownRuns,
+  turnsOfExchange,
+} from "./items";
 import { useMissedOffer } from "./missed";
 import { useOpenSource } from "./Workspace";
 
@@ -816,15 +823,18 @@ export function Conversation({
         const { turn } = item;
         const finished = isFinished(turn.phase);
         const status = statusOf(turn);
-        const lastUser = detail.messages.findLast((message) => message.role === "user");
+        const question = questionToRetry(turn, {
+          messages: detail.messages,
+          me: me?.id ?? null,
+          turns,
+          running: detail.turns.running,
+          queue: detail.turns.queue,
+        });
         const retry =
           turn.phase !== "failed"
             ? undefined
-            : lastUser !== undefined &&
-                lastUser.content === turn.content &&
-                me !== undefined &&
-                lastUser.author_user_id === me.id
-              ? () => regenerate(lastUser.id, turn)
+            : question !== null
+              ? () => regenerate(question, turn)
               : turn.content.trim() !== ""
                 ? () => {
                     conversation.dismiss(turn.key);

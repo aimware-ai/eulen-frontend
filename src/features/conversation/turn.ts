@@ -78,9 +78,12 @@ export interface LiveTurn {
   /** Where the stream's connection stands. */
   connection: StreamStatus;
   requestId: string | null;
-  /** When the backend took the submission, once it has said: a stored question before it is another's. */
-  requestedAt: string | null;
   generationId: string | null;
+  /**
+   * The student's message it wrote, once it has started. A regeneration writes one too, the same words
+   * again; until then it is the message this tab asked again.
+   */
+  questionId: string | null;
   /** Place in the thread's queue, from 1, while `waiting`. */
   position: number | null;
   /** While `waiting` for its author's usage window (auto-resume), the instant it will start. */
@@ -96,7 +99,7 @@ export interface LiveTurn {
   diagrams: readonly InlineDiagram[];
   /** The account's allowance after this turn, for its author. */
   budget: Budget | null;
-  /** The answer's message, once finished (`done` or `stopped`). */
+  /** The answer's message, once it has started: in the thread, but empty until the answer is stored. */
   messageId: string | null;
   /** Who stopped it, when someone did. */
   stoppedBy: string | null;
@@ -119,16 +122,16 @@ export interface SentAttachment {
 
 export function newTurn(
   fields: Pick<LiveTurn, "key" | "threadId" | "kind" | "content"> &
-    Partial<Pick<LiveTurn, "attachments">>,
+    Partial<Pick<LiveTurn, "attachments" | "questionId">>,
 ): LiveTurn {
   return {
     attachments: [],
     authorId: null,
+    questionId: null,
     ...fields,
     phase: "submitting",
     connection: "connecting",
     requestId: null,
-    requestedAt: null,
     generationId: null,
     position: null,
     resumeAt: null,
@@ -167,10 +170,11 @@ export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
   const next: LiveTurn = {
     ...turn,
     requestId: request.id,
-    requestedAt: request.created_at,
     authorId: request.author_user_id,
     content: request.content,
     generationId: request.generation_id ?? turn.generationId,
+    questionId: request.question_message_id ?? turn.questionId,
+    messageId: request.answer_message_id ?? turn.messageId,
     position: request.status === "pending" ? request.position : null,
     resumeAt: request.status === "pending" ? request.resume_at : null,
   };
@@ -236,7 +240,7 @@ export function applyTurnEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
       return {
         ...turn,
         phase: "stopped",
-        messageId: event.data.message_id === "" ? null : event.data.message_id,
+        messageId: event.data.message_id === "" ? turn.messageId : event.data.message_id,
         stoppedBy: event.data.by === "" ? null : event.data.by,
       };
     case "withdrawn":
@@ -278,7 +282,7 @@ export interface TurnHandle {
  * `null` for a turn already submitted whose answer has started (`turnOf`). Every reconnection goes:
  * - to the answer's own stream, after the last event seen, once the answer's id is known;
  * - else, once the backend has said which submission this is, to that answer if the submission's record
- *   now names one (a queued submission's stream never states it);
+ *   now names one (it can start while the connection is down);
  * - else to the same submission, with the same key, which the backend treats as the same submission
  *   and follows again from `accepted`. No answer event has been seen at that point, so none repeats.
  */

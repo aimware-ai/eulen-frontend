@@ -44,19 +44,6 @@ function hasOwnWords(turn: LiveTurn): boolean {
   return turn.kind !== "regenerate";
 }
 
-/**
- * Whether a stored question is the turn's own: its words, and no older than the turn's request. The
- * same words asked before it are another question, which stays.
- */
-function asked(turn: LiveTurn, question: Message): boolean {
-  return (
-    hasOwnWords(turn) &&
-    turn.requestedAt !== null &&
-    turn.content === question.content &&
-    Date.parse(question.created_at) >= Date.parse(turn.requestedAt)
-  );
-}
-
 /** The roles a student reads: their messages and Eulen's answers. */
 const SHOWN_ROLES: ReadonlySet<string> = new Set(["user", "assistant"]);
 
@@ -76,7 +63,8 @@ export function conversationItems({
   /**
    * Whether the thread, as read, holds a turn's answer: its message, with its words. A thread read
    * while the answer was written holds the same message empty, and the answer is the live turn's
-   * until the thread is read again.
+   * until the thread is read again. Read just before the turn's own stream says it has ended, it holds
+   * the whole exchange, which is then shown as stored.
    */
   const holds = (turn: LiveTurn) =>
     turn.messageId !== null && (byId.get(turn.messageId)?.content ?? "") !== "";
@@ -84,35 +72,10 @@ export function conversationItems({
   // publishes the snapshot inside the submission): an unnamed send whose words a waiting entry holds is
   // that entry, which shows it.
   const waitingWords = new Set(queue.map((request) => request.content));
-  /**
-   * A turn followed from the thread (keyed by its request) that the thread, read again, neither runs nor
-   * holds waiting has ended there, and its stream has not said so yet. Where the thread already holds
-   * its exchange, the question with its answer written, that exchange is shown once, as stored; the
-   * turn's end then hands it over as any finished turn's does. Read in the moment between the answer
-   * being stored and the turn being closed, the thread still lists it running: the stored question is
-   * then that turn's own when it is no older than its request, not an earlier one in the same words. A send of this tab has its own key, so a
-   * new question in the words of the last one is never taken for it.
-   */
-  const lastQuestion = messages.findLast((message) => message.role === "user");
-  const answered =
-    lastQuestion !== undefined &&
-    messages.some(
-      (message) =>
-        message.role === "assistant" &&
-        message.parent_message_id === lastQuestion.id &&
-        message.content !== "",
-    );
-  const endedHere = (turn: LiveTurn) =>
-    turn.requestId !== null &&
-    turn.key === turn.requestId &&
-    answered &&
-    lastQuestion.content === turn.content &&
-    (running?.id !== turn.requestId ||
-      Date.parse(lastQuestion.created_at) >= Date.parse(running.created_at));
   const unfinished = turns.filter(
     (turn) =>
       !isFinished(turn.phase) &&
-      !endedHere(turn) &&
+      !holds(turn) &&
       (turn.requestId === null
         ? !(turn.kind === "send" && waitingWords.has(turn.content))
         : !queued.has(turn.requestId)),
@@ -120,35 +83,20 @@ export function conversationItems({
 
   // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
   const hidden = new Set<string>(revealing);
-  // The thread read while a turn was answered ends in its question, with an empty answer or none. The
-  // live turn shows both until the thread is read again, whatever the activity stream has said since:
-  // it can name the next turn, or none, before this one's own stream ends.
-  const last = messages.at(-1);
-  const empty = last?.role === "assistant" && last.content === "" ? last : undefined;
-  const question =
-    empty === undefined
-      ? last?.role === "user"
-        ? last
-        : undefined
-      : byId.get(empty.parent_message_id ?? "");
-  // The backend can stamp a question moments before its request, where the two were written at once:
-  // beside an empty answer, the words are enough for the turn the thread says is running.
-  const asking =
-    question === undefined
-      ? undefined
-      : (unfinished.find((turn) => asked(turn, question)) ??
-        unfinished.find(
-          (turn) =>
-            empty !== undefined &&
-            turn.requestId !== null &&
-            turn.requestId === running?.id &&
-            hasOwnWords(turn) &&
-            turn.content === question.content,
-        ));
-  if (question !== undefined && asking !== undefined) hidden.add(question.id);
-  const answering =
-    asking ?? unfinished.find((turn) => turn.requestId !== null && !hasOwnWords(turn));
-  if (empty !== undefined && (answering !== undefined || running !== null)) hidden.add(empty.id);
+  // A thread read while a turn is answered holds its question and an empty answer: the live turn shows
+  // both. The thread can name a turn's messages before the turn's own stream has.
+  for (const turn of unfinished) {
+    const named = running !== null && running.id === turn.requestId ? running : null;
+    const question = turn.questionId ?? named?.question_message_id ?? null;
+    if (question !== null && hasOwnWords(turn)) hidden.add(question);
+  }
+  const answering = new Set([
+    running?.answer_message_id,
+    ...unfinished.map((turn) => turn.messageId),
+  ]);
+  for (const message of messages) {
+    if (message.content === "" && answering.has(message.id)) hidden.add(message.id);
+  }
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
   for (const turn of turns) {
@@ -188,10 +136,8 @@ export function conversationItems({
   for (const turn of [...finishedApart, ...unfinished].toSorted(
     (a, b) => turns.indexOf(a) - turns.indexOf(b),
   )) {
-    const lastUser = messages.findLast(
-      (message) => message.role === "user" && !hidden.has(message.id),
-    );
-    const wordsStored = isFinished(turn.phase) && lastUser?.content === turn.content;
+    const wordsStored =
+      isFinished(turn.phase) && turn.questionId !== null && byId.has(turn.questionId);
     if (hasOwnWords(turn) && !wordsStored) {
       items.push({ kind: "live-user", key: `${turn.key}:user`, turn });
     }
@@ -235,9 +181,8 @@ function startedAt(time: string | null | undefined): number {
 }
 
 /**
- * The finished turns kept beside a student's message that belong to its exchange: one that wrote an
- * answer to it, or one that ended without a stored answer whose words are the message's (a failure, a
- * withdrawal by someone else). Deleting the exchange dismisses them; otherwise, once the thread no
+ * The finished turns kept beside a student's message that belong to its exchange: the one that wrote it,
+ * and those that wrote an answer to it. Deleting the exchange dismisses them; otherwise, once the thread no
  * longer lists the message, `conversationItems` would draw them on their own again (20-chat.md D35).
  */
 export function turnsOfExchange(
@@ -245,8 +190,6 @@ export function turnsOfExchange(
   turns: readonly LiveTurn[],
   messageId: string,
 ): LiveTurn[] {
-  const message = messages.find((each) => each.id === messageId);
-  if (message === undefined) return [];
   const answers = new Set(
     messages
       .filter((each) => each.role === "assistant" && each.parent_message_id === messageId)
@@ -255,10 +198,39 @@ export function turnsOfExchange(
   return turns.filter(
     (turn) =>
       isFinished(turn.phase) &&
-      (turn.messageId !== null
-        ? answers.has(turn.messageId)
-        : message.role === "user" && turn.content === message.content),
+      (turn.questionId === messageId || (turn.messageId !== null && answers.has(turn.messageId))),
   );
+}
+
+/**
+ * The student's message, by id, that a failed turn's Try again answers again, or null where its words are
+ * sent again instead: it wrote no message, or another member did, or others follow the one it wrote or
+ * are about to (another turn waits or runs), and answering that again would leave them on an older
+ * version. A regeneration refused before it started is asked again as it was, whatever version is shown.
+ */
+export function questionToRetry(
+  turn: LiveTurn,
+  {
+    messages,
+    me,
+    turns,
+    running,
+    queue,
+  }: Pick<ConversationSources, "messages" | "turns" | "running" | "queue"> & { me: string | null },
+): string | null {
+  if (turn.kind === "regenerate" && turn.generationId === null) return turn.questionId;
+  // The thread can name the failed turn as running for a moment after its stream has ended.
+  const followed =
+    queue.length > 0 ||
+    (running !== null && running.id !== turn.requestId) ||
+    turns.some((each) => !isFinished(each.phase));
+  const last = messages.findLast((message) => message.role === "user");
+  return !followed &&
+    last !== undefined &&
+    last.id === turn.questionId &&
+    last.author_user_id === me
+    ? last.id
+    : null;
 }
 
 /** What `shownRuns` and `handOver` read of a Deep research run or a Council session. */

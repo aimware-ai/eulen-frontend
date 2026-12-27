@@ -913,13 +913,13 @@ export function useConversation(): Conversation {
       kind: LiveTurn["kind"],
       content: string,
       target: Omit<StreamTarget, "idempotencyKey">,
-      attachments: readonly SentAttachment[] = [],
+      known: Partial<Pick<LiveTurn, "attachments" | "questionId">> = {},
       onEnded?: TurnEnded,
     ): string {
       // One key per submission, kept for every reconnection of it and never used again (§4.2).
       const key = crypto.randomUUID();
       engine.start(
-        newTurn({ key, threadId, kind, content, attachments }),
+        newTurn({ key, threadId, kind, content, ...known }),
         { ...target, idempotencyKey: key },
         onEnded,
       );
@@ -936,7 +936,7 @@ export function useConversation(): Conversation {
             path: `/v1/threads/${encodeURIComponent(threadId)}/messages`,
             body: input,
           },
-          sent,
+          sent === undefined ? {} : { attachments: sent },
           onEnded,
         ),
       edit: (threadId, messageId, content, mode) =>
@@ -946,11 +946,17 @@ export function useConversation(): Conversation {
           body: mode === undefined ? { content } : { content, mode },
         }),
       regenerate: (threadId, userMessageId, mode) =>
-        submit(threadId, "regenerate", "", {
-          method: "POST",
-          path: `/v1/messages/${encodeURIComponent(userMessageId)}/regenerate`,
-          body: mode === undefined ? {} : { mode },
-        }),
+        submit(
+          threadId,
+          "regenerate",
+          "",
+          {
+            method: "POST",
+            path: `/v1/messages/${encodeURIComponent(userMessageId)}/regenerate`,
+            body: mode === undefined ? {} : { mode },
+          },
+          { questionId: userMessageId },
+        ),
       stop: (key) => engine.stop(key),
       dismiss: (key) => engine.dismiss(key),
     };

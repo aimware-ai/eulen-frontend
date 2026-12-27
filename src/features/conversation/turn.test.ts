@@ -28,6 +28,8 @@ function request(fields: Partial<TurnRequest> = {}): TurnRequest {
     content: "What is entropy?",
     position: null,
     generation_id: GENERATION,
+    question_message_id: null,
+    answer_message_id: null,
     skills: [],
     refusal: null,
     resume_at: null,
@@ -59,6 +61,25 @@ describe("reading a turn's events", () => {
 });
 
 describe("a turn's state", () => {
+  it("learns its messages as it starts, and keeps them however it ends", () => {
+    const QUESTION = "5fdec263-9f6f-4b8e-8fa6-b26ebebe5f56";
+    const pending = request({ status: "pending", position: 1, generation_id: null });
+    const waiting = play(fresh(), read("accepted", { request: pending }));
+    expect(waiting).toMatchObject({ phase: "waiting", questionId: null, messageId: null });
+
+    // Accepted again as it starts (eulen-backend #241).
+    const running = request({ question_message_id: QUESTION, answer_message_id: MESSAGE });
+    const named = { questionId: QUESTION, messageId: MESSAGE };
+    const started = play(waiting, read("accepted", { request: running }));
+    expect(started).toMatchObject({ phase: "preparing", position: null, ...named });
+    for (const end of [
+      read("error", { code: "output_truncated" }),
+      read("error", { code: "provider_unavailable" }),
+      read("stopped", { message_id: "", by: "" }),
+    ])
+      expect(play(started, end)).toMatchObject(named);
+  });
+
   it("knows when a turn waiting for its author's allowance will start, until it starts", () => {
     const at = "2026-12-14T18:30:00+00:00";
     const pending = request({ status: "pending", position: 1, generation_id: null, resume_at: at });

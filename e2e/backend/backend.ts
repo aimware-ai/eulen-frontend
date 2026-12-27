@@ -472,6 +472,7 @@ export interface DrivenTurn {
   generationId: string | null;
   position: number | null;
   text: string;
+  questionId: string | null;
   messageId: string | null;
   stoppedBy: string | null;
   failure: { code: string | null; message: string | null } | null;
