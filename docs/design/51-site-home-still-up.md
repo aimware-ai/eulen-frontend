@@ -47,6 +47,8 @@ What the page holds to:
 - **The hour** is known before the first paint: a line of script in the hero marks it as night, and both hours' words are in the HTML, so the page never opens with the wrong ones.
 - **The display faces** arrive over stand-ins sized to match (`still-up.css`), so nothing moves when they do. Arabic's is asked for with the page. English's is not: measured on a slow phone, asking early brought it no sooner and held the script up by about 1.3 s.
 
+- **The Arabic is Jordanian** (founder, 2026-12-27): the language, dialect and tone of a student, simple and smooth to read. It covers everything Eulen, the visitor and the controls say on `/ar`, with the page's title and description. The book's page and the essay under edit stay in standard Arabic, as they would be in life. So does the footer, which every page shares. No other page of the site changes, and the page never says which dialect it speaks.
+
 ## 5. Verified, and not (2026-12-25)
 
 - **Layout:** 116 set-ups of size, text size, language and hour: no sideways scroll, nothing cut off or overlapping.

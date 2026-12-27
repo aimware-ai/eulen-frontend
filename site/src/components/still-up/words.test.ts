@@ -67,11 +67,11 @@ describe("messages", () => {
     const { poked: arabic } = WORDS.ar.memory;
     expect(counted("en", english, 1)).toBe("You poked me in the eye. Once.");
     expect(counted("en", english, 4)).toBe("You poked me in the eye 4 times.");
-    expect(counted("ar", arabic, 1)).toBe("نكزتني في عيني. مرة واحدة.");
-    expect(counted("ar", arabic, 2)).toBe("نكزتني في عيني مرتين.");
-    expect(counted("ar", arabic, 3)).toBe("نكزتني في عيني ٣ مرات.");
-    expect(counted("ar", arabic, 11)).toBe("نكزتني في عيني ١١ مرة.");
-    expect(counted("ar", arabic, 100)).toBe("نكزتني في عيني ١٠٠ مرة.");
+    expect(counted("ar", arabic, 1)).toBe("نكزتني بعيني. مرة وحدة.");
+    expect(counted("ar", arabic, 2)).toBe("نكزتني بعيني مرتين.");
+    expect(counted("ar", arabic, 3)).toBe("نكزتني بعيني ٣ مرات.");
+    expect(counted("ar", arabic, 11)).toBe("نكزتني بعيني ١١ مرة.");
+    expect(counted("ar", arabic, 100)).toBe("نكزتني بعيني ١٠٠ مرة.");
     expect(number("ar", 1270)).toBe("١٢٧٠");
   });
 });
