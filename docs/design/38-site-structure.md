@@ -1,11 +1,11 @@
 # The marketing site's structure: pages, sections and states
 
-status: draft 2026-12-18, revised 2026-12-19 at the founders' instruction (Product's panel in the header, Home's moments alternating, Pricing's limits section and Institutions' admin section removed after reevaluation, the site's design freedom; the hero's background and the footer designed in `39-site-hero-and-footer.md`); for the founders' review
+status: written 2026-12-18; approved by the founders 2026-12-26. The pages it lists are all built and served at their addresses
 inputs: the founders' instructions of 2026-12-18 (structure only: no final design, no visual aesthetic, no copy; study anara.com and exa.ai first) and of 2026-12-19 (a multi-column menu; Home's moments alternating; Pricing's limits section and Institutions' admin section reevaluated; the hero's background and the footer designed and built; then: the site creatively unrestricted beyond the minimum brand identity); `01-brief.md`; `03-ia-map.md`; `22-plans-brief.md` (§4.1, §5.1, P1–P9); `36-institution.md` (I7, I9, I17–I22) and the app's activation screens; `eulen-backend`'s `EULEN_UX_BLUEPRINT.md` (§1–3, §10), `EULEN_VOICE.md` (§2–3) and `GET /v1/plans` (`PlansResponse`, `eulen/accounts/capabilities.py`); the app's sign-up and plans routes; `site/` and `FRONTEND_TECH_STACK.md` §3.2, §8.3
 unknowns: the site's design direction (not yet written; `39-site-hero-and-footer.md` begins it with the hero's background and the footer; nothing here decides it); every word of copy; the decisions in §9
 grounding: HIG-PRINCIPLES, HIG-LAYOUT
 
-The marketing site at `eulen.ai` (Arabic under `/ar`), whose foundation was merged on 2026-12-18 (#120). This document fixes its structure: which pages exist, what each holds and in which order, how they relate, how they change with width and direction, and the states of everything the backend fills in. The two pages not built yet, Product and the privacy and legal pages, have wireframes (§11). The hero's background and the footer have a visual treatment of their own, designed and built at the founders' instruction of 2026-12-19 (`39-site-hero-and-footer.md`).
+The marketing site at `eulen.ai` (Arabic under `/ar`), whose foundation was merged on 2026-12-18 (#120). This document fixes its structure: which pages exist, what each holds and in which order, how they relate, how they change with width and direction, and the states of everything the backend fills in. Every page now has a document of its own (§4). The hero's background and the footer have a visual treatment of their own, designed and built at the founders' instruction of 2026-12-19 (`39-site-hero-and-footer.md`).
 
 **Design freedom** (the founders' instruction, 2026-12-19). The site is creatively unrestricted beyond the minimum brand identity it shares with the app for consistency: the name and the logo lockup, Royal Blue, Ivory, and the mascot. The app's design direction (`02-direction.md`) and its design system's limits govern the app, not the site. Still binding on the site unless the founders lift them: the accessibility floor (`CLAUDE.md` §4.4) and the honesty and copy rules (`CLAUDE.md` §6, `EULEN_VOICE.md` §2). Where this document names an app rule, it is because one of those requires it, or because the site and the app must say the same thing (a plan's name, its price, what it includes). Its messaging is expressive, warm and user-facing: it speaks to people's deepest needs and aspirations and the value Eulen brings them, never technology or architecture (the founders, 2026-12-19; `CLAUDE.md` §4.6).
 
@@ -43,30 +43,29 @@ What it never does (`EULEN_VOICE.md` §2 and `CLAUDE.md` §6, which still bind t
 **A bar with three destinations** (Product, Pricing, Institutions), the language, Sign in and Start free, on every page.
 
 **Product opens a panel** (the founders' instruction, 2026-12-19): under the bar, as wide as the page's content, over the page.
-- Three columns hold the Product page's seven chapters, grouped by what the student does: asking and understanding (Chat; Library and Reader), writing and practising (Writer; Flashcards and quizzes), over time and together (Dashboard and memory; Tasks; Study groups). Each item is a name, a one-line purpose and a link to its chapter (`/product#chat` and the others).
-- A fourth column holds Home's five moments, each linking to its place on Home.
-- The fifth holds one featured item: a still of Home's demonstration, linking to it (`/#demonstration`). Plans at a glance were weighed for that place and left out: they would make the header a fifth reader of `GET /v1/plans` (§6), on every page, with loading and failure inside a menu, while Pricing is the next link in the bar (Q14).
+- Three columns hold the Product page's eight chapters, grouped by what the student does: asking and understanding (Chat; Library and Reader), writing and practising (Writer; Flashcards and quizzes), over time and together (Courses and exams; Dashboard and memory; Tasks; Study groups). Each item is a name, a one-line purpose and a link to its chapter (`/product#chat` and the others).
+- Until 2026-12-26 a fourth column held the earlier Home's five moments, and a fifth a still of its demonstration. Both left with it.
 - Under the columns, onward links: all of Product, Also in Eulen, Privacy and security, Compare plans.
 
 The panel is pre-rendered whole; nothing in it waits for the backend. **Pricing and Institutions stay plain links**: each is one page with nothing under it to choose. **About and Contact stay in the footer**, which lists every page: they are looked for rarely, and a second panel of three links would add a choice to every visit for them. Privacy and security, the one a student weighs before starting, is in Product's panel as well as on Home and in the footer.
 
-At narrow widths the bar keeps the name, Start free and Menu; Menu opens a sheet with Product as a disclosure holding the panel's groups, moments, featured link and onward links (names only), then Pricing, Institutions, About, the language and Sign in. Functionality never changes with width, only how much is visible at once `[D:HIG-LAYOUT]`. How the panel and the menu behave is in §8.
+At narrow widths the bar keeps the name, Start free and Menu; Menu opens a sheet with Product as a disclosure holding the panel's groups and onward links (names only), then Pricing, Institutions, About, the language and Sign in. Functionality never changes with width, only how much is visible at once `[D:HIG-LAYOUT]`. How the panel and the menu behave is in §8.
 
 **Language**: two languages, so a link and not a menu. It names the other language in that language, and goes to the same page there, keeping the query and the fragment. It is never chosen for the visitor by where they are.
 
-**Within a page**: Product's chapters and the legal texts list their sections, beside the text when wide and in a closed row above it when narrow. Every chapter and numbered section has its own address, as do each of Home's moments and its demonstration, which Product's panel links to.
+**Within a page**: Product's chapters and the legal texts list their sections, beside the text when wide and in a closed row above it when narrow. Every chapter and numbered section has its own address.
 
 ## 4. Pages
 
 | Route (English · Arabic) | Purpose | Reached from | Leads to | Design |
 |---|---|---|---|---|
 | `/` · `/ar` | what studying with Eulen is like; start | everywhere | sign-up, sign-in, Product's chapters, Pricing, Institutions, Privacy and security | `39`–`44` |
-| `/product` · `/ar/product` | each part of Eulen and the plans that include it | header (its panel), footer, Home's moments | sign-up, Pricing | sheet 03 |
+| `/product` · `/ar/product` | each part of Eulen and the plans that include it | header (its panel), footer, Home's moments | sign-up, Pricing | `52-site-product.md` |
 | `/pricing` · `/ar/pricing` | every plan's price and difference | header, footer, Home, Product | sign-up (with `next`), `/activate`, Institutions | `50-site-pricing.md` |
 | `/institutions` · `/ar/institutions` | seats, keys; contact | header, footer, Home, Pricing | contact, Pricing's comparison, Privacy and security | `49-site-institutions.md` |
 | `/about` · `/ar/about` | why Eulen exists, its principles, who makes it | footer | sign-up, contact | `48-site-about.md` |
-| `/privacy-and-security` · `/ar/…` | what happens to a student's work, in plain words | footer, header (Product's panel), Home, Institutions | the legal texts | sheet 08 |
-| `/privacy`, `/terms` · `/ar/…` | the legal texts | footer, Privacy and security | — | sheet 08 |
+| `/privacy-and-security` · `/ar/…` | what happens to a student's work, in plain words | footer, header (Product's panel), Home, Institutions | the legal texts | `53-site-privacy-and-security.md` |
+| `/privacy`, `/terms` · `/ar/…` | the legal texts | footer, Privacy and security | — | `54-site-legal-texts.md` |
 | any other address | say it isn't here, offer the way on | — | Home, Product, Pricing | `45-site-not-found.md` |
 
 Where the site hands over to the app (`app.eulen.ai`):
@@ -82,13 +81,13 @@ Where the site hands over to the app (`app.eulen.ai`):
 
 In brief:
 
-- **Home**: hero (the promise, a lead, Start free, See plans) and a demonstration of one exchange from question to cited passage → five moments, each a situation with what Eulen does there, the parts it uses (links to Product's chapters) and a demonstration, in rows that alternate sides → how Eulen answers (three behaviors a visitor can check) → languages (the same exchange in English and in Arabic, three facts) → plans with live prices → your work stays yours (four commitments) → institutions (one band) → questions → closing.
-- **Product**: page head → seven chapters (Chat; Library and Reader; Writer; Flashcards and quizzes; Study groups; Tasks; Dashboard and memory), each its name, the plans that include it from the backend's matrix, a lead, a demonstration and two to four specifics → also in Eulen → closing. Only what a student can use in the app today is described (P6).
+- **Home** (since 2026-12-26, `51-site-home-still-up.md`; what follows is the earlier Home, removed): hero (the promise, a lead, Start free, See plans) and a demonstration of one exchange from question to cited passage → five moments, each a situation with what Eulen does there, the parts it uses (links to Product's chapters) and a demonstration, in rows that alternate sides → how Eulen answers (three behaviors a visitor can check) → languages (the same exchange in English and in Arabic, three facts) → plans with live prices → your work stays yours (four commitments) → institutions (one band) → questions → closing.
+- **Product**: page head → eight chapters (Chat; Library and Reader; Writer; Flashcards and quizzes; Courses and exams; Dashboard and memory; Tasks; Study groups), each its name, the plans that include it from the backend's matrix, a lead, a demonstration and two to four specifics → also in Eulen → closing. Only what a student can use in the app today is described (P6).
 - **Pricing**: page head → billing period (order and default from `default_interval`; in the address) → the four plans in the backend's order, each with its amount, "about {daily} a day", its action right under the price, and what it adds over the plan before → the payment line, the activation key, institutions → the comparison (a table with groups and a header row that stays in view; a list per row when narrow) → questions about paying → closing.
 - **Institutions**: page head with Contact as its primary action → what a seat is, with each plan's yearly price → four steps from agreement to use → for your students (languages, accessibility, privacy) → questions → contact.
 - **About**: why Eulen exists, in one reading column → six principles → who makes Eulen → how to reach us → closing.
 - **Privacy and security**: page head → six answers in short → the same in full, with contents → the legal texts. No sales action.
-- **Legal pages**: title and effective date → contents → numbered sections, each with an address.
+- **Legal pages**: title, version and which language prevails → contents → numbered sections and clauses, each with an address.
 - **Not found**: one sentence and the way on, with the full header and footer.
 
 **Where text sits beside a demonstration**: the text is at the start side and the demonstration at the end side, mirrored in Arabic, except in Home's moments, whose rows alternate (the founders' instruction, 2026-12-19): the first moment's text at the start side, the second's at the end side, and so on, through logical start and end so the zig-zag mirrors in Arabic. In every row the heading and text come first in the document, so reading and focus order stay the same whichever side they are drawn on; narrow widths stack every row the same way, text then demonstration.
@@ -171,24 +170,24 @@ Each change of state is announced once to screen readers, never by color alone. 
 | Q8 | **The site's language into the app**: the app chooses its own language today | **Decided 2026-12-20: (a)** (§9.1). (a) carry it into sign-up (an app change). (b) leave it to the app | (a), as a later change |
 | Q9 | **Social proof**: no testimonials exist | **Decided 2026-12-20: none** (§9.1). (a) none at launch; a section when real, attributable words exist. (b) none ever | (a) |
 | Q10 | **Updates or a blog** | (a) not at launch. (b) at launch, with someone to keep it current | (a) |
-| Q11 | **Refunds, currency and tax, and which language's legal text governs** | **Refunds and currency decided 2026-12-21** (§9.1); tax open (`50-site-pricing.md` §6); which language's legal text governs: the founders and counsel | — |
+| Q11 | **Refunds, currency and tax, and which language's legal text governs** | **Refunds and currency decided 2026-12-21** (§9.1); tax open (`50-site-pricing.md` §6); which language's legal text governs: **Arabic, decided 2026-12-25** (`53-site-privacy-and-security.md` F8) | — |
 | Q12 | **A chosen plan through an email sign-up**: the confirmation link opens the app without the `/plans` address the student chose | **Decided 2026-12-20: (a)** (§9.1). (a) carry `next` through the confirmation (an app change). (b) leave it: after confirming, Plans is in the account menu | (a), as a later change |
-| Q13 | **What an institution sees, said elsewhere on the site** (added 2026-12-19): Home's band "Your work stays yours" and Privacy and security's short answers each say, in one line, that an institution sees use and never content | (a) keep both lines: a promise to students, not a selling point, and the privacy policy must state it anyway. (b) remove them too, as Institutions' section was | (a) |
+| Q13 | **What an institution sees, said elsewhere on the site** (added 2026-12-19): Home's band "Your work stays yours" and Privacy and security's short answers each say, in one line, what an institution sees (the email address and how much Eulen is used) and that it never sees content. Privacy and security states it in full (`53-site-privacy-and-security.md`), as `36-institution.md` I7 requires | (a) keep both lines: a promise to students, not a selling point, and the privacy policy must state it anyway. (b) remove them too, as Institutions' section was | (a) |
 | Q14 | **The featured place in Product's panel** (added 2026-12-19) | (a) a still of Home's demonstration. (b) plans at a glance, which makes the header a reader of `GET /v1/plans` on every page, with its states inside a menu | (a) |
 
 ### 9.1 Decided by the founders on 2026-12-20 and 2026-12-21
 
 | # | Decision | Where it is built |
 |---|---|---|
-| Q2 | **(a)** Idle's price is said in words: "Free" ("مجانية"), with no amount | Home's plans (`site/src/components/home/Sections.tsx`, words in `preview/home-words.ts`) |
-| Q3 | **(b)** Eulen speaks across the site, in its own first person ("I", the visitor "you"; `EULEN_VOICE.md` §1, §5). The product's and the pages' names stay "Eulen", as do the speaker's label and the description of a demonstration ("Eulen answers:"). A visitor's own question may still name Eulen | every working-copy line re-voiced (`preview/home-words.ts`, `moments-words.ts`, Product's panel in `header-words.ts`) |
+| Q2 | **(a)** Idle's price is said in words: "Free" ("مجانية"), with no amount | Pricing and Home's plans |
+| Q3 | **(b)** Eulen speaks across the site, in its own first person ("I", the visitor "you"; `EULEN_VOICE.md` §1, §5). The product's and the pages' names stay "Eulen", as do the speaker's label and the description of a demonstration ("Eulen answers:"). A visitor's own question may still name Eulen | every page's words (`site/src/pages/*-words.ts`) |
 | Q7 | A first visit's language follows where the visitor is: Arabic for the Middle East, English elsewhere, from the browser's own settings (its time zone, or the region of its first preferred language), at the front door `/` only, once per browser | `site/src/first-visit.ts`, run in every page's head (`routes/__root.tsx`) |
 | Q8 | **(a)** The site's language is carried into the app: every link into it has `?lang=`, which the app takes as the device's choice before its first paint, so sign-up, its emails and the app open in it | `site/src/app-links.ts`; the app's `src/lib/i18n/preference.ts` (`addressLocale`) and `index.html`'s boot script |
 | Q9 | No social proof on the site | nothing to build; no section is planned for it |
-| Q5 | **(a)**, 2026-12-21: no percentages on the site. Institutions says seats start at 50 and cost less per seat the more are taken, and that the terms for an institution's numbers are given when it writes. The backend's schedule (§19.6) is capped per plan by a cost ceiling, so a published percentage could be untrue | `site/src/preview/institutions-words.ts` (`49-site-institutions.md`) |
+| Q5 | **(a)**, 2026-12-21: no percentages on the site. Institutions says seats start at 50 and cost less per seat the more are taken, and that the terms for an institution's numbers are given when it writes. The backend's schedule (§19.6) is capped per plan by a cost ceiling, so a published percentage could be untrue | `site/src/pages/institutions-words.ts` (`49-site-institutions.md`) |
 | Q6 | **(a)**, 2026-12-21: no form. One address, `institutions@eulen.ai`, which the founders also made the app's address for administrators (`36-institution.md` I22) | Institutions' "Write to us"; About's contact rows; the app's `src/features/support/SupportLink.tsx` |
-| Q4 | **(a)**, 2026-12-21: extra credits in one answer on Pricing, without a price; the app shows it at the block, before the student pays | `site/src/preview/pricing-words.ts` (`50-site-pricing.md`) |
-| Q11 | 2026-12-21, in part: **refunds** as the backend's rule (a cancelled plan runs to its period's end, isn't charged again, nothing refunded); **currency** US dollars. **Tax** is left unsaid: checkout doesn't calculate it. Which language's legal text governs is still the founders' and counsel's | Pricing's questions (`50-site-pricing.md` §1) |
+| Q4 | **(a)**, 2026-12-21: extra credits in one answer on Pricing, without a price; the app shows it at the block, before the student pays | `site/src/pages/pricing-words.ts` (`50-site-pricing.md`) |
+| Q11 | 2026-12-21, in part: **refunds** as the backend's rule (a cancelled plan runs to its period's end, isn't charged again, nothing refunded); **currency** US dollars. **Tax** is left unsaid: checkout doesn't calculate it. **Which language's legal text governs**: Arabic, decided 2026-12-25 (`53-site-privacy-and-security.md` F8) | Pricing's questions (`50-site-pricing.md` §1) |
 | Q12 | **(a)** A plan chosen on the site survives an email sign-up: the app keeps the plans address in the browser until the confirmation link is opened there, for a day, and goes on to it once the link has worked | `planSignUp` in `site/src/app-links.ts`; `rememberSignUpReturn`, `takeSignUpReturn` in `src/lib/auth/redirect.ts` |
 
 **The Middle East** (Q7) is its Arab states, Egypt among them, as the founders confirmed on 2026-12-20 (`MIDDLE_EAST_REGIONS`, `MIDDLE_EAST_TIME_ZONES`): Iran, Turkey, Israel and Cyprus, where Arabic is not the language, open in English. Any other address, `/ar` included, is never moved, and neither is a visitor who has been to the site before. The language switch is always in view.
@@ -198,21 +197,24 @@ Each change of state is announced once to screen readers, never by color alone. 
 **Not required, ever, for the site** (the founders' decision): testing with a screen reader, on a real phone, or of motion's frame times on a low-end device. Where the site's documents list these as not verified, they are not owed. The site's accessibility is still held to `CLAUDE.md` §4.4 by everything automated: semantics by role and name in unit tests, a WCAG 2.2 AA scan (axe) of each page in the site's end-to-end tests, keyboard runs, reduced motion, forced colors and large text. `CLAUDE.md` §4.4 records these as the site's testing exceptions; the app keeps every check.
 
 **Deferred, by the founders' instruction of the same day:**
+(All done or overtaken on 2026-12-26, when "Still up?" went to `/` and `/ar`.)
 - moving Home's content out of the review page into the site's own content and drawing it at `/` and `/ar`;
 - the hero's heading, sentence and button labels;
 - a draft of all of Home's remaining copy, for the founders' review, in Eulen's voice (Q3).
 
-Decided with the design direction, not here: how the panel looks and moves (decided 2026-12-20 in `44-site-header.md`, with whether the header stays on scroll and Start free's weight in it); whether demonstrations are stills or steps; the brand's and Eulen's character's presence beyond the hero's background and the footer (`39-site-hero-and-footer.md`); imagery; social links in the footer; whether the plain privacy page names the companies that process data, which the policy must name.
+Decided with the design direction, not here: how the panel looks and moves (decided 2026-12-20 in `44-site-header.md`, with whether the header stays on scroll and Start free's weight in it); whether demonstrations are stills or steps; the brand's and Eulen's character's presence beyond the hero's background and the footer (`39-site-hero-and-footer.md`); imagery; social links in the footer. Whether the plain privacy page names the companies that process data was decided by the founders on 2026-12-25: no company is named unless Jordanian law requires it, and the page describes each kind (`53-site-privacy-and-security.md` §2).
 
 ## 10. What building it will need
 
 - A route per page under `site/src/routes/{-$locale}/`, each pre-rendered in both languages, linking to its counterpart and naming it in `hreflang`.
 - A client for `GET /v1/plans` in the site, with the states of §7, applying the comparison's rules (§6) as the app does.
-- A Not-found page in each language, served with the 404: `site/server/Caddyfile` answers errors with a bare status line today.
+- A Not-found page in each language, served with the 404 (built, `45-site-not-found.md`).
 - Q6 (b), Q8 (a) or Q12 (a), if chosen, as their own changes.
 - The site's own design direction, approved by the founders: `39-site-hero-and-footer.md` begins it with the hero's background and the footer. The app's direction does not bind it (Design freedom, above).
 - Product's panel and the narrow Menu's Product disclosure, with the behavior of §8.
 
 ## 11. The wireframes
 
-`site-wireframes/source/` holds a sheet for each page not built yet: Product (03), and Privacy and security with the legal pages (08). Open one in a browser. Delete each once its page is built and has a document of its own.
+Each page's sheet was removed once the page was built and had a document of its own. The last, the legal pages', went on 2026-12-25 (`54-site-legal-texts.md`), so none is left.
+
+**Large headings at the largest text on the narrowest screens** (2026-12-26). A heading's smallest size is also held to 17% of its column (12.5% of the screen on Not found), so at 200% text on a 320 px screen its words stay whole. At 100% text, and at 200% on wider screens, the limit is never reached.

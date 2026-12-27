@@ -1,27 +1,49 @@
 import { useIntl } from "react-intl";
 import { Button } from "../../../../src/components/button";
-import { AssistantMessage, UserMessage } from "../../../../src/components/message";
-import { SourcePassage } from "../../../../src/components/source";
+import { AssistantMessage } from "../../../../src/components/message";
 import { Answer } from "../../../../src/features/answer";
-import { CardText } from "../../../../src/features/cards/CardText";
-import { CARDS_MESSAGES } from "../../../../src/features/cards/messages";
-import "../../../../src/features/cards/study.css";
-import { WRITER_MESSAGES } from "../../../../src/features/writer/messages";
 import "../../../../src/features/writer/writer.css";
 import { isolate } from "../../../../src/lib/i18n/isolate";
-import type { SiteLocale } from "../../locales";
-import { citationMarkers } from "../hero-conversation/scenario";
-import { FeatureWords, ShowcaseFrame } from "../showcase/Frame";
-import { type CitedExchange, HOME_CONTENT } from "./content";
 
 /*
- * The windows of "How Eulen answers" and Languages (docs/design/41-site-bridge-and-page.md §2, §3): the
- * app's own components holding one moment each, inert and hidden from assistive technology, since the
- * words beside each say what it shows.
+ * Two of Product's demonstrations (product/showcases.tsx): the app's own components holding one moment
+ * each. The frame around them is inert and hidden from assistive technology, since the words beside each
+ * say what it shows.
  */
 
+export interface CitedExchange {
+  question: string;
+  title: string;
+  page: number;
+  quote: string;
+  /** The answer, its citation marked `[1]`. */
+  answer: string;
+}
+
+export interface DraftChange {
+  instruction: string;
+  /** The paragraph before the change, kept as it is. */
+  kept: string;
+  removed: string;
+  added: string;
+}
+
+/**
+ * Where each `[n]` sits in `answer`, as the backend reports a citation's marker: UTF-16 offsets and the
+ * citation it points at.
+ */
+function citationMarkers(answer: string): { start: number; end: number; citation_ids: string[] }[] {
+  const markers: { start: number; end: number; citation_ids: string[] }[] = [];
+  for (const match of answer.matchAll(/\[(\d+)\]/g)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    markers.push({ start, end, citation_ids: [`c${match[1]}`] });
+  }
+  return markers;
+}
+
 /** An answer citing one passage of the student's reading, as the app draws it. */
-function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
+export function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
   return (
     <AssistantMessage>
       <Answer
@@ -43,51 +65,12 @@ function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
   );
 }
 
-/** Every claim shows where it came from: the answer, and the passage its citation opens. */
-export function CitedShowcase({ locale }: { locale: SiteLocale }) {
-  const exchange = HOME_CONTENT[locale].cited;
-  return (
-    <ShowcaseFrame locale={locale} className="home-window-stage">
-      <div className="home-thread">
-        <CitedAnswer exchange={exchange} />
-        <div className="home-opened home-reveal">
-          <SourcePassage title={exchange.title} page={exchange.page} quote={exchange.quote} />
-        </div>
-      </div>
-    </ShowcaseFrame>
-  );
-}
-
-/** It says when it isn't sure: an answer that marks where the student's material stops. */
-export function UnsureShowcase({ locale }: { locale: SiteLocale }) {
-  const exchange = HOME_CONTENT[locale].unsure;
-  return (
-    <ShowcaseFrame locale={locale} className="home-window-stage">
-      <div className="home-thread">
-        <UserMessage content={exchange.question} />
-        <div className="home-reveal">
-          <CitedAnswer exchange={exchange} />
-        </div>
-      </div>
-    </ShowcaseFrame>
-  );
-}
-
-/** It drafts with you, never for you: Eulen's suggested change, waiting for the student's decision. */
-export function DraftShowcase({ locale }: { locale: SiteLocale }) {
-  return (
-    <ShowcaseFrame locale={locale} className="home-window-stage">
-      <FeatureWords catalog={WRITER_MESSAGES} locale={locale}>
-        <Review locale={locale} />
-      </FeatureWords>
-    </ShowcaseFrame>
-  );
-}
-
-/** The Writer's review (`src/features/writer/Review.tsx`), drawn with its classes and words. */
-function Review({ locale }: { locale: SiteLocale }) {
+/**
+ * The Writer's review (`src/features/writer/Review.tsx`), drawn with its classes and words, holding one
+ * suggested change.
+ */
+export function Review({ draft }: { draft: DraftChange }) {
   const intl = useIntl();
-  const draft = HOME_CONTENT[locale].draft;
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id }, values);
   return (
@@ -120,59 +103,11 @@ function Review({ locale }: { locale: SiteLocale }) {
           <div className="eulen-writer-change-body">
             <p>
               <del className="eulen-writer-del">{draft.removed}</del>
-              <ins className="eulen-writer-ins home-reveal">{draft.added}</ins>
+              <ins className="eulen-writer-ins">{draft.added}</ins>
             </p>
           </div>
         </fieldset>
       </div>
     </section>
-  );
-}
-
-/** From an answer to cards: the question and Eulen's cited answer, as the chat shows them. */
-export function ExchangeShowcase({ locale }: { locale: SiteLocale }) {
-  const exchange = HOME_CONTENT[locale].cited;
-  return (
-    <ShowcaseFrame locale={locale} className="home-window-stage">
-      <div className="home-thread" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-        <UserMessage content={exchange.question} />
-        <CitedAnswer exchange={exchange} />
-      </div>
-    </ShowcaseFrame>
-  );
-}
-
-/**
- * From an answer to cards: the first card of the set made from that answer, as the app's study view
- * draws it, its answer turned over. The set is named after the reading the answer cites.
- */
-export function CardsShowcase({ locale }: { locale: SiteLocale }) {
-  return (
-    <ShowcaseFrame locale={locale} className="home-window-stage">
-      <FeatureWords catalog={CARDS_MESSAGES} locale={locale}>
-        <MadeCard locale={locale} />
-      </FeatureWords>
-    </ShowcaseFrame>
-  );
-}
-
-function MadeCard({ locale }: { locale: SiteLocale }) {
-  const intl = useIntl();
-  const card = HOME_CONTENT[locale].card;
-  return (
-    <div className="home-study">
-      <div className="home-study-head">
-        <span className="home-study-set">{card.set}</span>
-        <span className="eulen-study-position">
-          {intl.formatMessage({ id: "cards.study.positionSaid" }, { position: 1, total: 6 })}
-        </span>
-      </div>
-      <article className="eulen-study-card" data-kind="flashcard">
-        <CardText text={card.prompt} className="eulen-study-prompt" />
-        <div className="eulen-study-answer">
-          <CardText text={card.answer} />
-        </div>
-      </article>
-    </div>
   );
 }

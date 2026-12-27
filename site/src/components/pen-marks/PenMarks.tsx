@@ -1,9 +1,8 @@
 import { type RefObject, useEffect } from "react";
 import { useReducedMotion } from "../../../../src/lib/motion/reduced-motion";
 import { ink } from "../ink/ink";
-import type { Box } from "../scroll-path/path";
-import type { Strokes } from "../scroll-path/notes";
 import { MARK_KINDS, type MarkKind, markStrokes, type NumeralScript } from "./marks";
+import type { Box, Strokes } from "./strokes";
 import "./pen-marks.css";
 
 /*
@@ -24,7 +23,7 @@ import "./pen-marks.css";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-/** A ballpoint's width, as Moments' marks (42-site-scroll-path.md §5). */
+/** A ballpoint's width. */
 const PEN = 2.6;
 
 /** How long a pen takes over a mark, and to lift one off again, in milliseconds. */

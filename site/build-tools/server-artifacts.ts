@@ -1,4 +1,12 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inlineCode, sha256 } from "../../build-tools/csp.ts";
@@ -46,7 +54,7 @@ export function styleAttributes(html: string): string[] {
  * (docs/design/38-site-structure.md §6), when one is given.
  *
  * Pre-rendered components write a few `style` attributes into the page (Base UI's collapsible panels
- * set their size variables there, for Home's questions). Each is allowed by the hash of its exact value
+ * set their size variables there, for Pricing's questions). Each is allowed by the hash of its exact value
  * under 'unsafe-hashes', which admits only attributes whose value hashes match, never 'unsafe-inline';
  * Chromium, Firefox and WebKit all apply a listed value and refuse any other.
  */
@@ -102,6 +110,23 @@ export function caddySnippet(policy: string): string {
   ].join("\n");
 }
 
+/**
+ * The notices that ship with what the site delivers, as the app ships them (`vite.config.ts`): the SIL
+ * Open Font License of the typefaces (docs/design/04-type.md §5), and the licence of Streamdown, which
+ * draws the answers in Product's demonstrations.
+ */
+function thirdPartyNotices(): Record<string, string> {
+  const { resolve } = createRequire(import.meta.url);
+  return {
+    "inter-LICENSE.txt": resolve("@fontsource/inter/LICENSE"),
+    "rubik-LICENSE.txt": resolve("@fontsource/rubik/LICENSE"),
+    "newsreader-LICENSE.txt": resolve("@fontsource/newsreader/LICENSE"),
+    "streamdown-LICENSE.txt": fileURLToPath(
+      new URL("../../node_modules/streamdown/LICENSE", import.meta.url),
+    ),
+  };
+}
+
 if (import.meta.main) {
   const CLIENT = fileURLToPath(new URL("../dist/client/", import.meta.url));
   const SNIPPET = fileURLToPath(new URL("../server/generated/csp.caddy", import.meta.url));
@@ -117,5 +142,9 @@ if (import.meta.main) {
       ),
     ),
   );
+  const notices = join(CLIENT, "third-party");
+  mkdirSync(notices, { recursive: true });
+  for (const [name, source] of Object.entries(thirdPartyNotices()))
+    copyFileSync(source, join(notices, name));
   precompress(CLIENT);
 }

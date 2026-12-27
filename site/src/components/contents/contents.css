@@ -1,0 +1,121 @@
+/*
+ * A page's contents (Contents.tsx): beside the page's parts at wide widths, where it stays in view while
+ * they scroll, and one closed row above them at narrow widths. The page's own stylesheet chooses between
+ * the two by its width.
+ */
+
+.site-contents {
+  position: sticky;
+  inset-block-start: calc(var(--site-header-height) + 2rem);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.site-contents-title {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.site-contents-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-contents-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-inline: 0.75rem 0.5rem;
+  border-inline-start: 2px solid var(--color-border-hairline);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition:
+    color var(--motion-link-color) var(--ease-standard),
+    border-color var(--motion-link-color) var(--ease-standard);
+}
+
+/* Where the page numbers its parts, each number keeps a column of its own before the name. */
+.site-contents-list[data-numbered] .site-contents-link {
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+}
+
+.site-contents-number {
+  font-size: var(--type-footnote-size);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-contents-link {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .site-contents-link {
+  transition: none;
+}
+
+/* The part being read: in ink, its edge in the pen's rose; not by color alone, its weight too. */
+.site-contents-link[aria-current] {
+  border-inline-start-color: var(--site-ink-pen);
+  color: var(--color-text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-contents-link:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.site-contents-link:focus-visible,
+.site-contents-summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* At narrow widths: one row above the parts, closed at first, that doesn't follow the scroll. */
+.site-contents-narrow {
+  display: none;
+  border-block: 1px solid var(--color-border-hairline);
+}
+
+.site-contents-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--target-min);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.site-contents-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The disclosure's mark: a plus that turns to a minus. */
+.site-contents-summary::after {
+  content: "+";
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.site-contents-narrow[open] .site-contents-summary::after {
+  content: "\2212";
+}
+
+.site-contents-narrow .site-contents-list {
+  padding-block-end: 0.75rem;
+}
+
+@media (forced-colors: active) {
+  .site-contents-link[aria-current] {
+    border-inline-start-color: Highlight;
+  }
+}

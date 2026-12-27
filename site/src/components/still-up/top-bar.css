@@ -1,0 +1,179 @@
+/* The header, over the hero's blue, and the small Eulen that comes along in the corner after it. */
+
+.up-bar {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 0;
+  inset-inline: 0;
+  --up-bar-gap: clamp(1rem, 2.2vw, 2.25rem);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--up-bar-gap);
+  padding: 1.1rem var(--up-gutter);
+  color: var(--up-paper);
+}
+
+.up-bar-home {
+  min-block-size: 3.125rem;
+  margin-inline-end: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Beside the logo, or on a row of its own under it (`--up-bar-more`, still-up.css). */
+.up-bar-links {
+  display: flex;
+  align-items: center;
+  gap: var(--up-bar-gap);
+  min-inline-size: min(100%, var(--up-bar-more) * 999);
+}
+
+.up-bar-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3.125rem;
+  min-inline-size: 3.125rem;
+  justify-content: center;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .up-bar-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.1em;
+    text-underline-offset: 0.3em;
+  }
+}
+
+.up-bar-skip {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: var(--up-gutter);
+  z-index: 1;
+  padding: 0.75rem 1.25rem;
+  border-radius: 99rem;
+  background: var(--up-paper);
+  color: var(--up-blue);
+  font-weight: 600;
+}
+
+.up-bar-skip:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  padding: 0;
+  clip-path: inset(50%);
+}
+
+/* Along for the rest of the page: Eulen, and the way in until a scene has its own in view. */
+.up-along {
+  position: fixed;
+  z-index: 5;
+  inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+  inset-inline-end: 1.25rem;
+  display: flex;
+  align-items: center;
+  border-radius: 99rem;
+  background: var(--up-blue);
+  color: var(--up-paper);
+  box-shadow: 0 0 0 3px var(--up-paper);
+}
+
+.up-along[hidden] {
+  display: none;
+}
+
+.up-along-owl {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 3.375rem;
+  block-size: 3.375rem;
+}
+
+.up-along-owl > .up-owl {
+  block-size: 2.125rem;
+}
+
+/* On its own blue: the owl is the paper, and its eyes are the blue behind it. */
+.up-along .up-owl-body {
+  fill: currentcolor;
+}
+
+.up-along .up-owl-eyes {
+  color: var(--up-blue);
+}
+
+.up-along-start {
+  display: grid;
+  align-items: center;
+  block-size: 3.375rem;
+  max-inline-size: 12rem;
+  padding-inline: 0.25rem 1.5rem;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* With motion reduced nothing blinks, so there is nothing to pause: the way in stands alone. */
+.up-along-start:only-child {
+  padding-inline: 1.5rem;
+}
+
+.up-along:has(> .up-along-start[data-out]:only-child) {
+  display: none;
+}
+
+.up-along-start[data-out] {
+  max-inline-size: 0;
+  padding-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .up-along-start:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.1em;
+    text-underline-offset: 0.3em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-along-start {
+    transition:
+      max-inline-size var(--motion-enter) var(--ease-out-strong),
+      padding var(--motion-enter) var(--ease-out-strong),
+      opacity var(--motion-text-out) linear,
+      visibility var(--motion-enter);
+  }
+}
+
+.up .up-along :focus-visible {
+  outline-offset: -6px;
+  border-radius: 99rem;
+}
+
+@media (width < 60rem) {
+  .up-bar-wide {
+    display: none;
+  }
+
+  /* A question, a note or a list of them has the small screen to itself. */
+  .up-along-start[data-asking-seen] {
+    max-inline-size: 0;
+    padding-inline: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .up-along:has(> .up-along-start[data-asking-seen]:only-child) {
+    display: none;
+  }
+}

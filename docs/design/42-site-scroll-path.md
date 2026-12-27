@@ -1,6 +1,6 @@
 # The marketing site's path down from the hero
 
-status: built 2026-12-20 at the founders' instruction and from their sketches; for the founders' review; on the review page only, not yet on `/`
+status: the line was removed 2026-12-26 with the earlier Home (`51-site-home-still-up.md` took its place). The pen's strokes (§5) live on in `site/src/components/pen-marks/`
 inputs: the founders' message and screenshots of 2026-12-20 (the red line from the hero between the cards, looping here and there, ending in an arrow at the marked point); `40-site-moments.md`; `41-site-bridge-and-page.md`
 unknowns: frame times on a low-end phone while it draws
 grounding: WCAG 1.4.11 (not applicable: decorative), WCAG 2.3.3, WCAG 1.3.1

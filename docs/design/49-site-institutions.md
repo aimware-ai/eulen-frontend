@@ -1,8 +1,8 @@
 # The marketing site's Institutions page
 
-status: built 2026-12-21 at the founders' request, from their answers of that day; for their review; on its review address only (`/preview/institutions`, `/ar/preview/institutions`), not yet at `/institutions`
+status: built 2026-12-21; approved by the founders 2026-12-26; served at `/institutions`, `/ar/institutions`
 inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9 (Q5, Q6); `36-institution.md` (I9, I14, I18, I22); `eulen-backend`'s `EULEN_UX_BLUEPRINT.md` §10.6, `eulen/billing/admin.py`, `eulen/billing/seats.py`, `eulen/accounts/institutions.py`; `48-site-about.md` §3 (the pen)
-unknowns: final copy (working copy in `site/src/preview/institutions-words.ts`); whether `institutions@eulen.ai` receives mail (given by the founders, not checked)
+unknowns: counsel's and readers' view of the copy (`site/src/pages/institutions-words.ts`); whether `institutions@eulen.ai` receives mail (given by the founders, not checked)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 2.4.4, WCAG 2.4.7, WCAG 2.5.8
 
 ## 1. What the founders decided, 2026-12-21
@@ -60,4 +60,4 @@ The pen's inks moved to the shared `pen-marks.css`. Its drawing now covers its p
 - **Keyboard:** Write to us reaches the address (`#contact`), and a question opens with Enter.
 - **axe** (WCAG 2.2 AA): no violations in either language, nor on About after the pen moved.
 - **Unit tests:** `pen-marks/marks.test.ts` adds each numeral within its slot in both scripts, and the arrow's tip and side in both directions.
-- **Not verified:** Firefox and WebKit, and the site's end-to-end suite, which doesn't cover review pages. Screen readers and real phones are not owed for the site.
+- **Since 2026-12-26** the site's end-to-end suite covers the page in Chromium, Firefox and WebKit. Screen readers and real phones are not owed for the site.

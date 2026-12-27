@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALE_PATHS, SITE_LOCALES, localeOf } from "./locales";
+import { localeOfPath, localePath, SITE_LOCALES, localeOf } from "./locales";
 
 describe("localeOf", () => {
   it("reads no segment as English and `ar` as Arabic", () => {
@@ -18,7 +18,16 @@ describe("the locales", () => {
     expect(SITE_LOCALES.ar).toMatchObject({ lang: "ar", dir: "rtl" });
   });
 
-  it("pre-render each language's root", () => {
-    expect(LOCALE_PATHS).toEqual(["/", "/ar"]);
+  it("give a page its address in each language", () => {
+    expect(localePath("en", "/")).toBe("/");
+    expect(localePath("ar", "/")).toBe("/ar");
+    expect(localePath("en", "/terms")).toBe("/terms");
+    expect(localePath("ar", "/terms")).toBe("/ar/terms");
+  });
+
+  it("name the language of any address, one with no page included", () => {
+    for (const path of ["/", "/terms", "/arabic", "/fr"]) expect(localeOfPath(path)).toBe("en");
+    for (const path of ["/ar", "/ar/", "/ar/terms", "/ar/missing"])
+      expect(localeOfPath(path)).toBe("ar");
   });
 });

@@ -1,8 +1,8 @@
 # The marketing site's Pricing page
 
-status: built 2026-12-21 at the founders' request, from their answers of that day; for their review; on its review address only (`/preview/pricing`, `/ar/preview/pricing`), not yet at `/pricing`
+status: built 2026-12-21; approved by the founders 2026-12-26; served at `/pricing`, `/ar/pricing`
 inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4–§7, §9 (Q1, Q2, Q4, Q11); `22-plans-brief.md` (P1, P3, P7, P9); the app's `src/features/billing/` (`compare.ts`, `messages.ts`, `PlansScreen.tsx`); `eulen-backend`'s `GET /v1/plans` (`eulen/accounts/capabilities.py`), `eulen/billing/departures.py` and `stripe_gateway.py`
-unknowns: final copy (`site/src/preview/pricing-words.ts`)
+unknowns: final copy (`site/src/pages/pricing-words.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 2.4.3, WCAG 4.1.3
 
 ## 1. What the founders decided, 2026-12-21
@@ -76,7 +76,7 @@ Two additions to the pen came with this page:
 - **Forced colors:** checked, with Plus's edge drawn thicker.
 - **Width:** no sideways scroll at 320, 390 or 768px at 200% text, or at 1440px.
 - **Unit tests:** `pricing/cards.test.ts` (plans shown, periods, offers, what each plan adds). The app's billing tests still pass after the `PlanFacts` change.
-- **Not verified:** Firefox and WebKit, and the site's end-to-end suite, which doesn't cover review pages. Screen readers and real phones are not owed for the site.
+- **Since 2026-12-26** the site's end-to-end suite covers the page in Chromium, Firefox and WebKit. Screen readers and real phones are not owed for the site.
 
 ## 6. Open
 

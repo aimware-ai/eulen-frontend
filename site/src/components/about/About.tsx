@@ -144,7 +144,7 @@ export function About({ words, closing }: AboutProps) {
         </ul>
       </section>
 
-      <section className="about-section" aria-labelledby={contact}>
+      <section id="contact" className="about-section" aria-labelledby={contact}>
         <h2 id={contact} className="about-subheading">
           {words.contact.heading}
         </h2>

@@ -1,6 +1,5 @@
 import { ChevronDown, Menu } from "lucide-react";
 import { frame } from "motion";
-import { useLocation } from "@tanstack/react-router";
 import {
   type MouseEvent,
   type PointerEvent,
@@ -17,7 +16,6 @@ import "../../../../src/components/button/button.css";
 import "../../../../src/styles/visually-hidden.css";
 import type { SiteLocale } from "../../locales";
 import { Action } from "../action/Action";
-import { otherLanguagePath } from "./language";
 import { focusPlace, keepPlace, samePagePlace } from "./place";
 import { CLOSED, panelReducer } from "./panel";
 import { ProductPanel } from "./ProductPanel";
@@ -54,7 +52,7 @@ function luminance(color: string): number | null {
 }
 
 /**
- * Whether the page's ground under the bar is dark (Moments' night, Eulen's blue, the footer), read from
+ * Whether the page's ground under the bar is dark (the footer's blue), read from
  * what is drawn there at the page's very edge, where no window or card reaches: the header follows every
  * section without any section having to say what it is.
  */
@@ -131,6 +129,8 @@ export interface SiteHeaderProps {
   words: HeaderWords;
   /** The page's front page in its language: the brand's link. */
   home: string;
+  /** The same page in the other language. */
+  otherLanguage: string;
   /** The id of the page's `main`, which the skip link moves to. */
   main: string;
 }
@@ -143,7 +143,7 @@ export interface SiteHeaderProps {
  * and returns, on its own surface, whenever the visitor scrolls back up. Every part of it is in the
  * pre-rendered page and works as links before its scripts run, Product's panel apart.
  */
-export function SiteHeader({ locale, words, home, main }: SiteHeaderProps) {
+export function SiteHeader({ locale, words, home, otherLanguage, main }: SiteHeaderProps) {
   const root = useRef<HTMLElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const product = useRef<HTMLButtonElement>(null);
@@ -152,7 +152,6 @@ export function SiteHeader({ locale, words, home, main }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const { atTop, away, dark } = useScrollState(sentinel, root);
-  const otherLanguage = otherLanguagePath(useLocation().pathname, locale);
   const panelId = useId();
   const intent = useRef<number | undefined>(undefined);
   const grace = useRef<number | undefined>(undefined);
@@ -287,8 +286,7 @@ export function SiteHeader({ locale, words, home, main }: SiteHeaderProps) {
           </a>
 
           <nav className="site-header-nav" aria-label={words.navLabel}>
-            {/* The hero's rings recede behind the actions, as behind its words (contour-field). */}
-            <ul className="site-header-list" data-field-quiet="">
+            <ul className="site-header-list">
               <li className="site-header-item">
                 <button
                   ref={product}
@@ -328,7 +326,7 @@ export function SiteHeader({ locale, words, home, main }: SiteHeaderProps) {
             </ul>
           </nav>
 
-          <div className="site-header-end" data-field-quiet="">
+          <div className="site-header-end">
             <Action
               variant="ghost"
               size="md"
