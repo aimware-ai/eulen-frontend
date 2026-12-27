@@ -205,17 +205,30 @@ export function turnsOfExchange(
 /**
  * The student's message, by id, that a failed turn's Try again answers again, or null where its words are
  * sent again instead: it wrote no message, or another member did, or others follow the one it wrote or
- * are about to (`busy`: the thread has a turn waiting or running), and answering that again would leave
- * them on an older version. A regeneration refused before it started is asked again as it was, whatever
- * version is shown now.
+ * are about to (another turn waits or runs), and answering that again would leave them on an older
+ * version. A regeneration refused before it started is asked again as it was, whatever version is shown.
  */
 export function questionToRetry(
   turn: LiveTurn,
-  { messages, me, busy }: { messages: readonly Message[]; me: string | null; busy: boolean },
+  {
+    messages,
+    me,
+    turns,
+    running,
+    queue,
+  }: Pick<ConversationSources, "messages" | "turns" | "running" | "queue"> & { me: string | null },
 ): string | null {
   if (turn.kind === "regenerate" && turn.generationId === null) return turn.questionId;
+  // The thread can name the failed turn as running for a moment after its stream has ended.
+  const followed =
+    queue.length > 0 ||
+    (running !== null && running.id !== turn.requestId) ||
+    turns.some((each) => !isFinished(each.phase));
   const last = messages.findLast((message) => message.role === "user");
-  return !busy && last !== undefined && last.id === turn.questionId && last.author_user_id === me
+  return !followed &&
+    last !== undefined &&
+    last.id === turn.questionId &&
+    last.author_user_id === me
     ? last.id
     : null;
 }

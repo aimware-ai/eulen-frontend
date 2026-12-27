@@ -826,7 +826,9 @@ export function Conversation({
         const question = questionToRetry(turn, {
           messages: detail.messages,
           me: me?.id ?? null,
-          busy: running || detail.turns.queue.length > 0,
+          turns,
+          running: detail.turns.running,
+          queue: detail.turns.queue,
         });
         const retry =
           turn.phase !== "failed"

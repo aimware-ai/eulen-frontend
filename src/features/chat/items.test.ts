@@ -151,17 +151,25 @@ describe("Try again on a failed turn", () => {
     message("u2", "user", "Why?", "u1"),
     message("a2", "assistant", "So.", "u2"),
   ];
-  const idle = { messages: [first], me: ME, busy: false };
-  const started = failedTurn({ generationId: "g", questionId: "u1" });
+  const idle = { ...NONE, messages: [first], me: ME };
+  const started = failedTurn({ requestId: "r1", generationId: "g", questionId: "u1" });
 
   it("answers the message it wrote again", () => {
     expect(questionToRetry(started, idle)).toBe("u1");
+    // The thread still names the failed turn itself as running.
+    const running = request("r1", "running", "Why?");
+    expect(questionToRetry(started, { ...idle, turns: [started], running })).toBe("u1");
   });
 
   it("sends the words again where answering the message again would hide what follows it", () => {
     expect(questionToRetry(started, { ...idle, messages: later })).toBeNull();
     // What follows is waiting or being answered, and the thread, as read, does not hold it yet.
-    expect(questionToRetry(started, { ...idle, busy: true })).toBeNull();
+    for (const next of [
+      { queue: [request("r2", "pending", "Next")] },
+      { running: request("r2", "running", "Next") },
+      { turns: [started, turn({ key: "k2", content: "Next", phase: "submitting" })] },
+    ])
+      expect(questionToRetry(started, { ...idle, ...next })).toBeNull();
   });
 
   it("sends the words again where they wrote no message of the student's own", () => {
@@ -173,7 +181,7 @@ describe("Try again on a failed turn", () => {
 
   it("asks a refused Answer again once more, never sending it as a new message", () => {
     const refused = failedTurn({ kind: "regenerate", questionId: "u1" });
-    expect(questionToRetry(refused, { ...idle, messages: later, busy: true })).toBe("u1");
+    expect(questionToRetry(refused, { ...idle, messages: later })).toBe("u1");
     // The version shown no longer holds the message.
     expect(questionToRetry(refused, { ...idle, messages: later.slice(1) })).toBe("u1");
   });
