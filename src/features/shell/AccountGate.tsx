@@ -12,18 +12,24 @@ import { onAccountCall } from "../consent/refused";
 import { fetchMe } from "../preferences/api";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { BootSkeleton } from "./BootSkeleton";
+import { focusMain } from "./focus-main";
 import { PublicLayout } from "./PublicFrame";
 
 const ShutOut = lazy(() => import("./ShutOut").then((module) => ({ default: module.ShutOut })));
 
 /** The account states that keep the workspace closed (23-settings-account.md §6, S7). */
-type GateState = "captcha_required" | "account_restricted" | "account_deleted";
+type GateState = "captcha_required" | "account_restricted";
 
-const GATED: ReadonlySet<string> = new Set<GateState>([
-  "captcha_required",
-  "account_restricted",
-  "account_deleted",
-]);
+const GATED: ReadonlySet<string> = new Set<GateState>(["captcha_required", "account_restricted"]);
+
+/** The states that also close it over an account already read, in the middle of a visit. */
+type ShutState = "account_suspended" | "account_closed" | "account_deleted";
+
+function shutState(code: string | null): ShutState | null {
+  return code === "account_suspended" || code === "account_closed" || code === "account_deleted"
+    ? code
+    : null;
+}
 
 function useT() {
   const intl = useIntl();
@@ -129,6 +135,7 @@ function Restricted({ onRetry, retrying }: { onRetry: () => void; retrying: bool
 /** The account was deleted (`account_deleted`): nothing in it can be opened again. */
 function Deleted() {
   const t = useT();
+  useEffect(focusMain, []);
   return (
     <AuthPanel
       title={t("account.gate.deleted.title")}
@@ -149,10 +156,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const queryClient = useQueryClient();
   const refusal = me.error instanceof ApiError ? me.error.code : null;
-  const refused = refusal === "account_suspended" || refusal === "account_closed" ? refusal : null;
+  const refused = shutState(refusal);
   // The notice stays until a read succeeds: while the account is read again, or can't be, its last answer
   // stands, and opening the workspace would only have everything in it refused.
-  const [shut, setShut] = useState<typeof refused>(null);
+  const [shut, setShut] = useState<ShutState | null>(null);
   if (refused !== null && refused !== shut) setShut(refused);
   else if (shut !== null && me.isSuccess) setShut(null);
 
@@ -170,7 +177,14 @@ export function AccountGate({ children }: { children: ReactNode }) {
       }),
     [queryClient, shut],
   );
-  if (shut !== null && refusal !== "account_deleted") {
+  if (shut === "account_deleted") {
+    return (
+      <PublicLayout>
+        <Deleted />
+      </PublicLayout>
+    );
+  }
+  if (shut !== null) {
     return (
       <Suspense fallback={<BootSkeleton />}>
         <PublicLayout>
@@ -188,10 +202,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
     <PublicLayout>
       {code === "captcha_required" ? (
         <Challenge />
-      ) : code === "account_restricted" ? (
-        <Restricted onRetry={() => void me.refetch()} retrying={me.isFetching} />
       ) : (
-        <Deleted />
+        <Restricted onRetry={() => void me.refetch()} retrying={me.isFetching} />
       )}
     </PublicLayout>
   );

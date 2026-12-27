@@ -428,8 +428,12 @@ function Plan() {
         {account?.has_billing_account === true && standing !== "institutional" ? (
           <Section id="eulen-plan-billing" title={t("plan.billing")}>
             <p className="eulen-settings-note">
-              {/* Until the texts are accepted the backend opens no page a plan can be raised on. */}
-              {t(consentAsked ? "plan.billing.line.consent" : "plan.billing.line")}
+              {/* Until the texts are accepted, a plan that renews can be cancelled there, and not changed. */}
+              {t(
+                consentAsked && standing === "paying" && !account.ends_at_period_end
+                  ? "plan.billing.line.consent"
+                  : "plan.billing.line",
+              )}
             </p>
             {standing === "paying" && capabilities.status === "past_due" ? (
               account.ends_at_period_end ? null : (

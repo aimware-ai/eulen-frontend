@@ -320,4 +320,24 @@ describe("AccountGate", () => {
       await screen.findByRole("button", { name: "The workspace" }, { timeout: 8_000 }),
     ).toBeInTheDocument();
   }, 20_000);
+
+  it("says the account was deleted when that happens elsewhere, during a visit or after a suspension", async () => {
+    setup(<Workspace />);
+    await wait(100);
+    for (const [code, title] of [
+      ["account_suspended", "This account is suspended"],
+      ["account_deleted", "This account was deleted"],
+    ] as const) {
+      refusal = code;
+      lookAgain();
+      expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "The workspace" })).not.toBeInTheDocument();
+    }
+    // Read again, it stays said.
+    reading = 100;
+    lookAgain();
+    await wait(50);
+    expect(screen.getByRole("heading", { name: "This account was deleted" })).toBeInTheDocument();
+    await wait(100);
+  });
 });
