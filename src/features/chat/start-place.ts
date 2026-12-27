@@ -15,6 +15,9 @@ type Controls = ReturnType<typeof animate>;
  * what moved glides there from where it was drawn: the new chat by half the change one way, the
  * composer by half the other, on `motion.dock`. The first height never glides, a glide under way turns
  * from where it is, and with motion reduced the change is instant.
+ *
+ * Nothing moves under a press: from a pointer going down in the chat until it is let go, a change waits
+ * and a glide under way holds, so what was pressed is still under the pointer and gets its click.
  */
 export function useStartPlace(content: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -24,6 +27,8 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
     if (!node || !place || !chat || typeof ResizeObserver === "undefined") return undefined;
     let height: number | null = null;
     const running = new Map<HTMLElement, Controls>();
+    let pressed = false;
+    let waiting: number | null = null;
 
     // Completed, not stopped: Motion writes a stopped glide's place back into the style on its next
     // frame, after it was cleared here, and the dock would stay drawn over the conversation. A completed
@@ -34,8 +39,7 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
       element.style.removeProperty("transform");
     };
 
-    const observer = new ResizeObserver((entries) => {
-      const next = entries.at(-1)?.borderBoxSize[0]?.blockSize ?? node.offsetHeight;
+    const take = (next: number) => {
       if (next === height) return;
       const dock = chat.querySelector<HTMLElement>(":scope > .eulen-workspace-dock");
       const moving = height !== null && !prefersReducedMotion() ? [place, dock] : [];
@@ -54,10 +58,38 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
           if (running.get(element) === controls) settle(element);
         });
       });
+    };
+
+    const observer = new ResizeObserver((entries) => {
+      const next = entries.at(-1)?.borderBoxSize[0]?.blockSize ?? node.offsetHeight;
+      if (pressed) waiting = next;
+      else take(next);
     });
     observer.observe(node);
+
+    const press = () => {
+      pressed = true;
+      for (const controls of running.values()) controls.pause();
+    };
+    // The click follows the release at once; what waited goes on in the next frame, after it.
+    const release = () => {
+      if (!pressed) return;
+      pressed = false;
+      requestAnimationFrame(() => {
+        if (pressed) return;
+        for (const controls of running.values()) controls.play();
+        if (waiting !== null) take(waiting);
+        waiting = null;
+      });
+    };
+    chat.addEventListener("pointerdown", press);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
     return () => {
       observer.disconnect();
+      chat.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
       for (const element of running.keys()) settle(element);
     };
   }, [content]);

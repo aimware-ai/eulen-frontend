@@ -196,7 +196,7 @@ Unchanged and used as built: Button family, Toast, Dropdown, Select, Modal (the 
 | The rail or source sheet opens and closes | enter from its edge (`motion.enter`, `motion.enter-travel`), faster exit (`motion.exit`); the scrim fades | a fade |
 | The source panel opens beside the conversation | it takes its width on `motion.resize`; the conversation narrows with it | instant |
 | The first message is sent, or a new chat opens | the composer settles from the column's middle to its foot, or rises back, on `motion.dock` (`09-motion.md` §4.12) | at once |
-| Something opens or closes on the new chat (the ways to start) | Eulen and the composer each move by half the change, apart or together, on `motion.dock`, from where they are drawn | at once |
+| Something opens or closes on the new chat (the ways to start) | Eulen and the composer each move by half the change, apart or together, on `motion.dock`, from where they are drawn; while a pointer is down in the chat they hold still, and go on when it is let go | at once, or when the pointer is let go |
 | The rail's and lists' highlight | the sliding highlight (`09-motion.md` §4.10) | as specified there |
 | A disclosure opens | its height on `motion.resize`, its content fades in (`motion.feedback`) | instant |
 | A row's title becomes a field (rename) | change in place, no motion | — |

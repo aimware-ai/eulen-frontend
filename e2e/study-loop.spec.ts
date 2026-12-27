@@ -107,7 +107,7 @@ interface Setup {
   block?: Record<string, unknown> | null;
   threads?: unknown[];
   locale?: "en" | "ar";
-  /** Answers of the test's own, over the ones every test has. */
+  /** Answers of the test's own, over the ones every test has; a promise answers once it resolves. */
   more?: Record<string, unknown>;
 }
 
@@ -236,7 +236,7 @@ async function open(
       path: url.pathname,
       body: data === null ? null : JSON.parse(data),
     });
-    const body = answers[key];
+    const body = await answers[key];
     await route.fulfill(
       body === undefined
         ? { status: 404, json: { error: { code: "not_found", message: null } } }
@@ -370,6 +370,62 @@ test("offers a returning student a course's ways to start, and carries the cours
   await page.getByRole("button", { name: "Ask Council" }).click();
   await expect.poll(() => bodyOf(sent, "POST", `/v1/threads/${THREAD}/council`)).toBeTruthy();
   expect(bodyOf(sent, "POST", "/v1/threads")).toEqual({ course_id: COURSE });
+});
+
+test("holds the composer still under a press while the ways to start arrive", async ({ page }) => {
+  // A student who presses Attach files as the page still opens gets the picker (CI 2026-12-27, Firefox:
+  // the button glided away between the press and its release, and nothing opened).
+  const { promise: threads, resolve: arrive } = Promise.withResolvers<unknown>();
+  await open(page, "/", { more: { "GET /v1/threads": threads } });
+  const attach = page.getByRole("button", { name: "Attach files" });
+  await expect(attach).toBeEnabled();
+  const before = await attach.boundingBox();
+  if (before === null) throw new Error("Attach files is not drawn");
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  arrive({ threads: [], next_cursor: null });
+  await expect(page.locator(".eulen-starters")).toBeAttached();
+  // Longer than the glide the arrival would have started (320 ms).
+  await page.waitForTimeout(400);
+  expect((await attach.boundingBox())?.y).toBeCloseTo(before.y, 0);
+
+  const chooser = page.waitForEvent("filechooser", { timeout: 5_000 });
+  await page.mouse.up();
+  await chooser;
+  // Let go, the composer makes room for them.
+  await expect.poll(async () => (await attach.boundingBox())?.y).toBeGreaterThan(before.y + 20);
+});
+
+test("a press holds a glide under way, which goes on when it is let go", async ({ page }) => {
+  const { promise: threads, resolve: arrive } = Promise.withResolvers<unknown>();
+  await open(page, "/", { more: { "GET /v1/threads": threads } });
+  await expect(page.getByRole("button", { name: "Attach files" })).toBeEnabled();
+  // Pressed from inside the page, on the frame the glide is first seen, so the test never races it.
+  const held = page.evaluate(async () => {
+    const dock = document.querySelector<HTMLElement>(".eulen-chat > .eulen-workspace-dock");
+    if (dock === null) throw new Error("no composer");
+    const frame = () => new Promise(requestAnimationFrame);
+    while (dock.style.transform === "") await frame();
+    dock.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await frame();
+    const top = dock.getBoundingClientRect().top;
+    await new Promise((done) => setTimeout(done, 400));
+    const later = dock.getBoundingClientRect().top;
+    const gliding = dock.style.transform !== "";
+    dock.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    return { moved: Math.abs(later - top), gliding };
+  });
+  arrive({ threads: [], next_cursor: null });
+  const { moved, gliding } = await held;
+  expect(gliding).toBe(true);
+  expect(moved).toBeLessThan(0.5);
+  await expect
+    .poll(() =>
+      page
+        .locator(".eulen-chat > .eulen-workspace-dock")
+        .evaluate((dock) => getComputedStyle(dock).transform),
+    )
+    .toBe("none");
 });
 
 test("offers Teach-back for a message and not for Deep research", async ({ page }) => {
