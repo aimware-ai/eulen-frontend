@@ -1,0 +1,149 @@
+/* "No." held beside the questions it answers, and one "Yes." */
+
+.up-no {
+  display: grid;
+  grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+  padding-inline: var(--up-gutter);
+}
+
+.up-no-word {
+  --up-size: min(29vw, 62svh);
+
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  display: grid;
+  align-content: center;
+  block-size: 100svh;
+}
+
+.up-no-word > span {
+  justify-self: start;
+}
+
+.up-no-word > [data-yes] {
+  --up-size: min(24vw, 62svh);
+}
+
+.up-no-word:lang(ar) > [data-yes] {
+  --up-size: min(20vw, 52svh);
+}
+
+.up-no-list {
+  padding-block: 24svh;
+}
+
+.up-no-list > div {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-block-size: 52svh;
+}
+
+.up-no-list dt {
+  font-size: clamp(1.75rem, 3vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.up-no-list dt:lang(ar) {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.up-no-list dd {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  max-inline-size: 30em;
+  font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.up-no-list dd:lang(ar) {
+  line-height: 1.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-no-word > span {
+    animation: up-no-shake var(--site-motion-shake) ease-in-out both;
+  }
+
+  :root:not([data-reduce-motion]) .up-no-word > [data-yes] {
+    animation-name: up-no-nod;
+  }
+}
+
+@keyframes up-no-shake {
+  20% {
+    translate: -0.055em 0;
+    rotate: -1.5deg;
+  }
+
+  45% {
+    translate: 0.045em 0;
+    rotate: 1.2deg;
+  }
+
+  70% {
+    translate: -0.02em 0;
+    rotate: -0.6deg;
+  }
+}
+
+@keyframes up-no-nod {
+  25% {
+    translate: 0 0.06em;
+  }
+
+  50% {
+    translate: 0 -0.03em;
+  }
+
+  75% {
+    translate: 0 0.03em;
+  }
+}
+
+@media (width < 60rem) {
+  .up-no {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .up-no-word {
+    --up-size: min(42vw, 40svh);
+
+    z-index: 1;
+    block-size: auto;
+    padding-block: 1.5rem 0.75rem;
+    background: var(--up-paper);
+  }
+
+  /* What goes under the held word goes softly. */
+  .up-no-word::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: 1.75rem;
+    background: linear-gradient(var(--up-paper), transparent);
+    pointer-events: none;
+  }
+
+  .up-no-word > [data-yes],
+  .up-no-word:lang(ar) > [data-yes] {
+    --up-size: min(42vw, 40svh);
+  }
+
+  .up-no-list {
+    padding-block: 2rem 8rem;
+  }
+
+  .up-no-list > div {
+    align-content: start;
+    min-block-size: 40svh;
+  }
+}

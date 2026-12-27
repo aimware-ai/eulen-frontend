@@ -1,3 +1,4 @@
+import { keepPlace } from "../site-header/place";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { frame } from "motion";
 import { EulenCharacter } from "../../../../src/components/eulen-character";
@@ -111,7 +112,12 @@ export function SiteFooter({ groups, navLabel, externalLabel, legal }: SiteFoote
             <ul className="site-footer-links">
               {group.links.map((link) => (
                 <li key={link.href}>
-                  <a className="site-footer-link" href={link.href} lang={link.lang}>
+                  <a
+                    className="site-footer-link"
+                    href={link.href}
+                    lang={link.lang}
+                    onClick={link.lang === undefined ? undefined : keepPlace}
+                  >
                     {link.label}
                     {link.external === true ? (
                       <span className="site-footer-external">

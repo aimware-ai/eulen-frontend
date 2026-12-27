@@ -1,6 +1,6 @@
 # The marketing site's Moments section: the night and the lit windows
 
-status: designed and built 2026-12-19 under the founders' approved concept and their full creative freedom; for the founders' review; on the review page only, not yet on `/`
+status: removed 2026-12-26 with the earlier Home (`51-site-home-still-up.md` took its place). Kept as the record of what was built and why
 inputs: the founders' concept messages of 2026-12-19 (the section showcases, "a quiet, warm living companion through the solitude of the night"); the founders' instruction of 2026-12-20 removing Eulen's character family (the kin) from the project, Eulen itself kept; `38-site-structure.md` §5 (Moments, alternating rows); `39-site-hero-and-footer.md`; `16-brand.md`; `17-character.md`; `CLAUDE.md` §4.6
 unknowns: final copy (the words here are working copy in both languages); frame times on a low-end phone
 grounding: WCAG 1.4.3, WCAG 2.2.2, WCAG 2.3.1

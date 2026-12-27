@@ -1,6 +1,6 @@
 # The marketing site's interaction states: the app's sensory and motion language, carried over
 
-status: built 2026-12-20 at the founders' instruction; for the founders' review; on the review page only, not yet on `/`
+status: built 2026-12-20; approved by the founders 2026-12-26; served at every page
 inputs: the founders' message of 2026-12-20 (carry the app's hover, button, accordion and micro-interaction language to the marketing page, consistently, without exaggeration); `09-motion.md`; `components/Button.md`, `components/Disclosure.md`; `12-design-system.md` §7 item 9 (D31)
 grounding: WCAG 2.4.7, WCAG 2.5.8, WCAG 2.3.1; `[D:HIG-MOTION]`
 

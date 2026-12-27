@@ -1,0 +1,289 @@
+/*
+ * Home: "Still up?" One ink on paper, Royal Blue on Ivory, the two colors of the identity, and one
+ * highlighter that means "here is where it says so". Eulen's eyes are two upright bars, and so are the two
+ * l's of "I'll" and the two alefs of "أنا": the headlines are alive because their letters are its eyes.
+ * On a blue ground only the eyes show, since the ground is its own color; on paper the whole of it does.
+ *
+ * The type is the brand's own and nothing else (docs/design/04-type.md): Inter in English and Rubik in
+ * Arabic, both so plain that an l and an alef are upright bars already, and Newsreader for the name beside
+ * the mark.
+ */
+
+body:has(.up) {
+  margin: 0;
+}
+
+.up {
+  --up-blue: var(--site-color-royal);
+  --up-paper: var(--site-color-ivory);
+  --up-marker: var(--site-marker);
+  /* What is written on the marker, and the blue with the light off. */
+  --up-marker-ink: var(--up-blue);
+  --up-dark: var(--site-royal-dark);
+  --up-gutter: clamp(1.25rem, 3.2vw, 4rem);
+  /* The width the header needs for one row, in its own words' size; and the height of the second row it takes
+     on a screen narrower than that: all of it, or nothing (top-bar.css, hero.css). */
+  --up-bar-fits: 19.5rem;
+  --up-bar-more: clamp(0rem, (var(--up-bar-fits) - 100vw) * 999, 3.625rem);
+
+  overflow-x: clip;
+  background: var(--up-paper);
+  color: var(--up-blue);
+  font-family: var(--font-ui);
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+
+.up:lang(ar) {
+  --up-bar-fits: 24rem;
+}
+
+@media (width >= 60rem) {
+  .up {
+    --up-bar-fits: 38rem;
+  }
+
+  .up:lang(ar) {
+    --up-bar-fits: 39.75rem;
+  }
+}
+
+/* The page's plain elements, at no weight, so every rule of its own outranks them. */
+:where(.up) :where(h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.up) :where(ul, ol) {
+  list-style: none;
+}
+
+:where(.up) :where(fieldset) {
+  border: 0;
+  min-inline-size: 0;
+}
+
+:where(.up) :where(button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+}
+
+/* Words for assistive technology only. */
+.up-said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Type ---------- */
+
+.up-display {
+  font-size: var(--up-size, clamp(3.5rem, 9.6vw, 12rem));
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  text-wrap-style: balance;
+}
+
+/* Rubik's alef is as tall as Inter's l, but most of its letters stand far lower than Inter's do, so it is set
+   larger; and they reach further over the line and under it. */
+.up-display:lang(ar) {
+  font-size: calc(var(--up-size, clamp(3.5rem, 9.6vw, 12rem)) * 1.12);
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.up-line {
+  display: block;
+}
+
+.up-lead {
+  max-inline-size: 34em;
+  font-size: clamp(1.25rem, 1.65vw, 1.625rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.up-lead:lang(ar) {
+  line-height: 1.75;
+}
+
+.up-small {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+/* The highlighter, across each line of what it marks. */
+.up mark {
+  background: var(--up-marker);
+  color: var(--up-marker-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---------- The logo ---------- */
+
+/* The mark and the name, spaced and sized to each other (docs/design/16-brand.md §2.1), in the one ink of the
+   blue they stand on: the owl is the paper, and its eyes are the blue behind it. */
+.up-logo {
+  --up-logo-size: 2.25rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--up-logo-size) * 0.286);
+}
+
+.up-logo > .eulen-mark {
+  block-size: var(--up-logo-size);
+  fill: currentcolor;
+}
+
+.up-logo > .eulen-wordmark {
+  color: inherit;
+  font-size: calc(var(--up-logo-size) * 0.857);
+}
+
+/* ---------- Eulen ---------- */
+
+.up-eyeword {
+  position: relative;
+  display: inline-block;
+  block-size: 0;
+}
+
+.up-eyeword svg {
+  position: absolute;
+  inset-inline-start: 0;
+  overflow: visible;
+}
+
+.up-eye-bar {
+  fill: currentcolor;
+}
+
+.up-eye-line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+}
+
+.up-owl {
+  display: block;
+  inline-size: auto;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.up-owl-body {
+  fill: var(--up-blue);
+}
+
+.up-owl-eyes {
+  color: var(--up-paper);
+}
+
+/* ---------- Actions ---------- */
+
+.up-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+.up-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3.75rem;
+  padding: 0.6rem min(1.9rem, 7vw);
+  border-radius: 99rem;
+  background: var(--up-blue);
+  color: var(--up-paper);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: scale var(--motion-press) var(--ease-out-strong);
+}
+
+/* The page's one main action is the largest thing on it to press. */
+.up-button[data-start] {
+  min-block-size: 4.5rem;
+  padding-inline: min(2.4rem, 8vw);
+  font-size: 1.375rem;
+}
+
+.up-button:active {
+  scale: 0.96;
+}
+
+.up-button-on-blue {
+  background: var(--up-paper);
+  color: var(--up-blue);
+}
+
+/* As wide as a finger, however short its word is. */
+.up-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3.125rem;
+  min-inline-size: 3.125rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.28em;
+}
+
+@media (hover: hover) {
+  .up-button:hover {
+    background: var(--up-marker);
+    color: var(--up-marker-ink);
+  }
+
+  .up-link:hover {
+    text-decoration-thickness: 0.2em;
+  }
+}
+
+.up :focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 4px;
+  border-radius: 0.35rem;
+}
+
+.up .up-button:focus-visible {
+  outline-color: var(--up-blue);
+  border-radius: 99rem;
+}
+
+.up .up-button-on-blue:focus-visible {
+  outline-color: var(--up-paper);
+}
+
+/* ---------- Forced colors ---------- */
+
+/* The page is two inks and a marker, and here they are the visitor's own three. It is drawn in them whole,
+   since the browser's own adjustment puts a plate behind every word that lies on the darker ink. */
+@media (forced-colors: active) {
+  .up {
+    --up-blue: CanvasText;
+    --up-paper: Canvas;
+    --up-marker: Mark;
+    --up-marker-ink: MarkText;
+    --up-dark: CanvasText;
+
+    forced-color-adjust: none;
+  }
+}

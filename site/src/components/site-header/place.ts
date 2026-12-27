@@ -6,7 +6,7 @@ function modified(event: MouseEvent): boolean {
 }
 
 /**
- * The place on this very page a chosen link leads to (one of Home's moments, its demonstration), by its
+ * The place on this very page a chosen link leads to (one of Product's chapters), by its
  * id, or `null` for a link to another page or a click the browser keeps.
  */
 export function samePagePlace(link: HTMLAnchorElement, event: MouseEvent): string | null {

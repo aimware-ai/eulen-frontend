@@ -41,8 +41,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
  * the app's own Sheet from the inline end, modal, so focus moves in, stays inside and returns to Menu,
  * and the page behind neither scrolls nor answers. Product is a disclosure in it, closed at first,
  * holding what the wide panel holds by name only; then the other pages, the language, Sign in, and Start
- * free, kept in reach at its foot. Choosing anything closes it. A place on this page (one of Home's
- * moments) is reached once the sheet has closed and the page is free to scroll, and takes the focus.
+ * free, kept in reach at its foot. Choosing anything closes it. A place on this page (one of
+ * Product's chapters) is reached once the sheet has closed and the page is free to scroll, and takes the focus.
  */
 export function SiteMenu({
   locale,
@@ -103,14 +103,6 @@ export function SiteMenu({
                     ))}
                   </Group>
                 ))}
-                <Group title={words.panel.momentsTitle}>
-                  {words.panel.moments.map((moment) => (
-                    <li key={moment.href}>{link(moment, "site-menu-link")}</li>
-                  ))}
-                </Group>
-                <Group title={words.panel.featuredTitle}>
-                  <li>{link(words.panel.featured, "site-menu-link")}</li>
-                </Group>
                 <ul className="site-menu-list site-menu-onward">
                   {[...words.panel.onward, words.panel.compare].map((item) => (
                     <li key={item.href}>{link(item, "site-menu-link")}</li>

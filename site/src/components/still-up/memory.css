@@ -1,0 +1,77 @@
+/* What Eulen remembers of the visit, on its own blue; a line that is forgotten is gone. */
+
+.up-memory {
+  --up-size: clamp(3.25rem, 7.2vw, 9rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+  align-items: center;
+  gap: 3rem clamp(2rem, 5vw, 6rem);
+  min-block-size: 100svh;
+  box-sizing: border-box;
+  padding-block: clamp(5rem, 13svh, 9rem);
+  padding-inline: var(--up-gutter);
+  background: var(--up-blue);
+  color: var(--up-paper);
+}
+
+.up .up-memory-side:focus-visible {
+  outline: none;
+}
+
+.up-memory-kept {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.75rem;
+}
+
+.up-memory-list {
+  display: grid;
+  gap: 0.35rem;
+  inline-size: 100%;
+}
+
+.up-memory-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.5rem;
+  font-size: clamp(1.25rem, 1.7vw, 1.75rem);
+  line-height: 1.3;
+}
+
+.up-memory-said {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.up-memory-list li:lang(ar) {
+  line-height: 1.6;
+}
+
+.up-memory-forget {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  font-size: 1.125rem;
+}
+
+.up-memory-none {
+  font-size: clamp(1.5rem, 2.3vw, 2.25rem);
+  line-height: 1.25;
+}
+
+.up-memory-app {
+  max-inline-size: 34em;
+  text-wrap: pretty;
+}
+
+@media (width < 60rem) {
+  .up-memory {
+    --up-size: min(13.4vw, 24svh);
+
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+}

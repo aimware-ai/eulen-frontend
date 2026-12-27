@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { localePath, PAGES } from "../../site/src/locales";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 
 declare global {
@@ -36,16 +37,22 @@ async function watch(page: Page): Promise<string[]> {
   return errors;
 }
 
-for (const { path, lang, dir } of [
-  { path: "/", lang: "en", dir: "ltr" },
-  { path: "/ar", lang: "ar", dir: "rtl" },
-]) {
+const LANGUAGES = [
+  { lang: "en", dir: "ltr" },
+  { lang: "ar", dir: "rtl" },
+] as const;
+
+for (const { path, lang, dir } of LANGUAGES.flatMap((language) =>
+  PAGES.map((page) => ({ path: localePath(language.lang, page), ...language })),
+)) {
   test(`${path} is in ${lang}, ${dir}, and runs under the enforced policy`, async ({
     page,
     browserName,
   }) => {
     const errors = await watch(page);
     await guardFirefoxAriaReflection(page, browserName);
+    // Every mark and word is in its place at once, so the scan reads the page as it stands.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     expect(response?.headers()["content-security-policy"]).toContain("default-src 'self'");
@@ -59,16 +66,90 @@ for (const { path, lang, dir } of [
     await page.waitForFunction(() => !("$_TSR" in window));
     expect(await page.evaluate(() => window.siteViolations)).toEqual([]);
     expect(errors).toEqual([]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page).toHaveTitle(/Eulen/);
+    // The other language's link leads to this same page in it.
+    const other = lang === "en" ? "ar" : "en";
+    const address = lang === "en" ? path : path.replace(/^\/ar/, "") || "/";
+    await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveAttribute(
+      "href",
+      new URL(localePath(other, address), "https://eulen.ai").href,
+    );
+    await expect(page.locator(`a[href="${localePath(other, address)}"]`).first()).toBeAttached();
     expect(await wcagViolations(page)).toEqual([]);
   });
 }
 
-test("an address that names no language is no page", async ({ request }) => {
-  for (const path of ["/en", "/fr", "/ar/x", "/missing"]) {
+test("no page widens past a small phone's screen, in either language", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const { lang } of LANGUAGES)
+    for (const path of PAGES) {
+      const address = localePath(lang, path);
+      await page.goto(address);
+      const past = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(past, address).toBeLessThanOrEqual(0);
+    }
+});
+
+test("an address with no page is a 404, the page that says so included", async ({ request }) => {
+  for (const path of ["/en", "/fr", "/ar/x", "/missing", "/404", "/404.html", "/ar/404"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(response.headers()["cache-control"], path).toBe("no-store");
   }
+});
+
+for (const { path, lang, heading, home } of [
+  { path: "/missing", lang: "en", heading: "There's no page at this address.", home: "/" },
+  { path: "/a/b", lang: "en", heading: "There's no page at this address.", home: "/" },
+  { path: "/ar/missing", lang: "ar", heading: "لا توجد صفحة على هذا العنوان.", home: "/ar" },
+]) {
+  test(`${path} says there is no page, in ${lang}, and leads on`, async ({ page, browserName }) => {
+    const errors = await watch(page);
+    await guardFirefoxAriaReflection(page, browserName);
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await page.waitForFunction(() => !("$_TSR" in window));
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page).toHaveTitle(`${heading.slice(0, -1)} | Eulen`);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("main").locator(`a[href="${home}"]`)).toBeVisible();
+    expect(await page.evaluate(() => window.siteViolations)).toEqual([]);
+    // The browser reports the 404 itself.
+    expect(errors.filter((error) => !error.includes("404"))).toEqual([]);
+    expect(await wcagViolations(page)).toEqual([]);
+  });
+}
+
+test("the typefaces' licences are served with them", async ({ request }) => {
+  for (const name of ["inter", "rubik", "newsreader", "streamdown"])
+    expect((await request.get(`/third-party/${name}-LICENSE.txt`)).status(), name).toBe(200);
+});
+
+test("a page's file, a doubled slash and a backslash are not addresses of a page", async ({
+  request,
+  baseURL,
+}) => {
+  for (const path of [
+    "/index.html",
+    "/product/index.html",
+    "/product/%69ndex.html",
+    "/ar/index.html",
+    "/ar//about",
+    "//about",
+    // A browser reads `/\\example.com` as another site's address: never a redirect to it.
+    "/%5Cexample.com/",
+    "/%5Cexample.com/?a=b",
+  ])
+    expect((await request.get(`${baseURL}${path}`, { maxRedirects: 0 })).status(), path).toBe(404);
+});
+
+test("a trailing slash keeps the query", async ({ request }) => {
+  const response = await request.get("/product/?a=b&c=%2F", { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers()["location"]).toBe("/product?a=b&c=%2F");
 });
 
 test("a trailing slash leads to the page's one address", async ({ request }) => {
@@ -133,8 +214,12 @@ test.describe("a first visit in the Middle East", () => {
     await expect(page).toHaveURL(/:\d+\/$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
-  // That no other address is moved is held by first-visit.test.ts, which runs this same script: while
-  // `/` is the site's only English page, no page here could show it.
+
+  test("leaves any other address where it is", async ({ page }) => {
+    await page.goto("/pricing");
+    await page.waitForFunction(() => !("$_TSR" in window));
+    await expect(page).toHaveURL(/\/pricing$/);
+  });
 });
 
 test.describe("a first visit elsewhere", () => {

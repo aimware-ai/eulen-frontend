@@ -1,6 +1,6 @@
 # The marketing site's Home after Moments: Eulen's bridge, How Eulen answers, and the morning
 
-status: designed and built 2026-12-19 under the founders' approved concept and their full creative freedom; for the founders' review; on the review page only, not yet on `/`
+status: the bridge and the page were removed 2026-12-26 with the earlier Home (`51-site-home-still-up.md` took its place). The closing invitation and the questions live on in `site/src/components/home/`, on the pages that use them. Kept as the record of the rest
 inputs: the founders' messages of 2026-12-19 (the bridge growing with scroll into "How Eulen answers"; "crossing from solitude into revelation"; revised: the bridge starts from the Eulen in the last Moment's window, the next section on Eulen's own color in each appearance); `38-site-structure.md` §5, §6; `40-site-moments.md`; `22-plans-brief.md` P1, P8
 unknowns: final copy (working copy below, both languages); frame times on a low-end phone; the deployment's API origin and the backend's CORS entry for the site
 grounding: WCAG 1.4.3, WCAG 2.2.2, WCAG 2.3.1, WCAG 4.1.3
@@ -42,10 +42,12 @@ At the section's foot **the morning rises**: a wide arc of the page's ground. Th
   - **States:** loading keeps the tiles with placeholders; a failure (no origin, a refusal, an unreadable answer, ten seconds without one) keeps the names and points to Pricing; an empty `plans` says prices aren't available right now. The status line is an `output` element.
   - **Phones:** rows of name and price.
 - **Your work stays yours.** Four commitments, each true today:
-  - memory listed in Settings, to change or forget;
-  - account export (`request_account_export`) and deletion;
-  - an institution sees use, never content (`36-institution.md` I9);
-  - payment on a secure page, card details never stored by Eulen.
+  - what Eulen remembers is listed in Settings, to change or forget (a fact Eulen has replaced is kept and not listed);
+  - what a person makes can be downloaded as files, and the account deleted; deleting hides and does not erase, and erasure is on request (no client calls the backend's account export);
+  - an institution sees the email address and use, never content (`36-institution.md` I9);
+  - payment on a secure page; the card's full number never reaches Eulen (a payment record can hold the kind of card and its last four digits).
+
+  Corrected 2026-12-25 to what the product does (`53-site-privacy-and-security.md` §5, §8).
 
   Links to Privacy and security.
 - **Institutions.** One band in two halves: a watercolor of a campus filling its start half edge to edge (`site/src/assets/institutions/campus-watercolor.webp`, decorative, so `alt=""`), the words and "For institutions" at its end; stacked, the campus first, below 720 px.

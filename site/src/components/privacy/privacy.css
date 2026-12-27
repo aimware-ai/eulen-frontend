@@ -1,0 +1,351 @@
+/*
+ * Privacy and security (docs/design/53-site-privacy-and-security.md): a page to be read, on the page's
+ * light ground. Its head and its six answers keep to a wide column; its full account is one reading
+ * column with the page's contents beside it (contents/Contents.tsx). Headings are in the brand's faces
+ * (Inter, and Rubik in Arabic), and the pen marks it once, under the heading's last words.
+ */
+
+.privacy {
+  /* A word longer than its column at the largest text sizes on the narrowest screens breaks inside it
+     rather than widening the page (38-site-structure.md §7); words that fit are never broken. */
+  overflow-wrap: anywhere;
+  container: privacy / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The header lies over the page's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(2.5rem, 8vh, 5rem)) clamp(4rem, 10vh, 7rem);
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* The page's own parts keep to one wide column; the pen's drawing (PenMarks) lies over the whole page. */
+.privacy > :is(.privacy-head, .privacy-short, .privacy-full, .privacy-texts) {
+  inline-size: 100%;
+  max-inline-size: 66rem;
+  margin-inline: auto;
+}
+
+/* ---------- The head ---------- */
+
+.privacy-head {
+  display: grid;
+  justify-items: start;
+  gap: clamp(1rem, 2.4cqi, 1.5rem);
+}
+
+.privacy-eulen {
+  inline-size: clamp(4rem, 8cqi, 5.5rem);
+}
+
+.privacy-heading {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(min(2.4rem, 17cqi), 5.6cqi, 4.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.privacy-heading:lang(ar),
+.privacy-section-heading:lang(ar),
+.privacy-part-title:lang(ar),
+.privacy-answer-title:lang(ar),
+.privacy-subheading:lang(ar) {
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+/* The marked words keep to one box per line, so the mark is drawn under the words themselves. */
+.privacy-marked {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.privacy-lead {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 40rem;
+  font-size: clamp(1.125rem, 1.6cqi, 1.3rem);
+  line-height: 1.6;
+}
+
+.privacy-lead > p {
+  margin: 0;
+}
+
+.privacy-lead > p + p {
+  color: var(--color-text-secondary);
+}
+
+.privacy-updated {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The sections ---------- */
+
+.privacy-short,
+.privacy-full,
+.privacy-texts {
+  margin-block-start: clamp(3.5rem, 8cqi, 6rem);
+}
+
+.privacy-section-heading {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.7rem, 3.2cqi, 2.4rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.privacy-text {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.125rem);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+/* A link in the page's words: underlined, so it is never told from the words by color alone. */
+.privacy-link,
+.privacy-answer-title a {
+  color: var(--color-text-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--color-border-control);
+  overflow-wrap: anywhere;
+}
+
+.privacy-link:focus-visible,
+.privacy-answer-title a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .privacy-link:hover,
+  .privacy-answer-title a:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* ---------- In short: six answers, each opening onto its part ---------- */
+
+.privacy-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3cqi, 2.5rem) clamp(1.5rem, 4cqi, 3rem);
+  margin: clamp(1.5rem, 3cqi, 2.25rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-answer {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.privacy-answer-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.15rem, 1.8cqi, 1.3rem);
+  line-height: 1.3;
+}
+
+/* The answer's name is its way into the full part: the whole line is the target. */
+.privacy-answer-title a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+/* ---------- In full: the contents beside, the parts in one reading column ---------- */
+
+.privacy-body {
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5cqi, 4.5rem);
+  margin-block-start: clamp(1.5rem, 3cqi, 2.25rem);
+}
+
+.privacy-parts {
+  display: grid;
+  gap: clamp(3rem, 6cqi, 4.5rem);
+  max-inline-size: 40rem;
+}
+
+.privacy-part {
+  display: grid;
+  gap: 1rem;
+}
+
+.privacy-part-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.4rem, 2.4cqi, 1.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.privacy-subheading {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  font-size: clamp(1.0625rem, 1.5cqi, 1.175rem);
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+
+.privacy-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.125rem);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.privacy-list > li::marker {
+  color: var(--site-ink-pen);
+}
+
+/* A term and what is said of it: a kind of data, a right, a law. */
+.privacy-terms {
+  display: grid;
+  margin: 0;
+}
+
+.privacy-term {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 0.9rem;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.privacy-term:last-child {
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.privacy-term > dt {
+  display: grid;
+  gap: 0.2rem;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.125rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+}
+
+.privacy-term > dd {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.125rem);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+/* A law's official title, in its own language and direction, under its English name (the brand's
+   Arabic face is in the same stack, after the Latin one). */
+.privacy-original {
+  font-weight: var(--weight-regular);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+  /* Its own line keeps the side the English page reads from: the end of a right-to-left line. */
+  text-align: end;
+}
+
+/* The law a part rests on: quieter than the part, set off by the pen's edge. */
+.privacy-law {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding-block: 0.25rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-border-hairline);
+  font-size: var(--type-subhead-size);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.privacy-law-label {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* ---------- The legal texts ---------- */
+
+.privacy-texts {
+  display: grid;
+  gap: 1rem;
+  padding-block-start: clamp(2rem, 4cqi, 3rem);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.privacy-text-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-text-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+/* ---------- Narrower: two answers a row, then one; the contents as a closed row above ---------- */
+
+@container privacy (inline-size < 900px) {
+  .privacy-answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .privacy-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  /* The contents (contents/Contents.tsx): the closed row above the parts instead of the list beside. */
+  .privacy-body > .site-contents {
+    display: none;
+  }
+
+  .privacy-body > .site-contents-narrow {
+    display: block;
+  }
+}
+
+@container privacy (inline-size < 560px) {
+  .privacy-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .privacy {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .privacy-link,
+  .privacy-answer-title a {
+    color: LinkText;
+  }
+}

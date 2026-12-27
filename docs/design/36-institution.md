@@ -193,7 +193,7 @@ The refusals keep doc 22 §9.4's words (`plan.key.*`), now shared by Plan and us
 ## 9. Accessibility
 
 - `/institution`: the bar's "Institution" is the `h1`; the institution's name, Seats and Students are `h2`; Giving out keys is `h3`. The totals are a `dl`. The Split Bar's parts are each a focusable item whose name reads its label, share and value; the Data Table's headers sort with Enter and Space and say their order; the search is labelled.
-- `/activate`: the field's error is its description and takes focus; success moves focus to the success heading; the privacy line is plain text before the button, so it is read in order.
+- `/activate`: the field's error is its description and takes focus; success moves focus to the success heading. There is no privacy line (I7).
 - Sign-up: the key's Disclosure is a button with its expanded state ("Have an activation key?"); the field's hint says it can be added later, so nothing reads as required.
 - `/institution`'s Export (2026-12-12): a native button named "Export students", `aria-busy` with "Exporting" while pending and focus kept on it; offline, `aria-disabled` and still focusable, described by its reason; the outcome is a toast, announced by the toaster. The support address is a native link whose name is the address, `dir="ltr"`; as an inline text link it is exempt from the 44 px target (`CLAUDE.md` §4.2) and underlined, so it never relies on color.
 - Throughout: 44 px targets, forced colors, increased contrast, reduced motion and 200% text, as the components already do.

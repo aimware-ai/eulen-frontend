@@ -1,17 +1,18 @@
 import { type Point, resample, seeded, spline } from "../ink/ink";
-import type { Box } from "../scroll-path/path";
-import { brace, ring, type Strokes, underlines } from "../scroll-path/notes";
+import { type Box, brace, ring, type Strokes, underlines } from "./strokes";
 
 /*
  * The site pages' pen marks (docs/design/48-site-about.md §3, 49-site-institutions.md §3): the same hand
- * as the student's marks on Moments' windows (scroll-path/notes.ts), in the pages' margins. A ring, a
- * double underline and a brace are Moments' own; a star, a feather, a handwritten step number and an
- * arrow are drawn here. Every mark is a few strokes in the page's pixels, built from measured boxes;
- * their irregularity is seeded, so every visit draws the same marks.
+ * as the student's marks of strokes.ts, in the pages' margins. A ring, a
+ * double underline and a brace are that file's; a star, a feather, a handwritten step number, an
+ * arrow and a strike through a word are drawn here (the strike for Product, 52-site-product.md §3).
+ * Every mark is a few strokes in the page's pixels, built from measured boxes; their irregularity is
+ * seeded, so every visit draws the same marks.
  */
 
 /** What a mark is, as the element it is drawn on names it (`data-mark`). */
-export type MarkKind = "ring" | "underline" | "star" | "brace" | "feather" | "numeral" | "arrow";
+export type MarkKind =
+  "ring" | "underline" | "star" | "brace" | "feather" | "numeral" | "arrow" | "strike";
 
 export const MARK_KINDS: readonly MarkKind[] = [
   "ring",
@@ -21,6 +22,7 @@ export const MARK_KINDS: readonly MarkKind[] = [
   "feather",
   "numeral",
   "arrow",
+  "strike",
 ];
 
 /** The digits a step can be numbered with, in the page's own: Latin, or Arabic-Indic in Arabic. */
@@ -94,8 +96,29 @@ export function feather(
 }
 
 /**
- * Each digit's strokes in a unit box (x right, y down), as a hand writes them: 1 to 4, and ١ to ٤. The
- * 3s are Moments' (scroll-path/notes.ts).
+ * A word struck out, as a hand crosses off what doesn't apply: one quick stroke through the middle of
+ * its line, a little past both ends, rising slightly the way it is read.
+ */
+export function strike(box: Box, forward: 1 | -1, seed: number): Strokes {
+  const random = seeded(seed);
+  const mid = box.y + box.height * 0.54;
+  const rise = Math.min(4, box.height * 0.14);
+  const start = forward > 0 ? box.x - 3 : box.x + box.width + 3;
+  const end = forward > 0 ? box.x + box.width + 4 : box.x - 4;
+  const knots: Point[] = [];
+  for (let i = 0; i <= 4; i += 1) {
+    const t = i / 4;
+    const sag = Math.sin(t * Math.PI) * 0.9;
+    knots.push([
+      start + (end - start) * t,
+      mid + rise / 2 - rise * t + sag + (random() - 0.5) * 1.2,
+    ]);
+  }
+  return [smooth(knots)];
+}
+
+/**
+ * Each digit's strokes in a unit box (x right, y down), as a hand writes them: 1 to 8, and ١ to ٨.
  */
 const DIGITS: Record<NumeralScript, readonly (readonly (readonly [number, number])[])[][]> = {
   latin: [
@@ -145,6 +168,62 @@ const DIGITS: Record<NumeralScript, readonly (readonly (readonly [number, number
         [0.52, 1],
       ],
     ],
+    // 5: down the stem into the belly, then the flag across the top.
+    [
+      [
+        [0.16, 0.04],
+        [0.12, 0.44],
+        [0.4, 0.36],
+        [0.62, 0.56],
+        [0.58, 0.84],
+        [0.32, 1],
+        [0.04, 0.9],
+      ],
+      [
+        [0.16, 0.04],
+        [0.42, 0.03],
+        [0.66, 0.02],
+      ],
+    ],
+    // 6: from the top down round into its loop.
+    [
+      [
+        [0.58, 0.04],
+        [0.28, 0.28],
+        [0.08, 0.66],
+        [0.2, 0.96],
+        [0.48, 0.97],
+        [0.62, 0.74],
+        [0.46, 0.54],
+        [0.14, 0.62],
+      ],
+    ],
+    // 7: the bar, then down to its foot.
+    [
+      [
+        [0.04, 0.06],
+        [0.36, 0.05],
+        [0.68, 0.04],
+        [0.44, 0.46],
+        [0.28, 1],
+      ],
+    ],
+    // 8: one stroke, the top bowl then the bottom, back up to close.
+    [
+      [
+        [0.56, 0.1],
+        [0.3, 0.02],
+        [0.14, 0.22],
+        [0.36, 0.44],
+        [0.6, 0.64],
+        [0.5, 0.96],
+        [0.18, 0.94],
+        [0.12, 0.7],
+        [0.36, 0.46],
+        [0.6, 0.26],
+        [0.56, 0.1],
+      ],
+    ],
   ],
   arabic: [
     [
@@ -188,12 +267,53 @@ const DIGITS: Record<NumeralScript, readonly (readonly (readonly [number, number
         [0.7, 0.92],
       ],
     ],
+    // ٥: a small round loop, sitting low.
+    [
+      [
+        [0.38, 0.3],
+        [0.16, 0.6],
+        [0.26, 0.94],
+        [0.52, 0.94],
+        [0.62, 0.62],
+        [0.38, 0.3],
+      ],
+    ],
+    // ٦: the hook at the top, then down.
+    [
+      [
+        [0.12, 0.06],
+        [0.32, 0.16],
+        [0.56, 0.08],
+        [0.5, 0.52],
+        [0.46, 1],
+      ],
+    ],
+    // ٧: down and back up, open at the top.
+    [
+      [
+        [0.08, 0.04],
+        [0.24, 0.5],
+        [0.38, 0.98],
+        [0.52, 0.5],
+        [0.7, 0.04],
+      ],
+    ],
+    // ٨: up and back down, open at the foot.
+    [
+      [
+        [0.08, 0.98],
+        [0.24, 0.5],
+        [0.38, 0.02],
+        [0.52, 0.5],
+        [0.7, 0.98],
+      ],
+    ],
   ],
 };
 
 /**
  * A handwritten digit filling the height of its box, slanting a little as a quick hand does: `digit`
- * from 1 to 4, in the page's script.
+ * from 1 to 8, in the page's script.
  */
 export function numeral(box: Box, digit: number, script: NumeralScript, seed: number): Strokes {
   const strokes = DIGITS[script][digit - 1];
@@ -266,7 +386,7 @@ export function markStrokes({
   script = "latin",
 }: MarkTarget): Strokes {
   if (kind === "ring") {
-    // Moments' ring reaches well past a word's ends; on a large heading that runs into the word before.
+    // The plain ring reaches well past a word's ends; on a large heading that runs into the word before.
     // Drawn here, it reaches a little past them only, whatever the size of the words it rings.
     const inset = Math.max(10, box.height * 0.35) - Math.max(8, box.height * 0.12);
     return ring({ ...box, x: box.x + inset, width: Math.max(1, box.width - inset * 2) }, seed);
@@ -275,6 +395,7 @@ export function markStrokes({
   if (kind === "star") return star(box, seed);
   if (kind === "numeral") return numeral(box, digit, script, seed);
   if (kind === "arrow") return arrow(box, forward, seed);
+  if (kind === "strike") return strike(box, forward, seed);
   if (kind === "brace") {
     // In the margin before the list it joins, its point facing away from the list.
     const gap = 10;

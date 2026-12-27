@@ -6,3 +6,10 @@
 @import "../../../src/styles/fonts.css";
 @import "../../../src/styles/tokens.css";
 @import "./site-tokens.css";
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+}

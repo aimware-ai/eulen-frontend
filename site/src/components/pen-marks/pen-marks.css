@@ -17,7 +17,8 @@
   pointer-events: none;
 }
 
-.pen-marks :is([data-kind="ring"], [data-kind="underline"], [data-kind="numeral"]) {
+.pen-marks
+  :is([data-kind="ring"], [data-kind="underline"], [data-kind="numeral"], [data-kind="strike"]) {
   fill: var(--site-ink-pen);
 }
 

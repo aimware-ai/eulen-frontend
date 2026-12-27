@@ -1,0 +1,82 @@
+/* A week of mornings: five looks, one thing worth waking someone for. */
+
+.up-watch {
+  --up-size: clamp(3.75rem, 8.7vw, 11rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  gap: clamp(3rem, 8svh, 5rem) clamp(2rem, 5vw, 6rem);
+  padding-block: clamp(5rem, 15svh, 10rem);
+  padding-inline: var(--up-gutter);
+}
+
+.up-watch-side {
+  display: grid;
+  align-content: start;
+  gap: clamp(1.75rem, 4svh, 2.75rem);
+}
+
+.up-watch-week {
+  align-self: end;
+}
+
+.up-watch-task {
+  margin-block-end: 1.25rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.up-watch-log {
+  display: grid;
+  gap: 0.55em;
+  font-size: clamp(1.25rem, 1.8vw, 1.875rem);
+  line-height: 1.3;
+}
+
+.up-watch-log:lang(ar) {
+  line-height: 1.6;
+}
+
+/* What the morning said, beside its day, or under it where there is no room beside. */
+.up-watch-log li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.up-watch-day {
+  flex: 0 0 6.6em;
+}
+
+.up-watch-says {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+}
+
+.up-watch-log mark {
+  padding: 0.1em 0.2em;
+  margin-inline: -0.2em;
+}
+
+.up-watch-after {
+  margin-block-start: 1.5rem;
+  font-weight: 600;
+}
+
+.up-watch-more {
+  grid-column: 1 / -1;
+  max-inline-size: 46em;
+  text-wrap: pretty;
+}
+
+@media (width < 60rem) {
+  .up-watch {
+    --up-size: min(16.2vw, 24svh);
+
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .up-watch-day {
+    flex-basis: 6em;
+  }
+}
