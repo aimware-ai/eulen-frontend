@@ -44,6 +44,19 @@ function hasOwnWords(turn: LiveTurn): boolean {
   return turn.kind !== "regenerate";
 }
 
+/**
+ * Whether a stored question is the turn's own: its words, and no older than the turn's request. The
+ * same words asked before it are another question, which stays.
+ */
+function asked(turn: LiveTurn, question: Message): boolean {
+  return (
+    hasOwnWords(turn) &&
+    turn.requestedAt !== null &&
+    turn.content === question.content &&
+    Date.parse(question.created_at) >= Date.parse(turn.requestedAt)
+  );
+}
+
 /** The roles a student reads: their messages and Eulen's answers. */
 const SHOWN_ROLES: ReadonlySet<string> = new Set(["user", "assistant"]);
 
@@ -72,13 +85,9 @@ export function conversationItems({
   // that entry, which shows it.
   const waitingWords = new Set(queue.map((request) => request.content));
   /**
-   * A turn followed from the thread (keyed by its request) that the thread, read again, neither runs nor
-   * holds waiting has ended there, and its stream has not said so yet. Where the thread already holds
-   * its exchange, the question with its answer written, that exchange is shown once, as stored; the
-   * turn's end then hands it over as any finished turn's does. Read in the moment between the answer
-   * being stored and the turn being closed, the thread still lists it running: the stored question is
-   * then that turn's own when it is no older than its request, not an earlier one in the same words. A send of this tab has its own key, so a
-   * new question in the words of the last one is never taken for it.
+   * A turn whose exchange the thread already holds, the question with its answer written, though the
+   * turn's stream has not said it ended: the exchange is shown once, as stored, and the turn's end then
+   * hands it over as any finished turn's does.
    */
   const lastQuestion = messages.findLast((message) => message.role === "user");
   const answered =
@@ -90,12 +99,7 @@ export function conversationItems({
         message.content !== "",
     );
   const endedHere = (turn: LiveTurn) =>
-    turn.requestId !== null &&
-    turn.key === turn.requestId &&
-    answered &&
-    lastQuestion.content === turn.content &&
-    (running?.id !== turn.requestId ||
-      Date.parse(lastQuestion.created_at) >= Date.parse(running.created_at));
+    answered && lastQuestion !== undefined && asked(turn, lastQuestion);
   const unfinished = turns.filter(
     (turn) =>
       !isFinished(turn.phase) &&
@@ -107,44 +111,31 @@ export function conversationItems({
 
   // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
   const hidden = new Set<string>(revealing);
+  // The thread read while a turn was answered ends in its question, with an empty answer or none. The
+  // live turn shows both until the thread is read again, whatever the activity stream has said since:
+  // it can name the next turn, or none, before this one's own stream ends.
   const last = messages.at(-1);
-  if (running !== null && last !== undefined && last.role === "assistant" && last.content === "") {
-    hidden.add(last.id);
-    const parent = messages.find((message) => message.id === last.parent_message_id);
-    const live = unfinished.find((turn) => turn.requestId === running.id);
-    if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
-  } else if (running !== null && last !== undefined && last.role === "user") {
-    // A thread read before the running turn's answer has a message holds only its question: the live
-    // turn shows it with the answer it is writing, once (another member's turn, followed in a shared
-    // thread, reads this way).
-    const live = unfinished.find((turn) => turn.requestId === running.id);
-    if (live !== undefined && hasOwnWords(live) && live.content === last.content) {
-      hidden.add(last.id);
-    }
-  } else if (last !== undefined) {
-    // The activity stream says a turn has ended before its own stream does, while the messages are still
-    // those read as it was answered: its question, with an empty answer or none. The live turn goes on
-    // showing them until the thread is read again. With no answer to tell it by, only a turn followed
-    // from the thread is known to be that question's; a send of this tab may be asking it again.
-    const empty = last.role === "assistant" && last.content === "" ? last : undefined;
-    const question = empty
-      ? messages.find((message) => message.id === empty.parent_message_id)
-      : last.role === "user"
+  const empty = last?.role === "assistant" && last.content === "" ? last : undefined;
+  const question =
+    empty === undefined
+      ? last?.role === "user"
         ? last
-        : undefined;
-    const live = unfinished.find(
-      (turn) =>
-        turn.requestId !== null &&
-        (hasOwnWords(turn)
-          ? turn.content === question?.content &&
-            (empty !== undefined || turn.key === turn.requestId)
-          : empty !== undefined),
-    );
-    if (live !== undefined) {
-      if (empty !== undefined) hidden.add(empty.id);
-      if (question !== undefined && hasOwnWords(live)) hidden.add(question.id);
-    }
-  }
+        : undefined
+      : byId.get(empty.parent_message_id ?? "");
+  // Beside an empty answer the words are enough: that question is being answered. The backend can stamp
+  // it moments before its request, where the two were written at once.
+  const asking =
+    question === undefined
+      ? undefined
+      : unfinished.find((turn) =>
+          empty === undefined
+            ? asked(turn, question)
+            : turn.requestId !== null && hasOwnWords(turn) && turn.content === question.content,
+        );
+  if (question !== undefined && asking !== undefined) hidden.add(question.id);
+  const answering =
+    asking ?? unfinished.find((turn) => turn.requestId !== null && !hasOwnWords(turn));
+  if (empty !== undefined && (answering !== undefined || running !== null)) hidden.add(empty.id);
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
   for (const turn of turns) {

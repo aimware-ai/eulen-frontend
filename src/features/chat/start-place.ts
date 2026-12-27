@@ -27,7 +27,8 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
     if (!node || !place || !chat || typeof ResizeObserver === "undefined") return undefined;
     let height: number | null = null;
     const running = new Map<HTMLElement, Controls>();
-    let pressed = false;
+    const pressed = new Set<number>();
+    let resuming = 0;
     let waiting: number | null = null;
 
     // Completed, not stopped: Motion writes a stopped glide's place back into the style on its next
@@ -62,34 +63,48 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
 
     const observer = new ResizeObserver((entries) => {
       const next = entries.at(-1)?.borderBoxSize[0]?.blockSize ?? node.offsetHeight;
-      if (pressed) waiting = next;
+      if (pressed.size > 0) waiting = next;
       else take(next);
     });
     observer.observe(node);
 
-    const press = () => {
-      pressed = true;
+    const press = (event: PointerEvent) => {
+      // Only a press that ends in a click: a menu's button may never say it was let go.
+      if (event.button !== 0) return;
+      pressed.add(event.pointerId);
+      cancelAnimationFrame(resuming);
       for (const controls of running.values()) controls.pause();
     };
     // The click follows the release at once; what waited goes on in the next frame, after it.
-    const release = () => {
-      if (!pressed) return;
-      pressed = false;
-      requestAnimationFrame(() => {
-        if (pressed) return;
+    const resume = () => {
+      resuming = requestAnimationFrame(() => {
         for (const controls of running.values()) controls.play();
         if (waiting !== null) take(waiting);
         waiting = null;
       });
     };
+    const release = (event: PointerEvent) => {
+      if (pressed.delete(event.pointerId) && pressed.size === 0) resume();
+    };
+    // A menu opened by the press, or the window left during it, can keep the release from arriving.
+    const abandon = () => {
+      if (pressed.size === 0) return;
+      pressed.clear();
+      resume();
+    };
     chat.addEventListener("pointerdown", press);
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
+    window.addEventListener("contextmenu", abandon);
+    window.addEventListener("blur", abandon);
     return () => {
       observer.disconnect();
       chat.removeEventListener("pointerdown", press);
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
+      window.removeEventListener("contextmenu", abandon);
+      window.removeEventListener("blur", abandon);
+      cancelAnimationFrame(resuming);
       for (const element of running.keys()) settle(element);
     };
   }, [content]);
