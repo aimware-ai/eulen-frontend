@@ -249,6 +249,20 @@ describe("ConsentGate", () => {
     );
   });
 
+  it("asks for a later version after they agreed in another tab", async () => {
+    const user = setup();
+    await look(user);
+    account = { ...ME, consent: GIVEN };
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    // Agreed: no longer only looking.
+    expect(await screen.findByText("The app")).toBeInTheDocument();
+    account = { ...ME, consent: { ...GIVEN, required: true, version: "2027-02-01" } };
+    await user.click(save());
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(3);
+  });
+
   it("leads back to the step from Settings", async () => {
     const user = setup();
     await look(user);

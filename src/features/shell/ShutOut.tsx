@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { ReferenceId } from "../../components/reference-id";
@@ -10,6 +10,7 @@ import { openBillingSettings } from "../billing/api";
 import { paymentNavigation } from "../billing/leave";
 import { DeleteAccount } from "../settings/DeleteAccountSection";
 import { SupportLink } from "../support/SupportLink";
+import { focusMain } from "./focus-main";
 
 /**
  * Eulen has suspended or closed the account (`account_suspended`, `account_closed`;
@@ -32,6 +33,8 @@ export function ShutOut({
   const [failure, setFailure] = useState<{ words: MessageId; reference: string | null } | null>(
     null,
   );
+
+  useEffect(focusMain, []);
 
   async function openPlan(action?: "cancel") {
     setOpening(action ?? "manage");

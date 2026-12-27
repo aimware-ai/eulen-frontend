@@ -264,6 +264,7 @@ export function PlanScreen() {
 
 function Plan() {
   const intl = useIntl();
+  const consentAsked = useMe().data?.consent?.required === true;
   const t: Translate = (id, values) => intl.formatMessage({ id }, values);
   const session = useSession();
   const online = useOnline();
@@ -426,7 +427,10 @@ function Plan() {
 
         {account?.has_billing_account === true && standing !== "institutional" ? (
           <Section id="eulen-plan-billing" title={t("plan.billing")}>
-            <p className="eulen-settings-note">{t("plan.billing.line")}</p>
+            <p className="eulen-settings-note">
+              {/* Until the texts are accepted the backend opens no page a plan can be raised on. */}
+              {t(consentAsked ? "plan.billing.line.consent" : "plan.billing.line")}
+            </p>
             {standing === "paying" && capabilities.status === "past_due" ? (
               account.ends_at_period_end ? null : (
                 <div>

@@ -91,6 +91,8 @@ const en = {
   "plan.credits.value": "{credits, plural, one {# credit} other {# credits}}",
   "plan.billing": "Billing settings",
   "plan.billing.line": "Change your plan, update your card, or cancel.",
+  "plan.billing.line.consent":
+    "Cancel your plan here. To change it, agree to the Terms and Privacy Policy first.",
   "plan.billing.cancel": "Cancel plan",
   "plan.billing.open": "Open billing settings",
   "plan.institutionHeading": "Your institution",
@@ -206,6 +208,8 @@ const ar: Record<BillingMessageId, string> = {
     "{credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}",
   "plan.billing": "إعدادات الفوترة",
   "plan.billing.line": "غيّر خطتك، أو حدّث بطاقتك، أو ألغِ الاشتراك.",
+  "plan.billing.line.consent":
+    "يمكنك إلغاء خطتك هنا. لتغييرها، وافق على الشروط وسياسة الخصوصية أولًا.",
   "plan.billing.cancel": "إلغاء الخطة",
   "plan.billing.open": "فتح إعدادات الفوترة",
   "plan.institutionHeading": "مؤسستك",

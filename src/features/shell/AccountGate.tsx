@@ -148,23 +148,34 @@ function Deleted() {
 export function AccountGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const queryClient = useQueryClient();
+  const refusal = me.error instanceof ApiError ? me.error.code : null;
+  const refused = refusal === "account_suspended" || refusal === "account_closed" ? refusal : null;
+  // The notice stays until a read succeeds: while the account is read again, or can't be, its last answer
+  // stands, and opening the workspace would only have everything in it refused.
+  const [shut, setShut] = useState<typeof refused>(null);
+  if (refused !== null && refused !== shut) setShut(refused);
+  else if (shut !== null && me.isSuccess) setShut(null);
+
   // Shut out in the middle of a visit: whatever was refused says so first, and the account is read again.
   useEffect(
     () =>
       onAccountCall((call) => {
         // A read of the account that was itself refused is the answer, not a reason to ask again.
-        if (call === "shut_out" && queryClient.getQueryState(ME_KEY)?.fetchStatus !== "fetching")
+        if (
+          call === "shut_out" &&
+          shut === null &&
+          queryClient.getQueryState(ME_KEY)?.fetchStatus !== "fetching"
+        )
           void queryClient.invalidateQueries({ queryKey: ME_KEY });
       }),
-    [queryClient],
+    [queryClient, shut],
   );
-  const refusal = me.error instanceof ApiError ? me.error.code : null;
-  if (refusal === "account_suspended" || refusal === "account_closed") {
+  if (shut !== null && refusal !== "account_deleted") {
     return (
       <Suspense fallback={<BootSkeleton />}>
         <PublicLayout>
           <ShutOut
-            state={refusal === "account_closed" ? "closed" : "suspended"}
+            state={shut === "account_closed" ? "closed" : "suspended"}
             email={me.data?.email ?? null}
           />
         </PublicLayout>

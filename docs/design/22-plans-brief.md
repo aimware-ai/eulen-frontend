@@ -254,6 +254,7 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | Extra credits (P4) | Extra credits: {credits} | الأرصدة الإضافية: {credits} |
 | Billing settings heading | Billing settings | إعدادات الفوترة |
 | Billing settings line | Change your plan, update your card, or cancel. | غيّر خطتك، أو حدّث بطاقتك، أو ألغِ الاشتراك. |
+| Billing settings line, texts not accepted yet (`55-consent.md`) | Cancel your plan here. To change it, agree to the Terms and Privacy Policy first. | يمكنك إلغاء خطتك هنا. لتغييرها، وافق على الشروط وسياسة الخصوصية أولًا. |
 | Billing settings action | Open billing settings | فتح إعدادات الفوترة |
 | Institution heading | Your institution | مؤسستك |
 | Fallback heading | Keep your plan with your own card | احتفظ بخطتك ببطاقتك الخاصة |

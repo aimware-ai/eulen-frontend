@@ -1,7 +1,15 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import {
+  ApiError,
+  ApiProvider,
+  createApiClient,
+  createQueryClient,
+  useApiClient,
+} from "../../lib/api";
+import { z } from "../../lib/api/zod";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
@@ -17,7 +25,11 @@ vi.mock("../auth/useCaptcha", () => ({
 
 // The frame's own parts need the router; the gate's frame is tested by the app's end-to-end tests.
 vi.mock("./PublicFrame", () => ({
-  PublicLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  PublicLayout: ({ children }: { children: React.ReactNode }) => (
+    <main id="main" tabIndex={-1}>
+      {children}
+    </main>
+  ),
 }));
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn<() => void>() }));
@@ -59,6 +71,11 @@ const fetchMock = vi.fn<typeof fetch>();
 /** What `GET /v1/me` answers without a check's token. */
 let refusal: string | null = null;
 let portal: () => Response;
+/** Whether the account can be read at all. */
+let connected = true;
+let opened = 0;
+/** How long the account's read takes, in milliseconds. */
+let reading = 0;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -71,13 +88,24 @@ beforeEach(() => {
   // Motion is not what this tests; reduced, the buttons change their labels without measuring a move.
   document.documentElement.setAttribute("data-reduce-motion", "");
   refusal = null;
+  connected = true;
+  opened = 0;
+  reading = 0;
   portal = () => json(200, { portal_url: "https://billing.stripe.com/session" });
   fetchMock.mockImplementation((input, init) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input));
     if (pathname === "/v1/billing/portal") return Promise.resolve(portal());
+    if (pathname === "/v1/reports") {
+      // Slower than the account's read, as a report of presence can be.
+      const answer = json(403, { error: { code: refusal, message: null } });
+      return new Promise((resolve) => setTimeout(() => resolve(answer), 60));
+    }
+    if (!connected) return Promise.reject(new TypeError("Failed to fetch"));
     const checked = new Headers(init?.headers).get("X-Turnstile-Token") === "check-token";
     if (refusal !== null && !(refusal === "captcha_required" && checked)) {
-      return Promise.resolve(json(403, { error: { code: refusal, message: null } }));
+      const answer = json(403, { error: { code: refusal, message: null } });
+      if (reading === 0) return Promise.resolve(answer);
+      return new Promise((resolve) => setTimeout(() => resolve(answer), reading));
     }
     return Promise.resolve(json(200, ME));
   });
@@ -93,7 +121,29 @@ afterEach(() => {
   token.mockClear();
 });
 
-function setup() {
+/** A workspace that reports on its own as it opens, as the real one does (`PresenceProvider`). */
+function Workspace() {
+  const client = useApiClient();
+  useEffect(() => {
+    opened += 1;
+    client
+      .request({ method: "POST", path: "/v1/reports", schema: z.unknown(), automatic: true })
+      .catch(() => undefined);
+  }, [client]);
+  return <button type="button">The workspace</button>;
+}
+
+/** Coming back to the tab, which reads the account again. */
+const lookAgain = () =>
+  act(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+
+const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+const reads = () =>
+  fetchMock.mock.calls.filter(([input]) => new Request(input).url.endsWith("/v1/me")).length;
+
+function setup(workspace = <p>The workspace</p>) {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -106,9 +156,7 @@ function setup() {
   return render(
     <I18nProvider locale="en">
       <ApiProvider client={client} queryClient={createQueryClient()}>
-        <AccountGate>
-          <p>The workspace</p>
-        </AccountGate>
+        <AccountGate>{workspace}</AccountGate>
       </ApiProvider>
     </I18nProvider>,
   );
@@ -177,7 +225,7 @@ describe("AccountGate", () => {
     expect(screen.queryByText("The workspace")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /support@eulen\.ai/ })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole("button", { name: "Manage your plan" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to billing" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.com/session"));
     await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
     expect(
@@ -199,7 +247,7 @@ describe("AccountGate", () => {
     refusal = "account_suspended";
     portal = () => json(409, { error: { code: "no_billing_account", message: null } });
     setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Manage your plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Go to billing" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This account has no plan to manage.",
     );
@@ -222,4 +270,54 @@ describe("AccountGate", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("The workspace")).not.toBeInTheDocument();
   });
+
+  it("stays on the notice while what the workspace had sent is refused after it", async () => {
+    refusal = "account_suspended";
+    reading = 20;
+    setup(<Workspace />);
+    const title = { name: "This account is suspended" };
+    expect(await screen.findByRole("heading", title)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await wait(400);
+    expect(opened).toBe(1);
+    expect(reads()).toBeLessThanOrEqual(2);
+    expect(screen.getByRole("alertdialog", { name: "Delete this account?" })).toBeInTheDocument();
+    // Coming back to the tab reads the account again, and closes nothing.
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await wait(200);
+    expect(opened).toBe(1);
+    expect(screen.getByRole("alertdialog", { name: "Delete this account?" })).toBeInTheDocument();
+  });
+
+  it("moves focus to the notice, and keeps it when the account can't be read, until it opens", async () => {
+    setup(<Workspace />);
+    await wait(100);
+    screen.getByRole("button", { name: "The workspace" }).focus();
+    refusal = "account_suspended";
+    act(() => {
+      tellAccountRefused(
+        new ApiError("Refused", { kind: "http", code: "account_suspended", retryable: false }),
+        true,
+      );
+    });
+    expect(
+      await screen.findByRole("heading", { name: "This account is suspended" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveFocus();
+
+    connected = false;
+    lookAgain();
+    // Longer than the read's own retries, after which its error is the connection's.
+    await wait(4_000);
+    expect(screen.queryByRole("button", { name: "The workspace" })).not.toBeInTheDocument();
+
+    connected = true;
+    refusal = null;
+    lookAgain();
+    expect(
+      await screen.findByRole("button", { name: "The workspace" }, { timeout: 8_000 }),
+    ).toBeInTheDocument();
+  }, 20_000);
 });

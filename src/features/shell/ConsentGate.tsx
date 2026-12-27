@@ -78,6 +78,8 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   );
 
   const consent = me.data?.consent;
+  // Agreed since, in another tab: a later version is asked for as it is of anyone.
+  if (looking && consent?.required === false) setLooking(false);
   const asking =
     me.data !== undefined &&
     consent !== undefined &&
