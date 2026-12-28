@@ -23,11 +23,12 @@ ARG VITE_SENTRY_DSN=""
 ARG VITE_RELEASE=""
 ARG VITE_SENTRY_TRACES_SAMPLE_RATE="0.1"
 # Source-map upload to Sentry, when its credentials are given; the maps are deleted after upload
-# (vite.config.ts). The token is mounted as a build secret, so it is never stored in a layer.
+# (vite.config.ts). The token is a build argument because Railway's builder accepts no secret mount.
+# It is declared in this stage alone, so neither it nor its history reaches the served image.
 ARG SENTRY_ORG=""
 ARG SENTRY_PROJECT=""
-RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" pnpm build
+ARG SENTRY_AUTH_TOKEN=""
+RUN pnpm build
 # No source map, nor any copy of one, may reach the served files (§3.16).
 RUN if find dist -name '*.map*' | grep -q .; then echo "Source maps left in dist/" >&2; exit 1; fi
 
