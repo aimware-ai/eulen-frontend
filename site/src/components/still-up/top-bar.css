@@ -69,76 +69,55 @@
   clip-path: inset(50%);
 }
 
-/* Along for the rest of the page: Eulen, and the way in until a scene has its own in view. */
+/* Along for the rest of the page: Eulen and the way in, until a scene has its own in view. It takes the color
+   of what it is over (TopBar.tsx), and its words the ink that reads on it, so it is only itself. */
 .up-along {
   position: fixed;
   z-index: 5;
-  inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
-  inset-inline-end: 1.25rem;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  inset-inline-end: 1rem;
   display: flex;
   align-items: center;
+  gap: 0.7rem;
+  min-block-size: 3.375rem;
+  padding-inline: 1.1rem 1.4rem;
   border-radius: 99rem;
   background: var(--up-blue);
   color: var(--up-paper);
-  box-shadow: 0 0 0 3px var(--up-paper);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.up-along[data-on="light"] {
+  color: var(--up-blue);
+}
+
+.up-along > .eulen-mark {
+  block-size: 1.9rem;
+  fill: currentcolor;
+}
+
+/* In the visitor's own colors either ink may be the light one, so it keeps one pair, and an edge. */
+@media (forced-colors: active) {
+  .up .up-along {
+    background: Canvas !important;
+    color: CanvasText;
+    box-shadow: 0 0 0 2px CanvasText;
+  }
 }
 
 .up-along[hidden] {
   display: none;
 }
 
-.up-along-owl {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: 3.375rem;
-  block-size: 3.375rem;
-}
-
-.up-along-owl > .up-owl {
-  block-size: 2.125rem;
-}
-
-/* On its own blue: the owl is the paper, and its eyes are the blue behind it. */
-.up-along .up-owl-body {
-  fill: currentcolor;
-}
-
-.up-along .up-owl-eyes {
-  color: var(--up-blue);
-}
-
-.up-along-start {
-  display: grid;
-  align-items: center;
-  block-size: 3.375rem;
-  max-inline-size: 12rem;
-  padding-inline: 0.25rem 1.5rem;
-  overflow: hidden;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-/* With motion reduced nothing blinks, so there is nothing to pause: the way in stands alone. */
-.up-along-start:only-child {
-  padding-inline: 1.5rem;
-}
-
-.up-along:has(> .up-along-start[data-out]:only-child) {
-  display: none;
-}
-
-.up-along-start[data-out] {
-  max-inline-size: 0;
-  padding-inline: 0;
+.up-along[data-out] {
   opacity: 0;
   visibility: hidden;
 }
 
 @media (hover: hover) {
-  .up-along-start:hover {
+  .up-along:hover {
     text-decoration: underline;
     text-decoration-thickness: 0.1em;
     text-underline-offset: 0.3em;
@@ -146,17 +125,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion]) .up-along-start {
+  :root:not([data-reduce-motion]) .up-along {
     transition:
-      max-inline-size var(--motion-enter) var(--ease-out-strong),
-      padding var(--motion-enter) var(--ease-out-strong),
+      background-color var(--motion-text-out) linear,
+      color var(--motion-text-out) linear,
       opacity var(--motion-text-out) linear,
-      visibility var(--motion-enter);
+      visibility var(--motion-text-out);
   }
 }
 
-.up .up-along :focus-visible {
-  outline-offset: -6px;
+.up .up-along:focus-visible {
+  outline-offset: -4px;
   border-radius: 99rem;
 }
 
@@ -164,16 +143,25 @@
   .up-bar-wide {
     display: none;
   }
+}
 
+/* The plans keep their link for as long as the header still fits one row with it. */
+@media (width < 22rem) {
+  .up-bar-plans {
+    display: none;
+  }
+}
+
+@media (width < 26rem) {
+  .up-bar-plans:lang(ar) {
+    display: none;
+  }
+}
+
+@media (width < 60rem) {
   /* A question, a note or a list of them has the small screen to itself. */
-  .up-along-start[data-asking-seen] {
-    max-inline-size: 0;
-    padding-inline: 0;
+  .up-along[data-asking-seen] {
     opacity: 0;
     visibility: hidden;
-  }
-
-  .up-along:has(> .up-along-start[data-asking-seen]:only-child) {
-    display: none;
   }
 }

@@ -1,0 +1,57 @@
+/*
+ * The few letters of a typeface a page needs for one word: Eulen's name (Newsreader), and the link to the
+ * page in the other language ("العربية" in Rubik on an English page, "English" in Inter on an Arabic one).
+ * Each is cut from the typeface's own file, so the word looks as it always has and the visitor is spared the
+ * rest of the file. Letters that are not in one come from the whole typeface, which stands after it.
+ *
+ * Cut with fontTools from the files in `node_modules/@fontsource`, all under the SIL Open Font License 1.1:
+ *   pyftsubset <file> --text=<word> --layout-features='*' --flavor=woff2 --no-hinting --desubroutinize
+ */
+
+@font-face {
+  font-family: "Eulen Name";
+  src: url("./fonts/eulen-name.woff2?no-inline") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Arabic Label";
+  src: url("./fonts/arabic-label-400.woff2?no-inline") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Arabic Label";
+  src: url("./fonts/arabic-label-600.woff2?no-inline") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "English Label";
+  src: url("./fonts/english-label-400.woff2?no-inline") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "English Label";
+  src: url("./fonts/english-label-600.woff2?no-inline") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --font-wordmark:
+    "Eulen Name", "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+:root:lang(en) a[lang="ar"] {
+  font-family: "Arabic Label", "Rubik", "Rubik Fallback", system-ui, sans-serif;
+}
+
+:root:lang(ar) a[lang="en"] {
+  font-family: "English Label", "Inter", "Inter Fallback", system-ui, sans-serif;
+}

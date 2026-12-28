@@ -1,0 +1,209 @@
+/* How much Eulen thinks first, on its own blue: the app's composer, and its menu of levels in front
+   of it. */
+
+.up-think {
+  --up-size: clamp(3.5rem, min(8.8vw, 17svh), 11rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(1rem, 3vw, 3rem);
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  padding-block: clamp(4.5rem, 10svh, 8rem) clamp(4rem, 9svh, 7rem);
+  padding-inline: var(--up-gutter);
+  background: var(--up-blue);
+  color: var(--up-paper);
+  overflow: clip;
+}
+
+.up-think > .up-display {
+  grid-area: 1 / 1 / auto / -1;
+}
+
+.up-think-words {
+  grid-area: 2 / 1;
+  display: grid;
+  align-content: end;
+  gap: 1.25rem;
+  padding-block-start: 2rem;
+}
+
+/* ---------- The scene ---------- */
+
+.up-think-stage {
+  position: relative;
+  display: grid;
+  /* From the headline's own row down: the menu stands beside its end. */
+  grid-area: 1 / 2 / -1 / -1;
+  align-self: end;
+  justify-self: end;
+  inline-size: min(100%, 58rem);
+  /* The app's own size, a step up, so the levels read from across the room. */
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+.up-think-composer {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.up-think-asked {
+  min-block-size: 7rem;
+  max-inline-size: 42%;
+  text-wrap: pretty;
+  padding-inline: var(--space-3);
+}
+
+.up-think-asked > span {
+  display: block;
+}
+
+.up-think-composer .eulen-composer-bar {
+  flex-wrap: nowrap;
+}
+
+.up-think .up-think-menu {
+  --menu-width: 26rem;
+
+  grid-area: 1 / 1;
+  justify-self: end;
+  margin-block-end: 5rem;
+  margin-inline-end: 2.25rem;
+  padding: 0.5rem;
+  max-block-size: none;
+  overflow: visible;
+  font-size: 1.5rem;
+  line-height: 1.9rem;
+  /* Told from the composer it lies over by the composer's own edge, not by a shadow. */
+  border-color: var(--color-border-control);
+  box-shadow: none;
+}
+
+.up-think-menu .eulen-menu-item {
+  padding: 0.75rem 0.875rem;
+  cursor: pointer;
+}
+
+.up-think-menu .eulen-composer-option-description {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+.up-think-menu .eulen-menu-label {
+  padding-inline: 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.up-think-menu .eulen-menu-item:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Without the sliding surface, the chosen row paints its own. */
+.up-think-menu:not([data-moving-highlight]) .eulen-menu-item[data-checked] {
+  background-color: var(--color-fill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-think-asked > span {
+    animation: up-think-asked-in var(--motion-enter) var(--ease-out-strong) backwards;
+  }
+
+  /* The composer comes up into view, then its menu lifts off it. */
+  :root:not([data-reduce-motion])
+    [data-entrance="waiting"]
+    :is(.up-think-composer, .up-think-menu) {
+    opacity: 0;
+    translate: 0 3rem;
+  }
+
+  :root:not([data-reduce-motion]) [data-entrance="arriving"] .up-think-composer {
+    transition:
+      opacity var(--site-motion-rise) var(--ease-out),
+      translate var(--site-motion-rise) var(--ease-out-strong);
+  }
+
+  :root:not([data-reduce-motion]) [data-entrance="arriving"] .up-think-menu {
+    transition:
+      opacity var(--site-motion-rise-in) var(--ease-out) var(--motion-enter),
+      translate var(--site-motion-rise) var(--ease-out-strong) var(--motion-enter);
+  }
+}
+
+@keyframes up-think-asked-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+/* Where the menu would reach the headline, it is nearer the app's own size. */
+@media (width < 85rem) or (height < 50rem) {
+  .up-think .up-think-menu {
+    --menu-width: 20rem;
+
+    font-size: 1.25rem;
+    line-height: 1.6rem;
+  }
+
+  .up-think-menu .eulen-menu-item {
+    padding-block: 0.5rem;
+  }
+
+  .up-think-menu .eulen-composer-option-description {
+    font-size: 1rem;
+    line-height: 1.35rem;
+  }
+
+  .up-think-asked {
+    min-block-size: 5.5rem;
+    max-inline-size: 38%;
+  }
+}
+
+@media (width < 60rem) {
+  .up-think {
+    --up-size: min(12.4vw, 22svh);
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    min-block-size: 0;
+    padding-block: var(--up-between);
+  }
+
+  .up-think-words {
+    grid-area: auto;
+    padding-block-start: 1.5rem;
+  }
+
+  .up-think-stage {
+    grid-area: auto;
+    justify-self: center;
+    padding-block-start: 1rem;
+  }
+
+  .up-think .up-think-menu {
+    --menu-width: min(20rem, 84%);
+
+    margin-block-end: 8rem;
+    margin-inline-end: 0.75rem;
+  }
+
+  .up-think-asked {
+    min-block-size: 0;
+    max-inline-size: none;
+  }
+
+  .up-think-wide {
+    display: none;
+  }
+}
+
+/* The app's own parts already answer to the visitor's colors, so the browser adjusts them as it does there. */
+@media (forced-colors: active) {
+  .up-think-stage {
+    forced-color-adjust: auto;
+  }
+}

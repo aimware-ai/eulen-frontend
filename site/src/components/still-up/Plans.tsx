@@ -1,20 +1,21 @@
-import { type FocusEvent, type PointerEvent, useId, useMemo } from "react";
+import { type FocusEvent, type PointerEvent, useId, useMemo, useRef } from "react";
 import { createIntl } from "react-intl";
-import { ADVERTISED_ALLOWANCE } from "../../../../src/features/billing/compare";
+import { ADVERTISED_ALLOWANCE } from "../../../../src/features/billing/allowance";
 import type { PublishedPlans } from "../../../../src/features/capabilities/api";
 import { LOCALES } from "../../../../src/lib/i18n/locales";
 import { formatMoney } from "../../../../src/lib/i18n/money";
 import type { CssVariables } from "../../../../src/lib/layout/css-variables";
 import { appLink, type PlanInterval, planSignUp } from "../../app-links";
 import type { SiteLocale } from "../../locales";
+import { penMark } from "../pen-marks/pen-mark";
+import { PenMarks } from "../pen-marks/PenMarks";
 import { usePricing } from "../pricing/published";
 import { closedPath } from "./eye";
 import { Headline } from "./Headline";
 import { middleOf } from "./nearest";
-import { useEyes } from "./pause";
+import { useEyes } from "./use-eyes";
 import { StartFree } from "./StartFree";
 import { fill, number, type StillUpWords } from "./words";
-import "./plans.css";
 
 /** The plans' names are fixed, in Latin script in both languages. */
 const IDLE = "Idle";
@@ -30,6 +31,9 @@ const LIDS: Readonly<Record<string, number>> = { idle: 1, plus: 0.56, pro: 0.22,
 
 /** The shut pair's eyes, in its own drawing's units (its bars are 20 wide, as the open pairs' are). */
 const SHUT = { hw: 11, hh: 22, line: 6 } as const;
+
+/** The pen underlines what a plan allows while the pointer or the keyboard is anywhere on it. */
+const WEIGHED = penMark("underline", { when: "hover", trigger: ".up-plan", scale: 1.3 });
 
 /** A plan's price in the period the backend opens on, and per month when that period is a year. */
 function priceOf(published: PublishedPlans, tier: string) {
@@ -58,6 +62,7 @@ export function Plans({
   compare: string;
 }) {
   const id = useId();
+  const page = useRef<HTMLElement>(null);
   const eyes = useEyes();
   const { state, retry } = usePricing(import.meta.env.VITE_API_URL);
   const intl = useMemo(() => createIntl({ locale: LOCALES[locale].intlLocale }), [locale]);
@@ -86,7 +91,8 @@ export function Plans({
   });
 
   return (
-    <section id="plans" className="up-plans" aria-labelledby={`${id}-title`}>
+    <section ref={page} id="plans" className="up-plans" aria-labelledby={`${id}-title`}>
+      <PenMarks root={page} />
       <div className="up-plans-head">
         <Headline id={`${id}-title`} text={words.headline} locale={locale} eyes={eyes} />
         <p className="up-lead">{words.lead}</p>
@@ -97,7 +103,9 @@ export function Plans({
           <h3 className="up-plan-name">
             <bdi dir="ltr">{IDLE}</bdi>
           </h3>
-          <p className="up-plan-allowance">{words.idle.allowance}</p>
+          <p className="up-plan-allowance">
+            <span {...WEIGHED}>{words.idle.allowance}</span>
+          </p>
           <p className="up-plan-price">{words.idle.price}</p>
           <p className="up-plan-says">{words.idle.says}</p>
           <StartFree locale={locale}>{words.start}</StartFree>
@@ -113,7 +121,9 @@ export function Plans({
                 <bdi dir="ltr">{name}</bdi>
               </h3>
               <p className="up-plan-allowance">
-                {fill(words[tier].allowance, { times: number(locale, times) })}
+                <span {...WEIGHED}>
+                  {fill(words[tier].allowance, { times: number(locale, times) })}
+                </span>
               </p>
               <div className="up-plan-price">
                 {state.kind === "loading" ? (
@@ -137,7 +147,9 @@ export function Plans({
                   </>
                 )}
               </div>
-              <p className="up-plan-says">{words[tier].says}</p>
+              <p className="up-plan-says">
+                <Noted text={words[tier].says} />
+              </p>
               <a
                 className="up-link"
                 href={
@@ -152,7 +164,7 @@ export function Plans({
           );
         })}
       </ul>
-      <div className="up-plans-foot">
+      <div className="up-plans-foot" data-asking="">
         <output className="up-plans-status">
           {!missing
             ? null
@@ -193,5 +205,20 @@ function Bars({ times }: { times: number }) {
       <span />
       <span />
     </div>
+  );
+}
+
+/** What a plan says for itself, with what stands between brackets in it underlined by the pen. */
+function Noted({ text }: { text: string }) {
+  const [before = "", noted, after] = text.split(/[[\]]/);
+  if (noted === undefined) return before;
+  return (
+    <>
+      {before}
+      <span className="up-plan-noted" {...penMark("underline", { delay: 400 })}>
+        {noted}
+      </span>
+      {after}
+    </>
   );
 }

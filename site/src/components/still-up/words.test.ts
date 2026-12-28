@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { counted, fill, number, WORDS } from "./words";
+import { MESSAGES } from "../../../../src/lib/i18n/messages";
+import { CARDS_MESSAGES } from "../../../../src/features/cards/messages";
+import { COURSES_MESSAGES } from "../../../../src/features/courses/messages";
+import { LIBRARY_MESSAGES } from "../../../../src/features/library/messages";
+import { WRITER_MESSAGES } from "../../../../src/features/writer/messages";
+import { counted, fill, number, RESEARCH_SOURCES } from "./words";
+import { AR } from "./words-ar";
+import { EN } from "./words-en";
+
+const WORDS = { en: EN, ar: AR };
 
 /** Every string in a language's words, with the path that leads to it. */
 function strings(value: unknown, path = ""): Map<string, string> {
@@ -44,6 +53,71 @@ describe("Home's words", () => {
       expect(show.asks.flatMap((ask) => ask.mark ?? []).toSorted()).toEqual(marks.toSorted());
       expect(show.asks.some((ask) => ask.mark === null)).toBe(true);
     }
+  });
+
+  it("cite the page once in each answer it gives, and never where it doesn't say", () => {
+    for (const { show } of Object.values(WORDS))
+      for (const { answer, mark } of show.asks)
+        expect(answer.split(" [1]")).toHaveLength(mark === null ? 1 : 2);
+  });
+
+  it("cite each of the research's sources once, in order", () => {
+    for (const { research } of Object.values(WORDS))
+      expect(research.report.join(" ").match(/\[\d+\]/g)).toEqual(
+        RESEARCH_SOURCES.map((_, index) => `[${index + 1}]`),
+      );
+  });
+
+  it("find one of the Library's items by its title, another by its tag, and nothing else", () => {
+    for (const { library } of Object.values(WORDS)) {
+      const has = (text: string) => text.toLowerCase().includes(library.search);
+      expect(library.items.filter(({ title }) => has(title))).toHaveLength(1);
+      expect(library.items.filter(({ tags }) => tags.some(has))).toHaveLength(1);
+      // Each course has something in it on a small screen too.
+      expect(
+        new Set(library.items.filter(({ extra }) => extra !== true).map(({ course }) => course)),
+      ).toEqual(new Set(library.courses.keys()));
+    }
+  });
+
+  it("have only members who can write ask in the group, and give the visitor something to ask", () => {
+    for (const { groups } of Object.values(WORDS)) {
+      const asking = groups.threads.flatMap(({ by, turns }) => [
+        by,
+        ...turns.map((turn) => turn.by),
+      ]);
+      for (const by of [...asking, groups.cards.by]) {
+        expect(groups.members[by]).toHaveProperty("name");
+        expect(groups.members[by]?.role).not.toBe("reader");
+      }
+      expect(groups.members.filter(({ name }) => name === undefined)).toEqual([
+        { role: "contributor" },
+      ]);
+      expect(groups.threads.every(({ next }) => next.length > 0)).toBe(true);
+    }
+  });
+
+  it("call the app's parts what the app calls them", () => {
+    expect(MESSAGES.en).toMatchObject(WORDS.en.show.app);
+    expect(MESSAGES.ar).toMatchObject(WORDS.ar.show.app);
+    expect(MESSAGES.en).toMatchObject(WORDS.en.think.app);
+    expect(MESSAGES.ar).toMatchObject(WORDS.ar.think.app);
+    expect(MESSAGES.en).toMatchObject(WORDS.en.research.app);
+    expect(MESSAGES.ar).toMatchObject(WORDS.ar.research.app);
+    expect(MESSAGES.en).toMatchObject(WORDS.en.council.app);
+    expect(MESSAGES.ar).toMatchObject(WORDS.ar.council.app);
+    for (const locale of ["en", "ar"] as const)
+      expect({
+        ...MESSAGES[locale],
+        ...LIBRARY_MESSAGES[locale],
+        ...COURSES_MESSAGES[locale],
+      }).toMatchObject(WORDS[locale].library.app);
+    for (const locale of ["en", "ar"] as const)
+      expect({ ...MESSAGES[locale], ...CARDS_MESSAGES[locale] }).toMatchObject(
+        WORDS[locale].groups.app,
+      );
+    expect(WRITER_MESSAGES.en).toMatchObject(WORDS.en.draft.app);
+    expect(WRITER_MESSAGES.ar).toMatchObject(WORDS.ar.draft.app);
   });
 
   it("have one right answer to each question, and one yes, the last", () => {

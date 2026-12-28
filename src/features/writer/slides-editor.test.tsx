@@ -427,16 +427,7 @@ describe("a suggestion to slides, under review", () => {
           <ReviewView
             stretches={compareUnits(before.slides, after.slides, SLIDES_KIND.key)}
             views={SLIDES_VIEWS}
-            proposal={{
-              id: "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e13",
-              document_id: DOC,
-              status: "proposed",
-              instruction: "Update it",
-              target: null,
-              base_version: 1,
-              content: after,
-              created_at: "2026-12-10T09:05:00Z",
-            }}
+            proposal={{ instruction: "Update it" }}
             busy={false}
             onFinish={() => undefined}
             onDismiss={() => undefined}

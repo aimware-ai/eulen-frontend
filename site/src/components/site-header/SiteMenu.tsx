@@ -5,7 +5,6 @@ import { Sheet } from "../../../../src/components/sheet";
 import { I18nProvider } from "../../../../src/lib/i18n/I18nProvider";
 import type { SiteLocale } from "../../locales";
 import { Action } from "../action/Action";
-import { keepSilent } from "../showcase/silent";
 import { focusPlace, keepPlace, samePagePlace } from "./place";
 import type { HeaderLink, HeaderWords } from "./words";
 
@@ -19,8 +18,6 @@ export interface SiteMenuProps {
   /** Menu, which focus returns to when the sheet closes. */
   returnTo: RefObject<HTMLButtonElement | null>;
 }
-
-keepSilent();
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const heading = useId();

@@ -140,7 +140,7 @@ With the browser's text size doubled (set through Chromium's own font-size setti
 
 Rendered at 1440 and 390 px after the fixes: no change at the default text size.
 
-The site's silence moved to one module (`showcase/silent.ts`), which the hero's showcase and the menu both call. That is because the menu draws app components that ask for cues, on pages without the showcase.
+The menu draws app components that ask for cues; the whole site is silent (`43-site-interaction.md` §5).
 
 ## 6. Verified, and not
 

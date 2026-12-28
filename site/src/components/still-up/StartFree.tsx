@@ -2,8 +2,12 @@ import { type ReactNode, useEffect, useState } from "react";
 import { appLink } from "../../app-links";
 import type { SiteLocale } from "../../locales";
 
-/** The scenes' own ways in, and the parts of scenes that wait for something from the visitor. */
-export const START = "a[data-start]";
+/**
+ * What the way in that follows the visitor gives way to: the scenes' own ways in, and a part that waits for
+ * something from the visitor where it would be in the way on any screen: over the words, or over Eulen.
+ */
+export const START = 'a[data-start], [data-asking="wide"]';
+/** The parts of scenes that wait for something from the visitor, or that it would lie over on a small screen. */
 export const ASKING = "[data-asking]";
 
 /** The page's one main action, wherever a scene leads to it. */

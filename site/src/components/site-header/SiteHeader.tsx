@@ -16,6 +16,7 @@ import "../../../../src/components/button/button.css";
 import "../../../../src/styles/visually-hidden.css";
 import type { SiteLocale } from "../../locales";
 import { Action } from "../action/Action";
+import { isDark, luminance } from "./ground";
 import { focusPlace, keepPlace, samePagePlace } from "./place";
 import { CLOSED, panelReducer } from "./panel";
 import { ProductPanel } from "./ProductPanel";
@@ -32,25 +33,6 @@ const GRACE_DELAY = 300;
 /** How far the page must scroll one way before the header follows, so a jittery scroll never flickers it. */
 const SCROLL_TURN = 8;
 
-/** Below this relative luminance a ground is dark, and the header takes Ivory words on a dark glass. */
-const DARK_GROUND = 0.18;
-
-/** The relative luminance of an `rgb()` or `rgba()` color; `null` for another form or a see-through one. */
-function luminance(color: string): number | null {
-  const inside = /^rgba?\(([^)]+)\)$/.exec(color)?.[1];
-  if (inside === undefined) return null;
-  const parts = inside
-    .split(/[\s,/]+/)
-    .filter((part) => part !== "")
-    .map(Number);
-  if (parts.length < 3 || parts.some(Number.isNaN) || (parts[3] ?? 1) < 0.5) return null;
-  const linear = parts.slice(0, 3).map((value) => {
-    const channel = value / 255;
-    return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
-}
-
 /**
  * Whether the page's ground under the bar is dark (the footer's blue), read from
  * what is drawn there at the page's very edge, where no window or card reaches: the header follows every
@@ -62,7 +44,7 @@ function darkGround(bar: HTMLElement): boolean {
   for (const element of document.elementsFromPoint(2, y)) {
     if (bar.contains(element)) continue;
     const light = luminance(getComputedStyle(element).backgroundColor);
-    if (light !== null) return light < DARK_GROUND;
+    if (light !== null) return isDark(light);
   }
   return false;
 }

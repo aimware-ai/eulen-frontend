@@ -1,7 +1,8 @@
 import { type ReactNode, useId, useRef } from "react";
 import { EulenCharacter } from "../../../../src/components/eulen-character";
 import type { MarkKind } from "../pen-marks/marks";
-import { PenMarks, penMark } from "../pen-marks/PenMarks";
+import { penMark } from "../pen-marks/pen-mark";
+import { PenMarks } from "../pen-marks/PenMarks";
 import "./about.css";
 
 /**

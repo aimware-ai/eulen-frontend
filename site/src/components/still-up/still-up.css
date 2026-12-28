@@ -1,6 +1,6 @@
 /*
- * Home: "Still up?" One ink on paper, Royal Blue on Ivory, the two colors of the identity, and one
- * highlighter that means "here is where it says so". Eulen's eyes are two upright bars, and so are the two
+ * Home: "Still up?" One ink on paper, Royal Blue on Ivory, the two colors of the identity, and the
+ * Reader's own mark, which means "here is where it says so". Eulen's eyes are two upright bars, and so are the two
  * l's of "I'll" and the two alefs of "أنا": the headlines are alive because their letters are its eyes.
  * On a blue ground only the eyes show, since the ground is its own color; on paper the whole of it does.
  *
@@ -16,10 +16,11 @@ body:has(.up) {
 .up {
   --up-blue: var(--site-color-royal);
   --up-paper: var(--site-color-ivory);
-  --up-marker: var(--site-marker);
-  /* What is written on the marker, and the blue with the light off. */
-  --up-marker-ink: var(--up-blue);
-  --up-dark: var(--site-royal-dark);
+  /* The mark the Reader lays on the passage an answer came from (reader.css, `.eulen-reader-passage`): the
+     evidence color as a tint, and as a line under it. */
+  --up-cite-line: var(--color-evidence-on-paper);
+  --up-cite-tint: color-mix(in srgb, var(--color-evidence-on-paper) 22%, transparent);
+  --up-cite-ink: currentcolor;
   --up-gutter: clamp(1.25rem, 3.2vw, 4rem);
   /* The width the header needs for one row, in its own words' size; and the height of the second row it takes
      on a screen narrower than that: all of it, or nothing (top-bar.css, hero.css). */
@@ -36,6 +37,13 @@ body:has(.up) {
 
 .up:lang(ar) {
   --up-bar-fits: 24rem;
+}
+
+/* Between one scene and the next, where they stack. */
+@media (width < 60rem) {
+  .up {
+    --up-between: 3rem;
+  }
 }
 
 @media (width >= 60rem) {
@@ -121,12 +129,47 @@ body:has(.up) {
   line-height: 1.5;
 }
 
-/* The highlighter, across each line of what it marks. */
-.up mark {
-  background: var(--up-marker);
-  color: var(--up-marker-ink);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+/* The Reader's own mark, across each line of what it marks. */
+.up-mark {
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--up-cite-line), var(--up-cite-line)),
+    linear-gradient(var(--up-cite-tint), var(--up-cite-tint));
+  background-repeat: no-repeat;
+  background-position:
+    0 100%,
+    0 0;
+  background-size:
+    100% 2px,
+    100% 100%;
+  border-radius: 2px;
+}
+
+.up-cited {
+  color: var(--color-brand);
+  font-size: 0.8em;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  vertical-align: super;
+}
+
+/* A citation keeps the comma or full stop after it on its line. */
+.up-word {
+  white-space: nowrap;
+}
+
+/* An answer arrives word by word. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) [data-arriving] .up-word {
+    animation: up-in var(--motion-highlight) var(--ease-out) var(--at) backwards;
+  }
+}
+
+@keyframes up-in {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
 }
 
 /* ---------- The logo ---------- */
@@ -247,9 +290,16 @@ body:has(.up) {
 }
 
 @media (hover: hover) {
+  /* The two inks change places. */
   .up-button:hover {
-    background: var(--up-marker);
-    color: var(--up-marker-ink);
+    background: var(--up-paper);
+    color: var(--up-blue);
+    box-shadow: inset 0 0 0 2px currentcolor;
+  }
+
+  .up-button-on-blue:hover {
+    background: var(--up-blue);
+    color: var(--up-paper);
   }
 
   .up-link:hover {
@@ -272,18 +322,32 @@ body:has(.up) {
   outline-color: var(--up-paper);
 }
 
+/* ---------- The student's pen ---------- */
+
+/* A scene the pen draws on (PenMarks.tsx) holds its drawing, in the scene's own ink. */
+.up :is(.up-draft, .up-quiz, .up-watch, .up-plans, .up-memory, .up-no) {
+  position: relative;
+}
+
+.up .pen-marks [data-kind] {
+  fill: currentcolor;
+}
+
 /* ---------- Forced colors ---------- */
 
-/* The page is two inks and a marker, and here they are the visitor's own three. It is drawn in them whole,
+/* The page is two inks and a mark, and here they are the visitor's own three. It is drawn in them whole,
    since the browser's own adjustment puts a plate behind every word that lies on the darker ink. */
 @media (forced-colors: active) {
   .up {
     --up-blue: CanvasText;
     --up-paper: Canvas;
-    --up-marker: Mark;
-    --up-marker-ink: MarkText;
-    --up-dark: CanvasText;
+    --up-cite-ink: MarkText;
 
     forced-color-adjust: none;
+  }
+
+  .up {
+    --up-cite-line: MarkText;
+    --up-cite-tint: Mark;
   }
 }

@@ -101,6 +101,16 @@ describe("About's pen marks", () => {
     expect(arrow(address, 1, 4)).toHaveLength(3);
   });
 
+  it("strike out every line the marked words run across", () => {
+    const lines = [
+      { x: 10, y: 10, width: 200, height: 20 },
+      { x: 10, y: 40, width: 80, height: 20 },
+    ];
+    const strokes = markStrokes({ kind: "strike", box: lines[0]!, lines, forward: 1, seed: 6 });
+    expect(strokes).toHaveLength(2);
+    expect(strokes[1]!.every(([, y]) => y > 40 && y < 60)).toBe(true);
+  });
+
   it("strike a plan's name through its middle, a little past both ends, either way it reads", () => {
     const name = { x: 200, y: 40, width: 50, height: 22 };
     for (const forward of [1, -1] as const) {

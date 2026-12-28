@@ -10,14 +10,12 @@ import { EyeWord } from "./EyeWord";
 import { Headline, headlineLines } from "./Headline";
 import { HeroScene } from "./hero-scene";
 import { FACE, FIGURE_EYE, Owl } from "./Owl";
-import { useEyes } from "./pause";
-import { PauseLink } from "./PauseControls";
+import { useEyes } from "./use-eyes";
 import type { EyeRig } from "./rig";
 import { StartFree } from "./StartFree";
 import { NIGHT_SCRIPT, timeText, useHour, useVisit } from "./visit";
 import { WORD_SHAPES } from "./word-shapes";
 import { fill, type HeroLine, type StillUpWords } from "./words";
-import "./hero.css";
 
 /** An eye squints at a pointer over it. */
 const SQUINT = 0.5;
@@ -120,7 +118,7 @@ export function Hero({
   tour,
 }: {
   locale: SiteLocale;
-  words: StillUpWords["hero"] & { start: string; pause: StillUpWords["pause"] };
+  words: StillUpWords["hero"] & { start: string };
   /** Where the second action leads: the next part of the page. */
   tour: string;
 }) {
@@ -241,22 +239,19 @@ export function Hero({
                     ))
                   : (says ?? clock(phase, time))}
               </output>
-              <div className="up-hero-ways">
-                {night && !visit.skipped ? null : (
-                  <button
-                    type="button"
-                    className="up-link"
-                    data-when={waiting ? "day" : undefined}
-                    onClick={() => {
-                      setSays(null);
-                      note({ skipped: !visit.skipped });
-                    }}
-                  >
-                    {visit.skipped ? words.toNow : words.toNight}
-                  </button>
-                )}
-                <PauseLink words={words.pause} />
-              </div>
+              {night && !visit.skipped ? null : (
+                <button
+                  type="button"
+                  className="up-link"
+                  data-when={waiting ? "day" : undefined}
+                  onClick={() => {
+                    setSays(null);
+                    note({ skipped: !visit.skipped });
+                  }}
+                >
+                  {visit.skipped ? words.toNow : words.toNight}
+                </button>
+              )}
             </div>
           </div>
         </div>

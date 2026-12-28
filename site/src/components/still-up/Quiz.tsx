@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../../../src/lib/motion/reduced-motion";
 import type { SiteLocale } from "../../locales";
+import { penMark } from "../pen-marks/pen-mark";
+import { PenMarks } from "../pen-marks/PenMarks";
 import { Headline } from "./Headline";
 import { Owl } from "./Owl";
-import { useEyes } from "./pause";
+import { useEyes } from "./use-eyes";
 import { easeInOut } from "./pull-back";
 import { useVisit } from "./visit";
 import { fill, number, type StillUpWords } from "./words";
-import "./quiz.css";
 
 /** How far an owl's head turns, as the page in `Show` says, and how near a guess counts as knowing it. */
 const TURN = 270;
@@ -55,6 +56,7 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
   const [score, setScore] = useState(0);
   const stopTurning = useRef<() => void>(undefined);
   const ask = useRef<HTMLHeadingElement>(null);
+  const page = useRef<HTMLElement>(null);
 
   useEffect(() => () => stopTurning.current?.(), []);
 
@@ -102,10 +104,11 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
   const last = step === words.questions.length;
 
   return (
-    <section className="up-quiz" aria-labelledby={`${id}-title`}>
+    <section ref={page} id="quiz" className="up-quiz" aria-labelledby={`${id}-title`}>
+      <PenMarks root={page} />
       <div className="up-quiz-side">
         <Headline id={`${id}-title`} text={words.headline} locale={locale} eyes={null} />
-        <div className="up-quiz-card" data-asking="">
+        <div className="up-quiz-card" data-asking="wide">
           {step === 0 ? (
             <>
               <p className="up-lead">{words.lead}</p>
@@ -138,6 +141,8 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
                 </div>
               ) : (
                 <Reply
+                  answer={fill(words.turn.value, { degrees: number(locale, TURN) })}
+                  right={Math.abs(guess - TURN) <= NEAR}
                   text={
                     Math.abs(guess - TURN) <= NEAR
                       ? words.turn.right
@@ -152,9 +157,21 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
             </>
           ) : question === undefined ? (
             <>
-              <h3 ref={ask} tabIndex={-1} className="up-quiz-score up-display">
-                {fill(words.score, { score: number(locale, score) })}
-              </h3>
+              <div className="up-quiz-result">
+                <h3 ref={ask} tabIndex={-1} className="up-quiz-score up-display">
+                  {fill(words.score, { score: number(locale, score) })}
+                </h3>
+                {score === 0 ? null : (
+                  <div className="up-quiz-stars" aria-hidden="true">
+                    {Array.from({ length: score }, (_, index) => (
+                      <span
+                        key={index}
+                        {...penMark("star", { delay: 250 + index * 260, scale: 1.8 })}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
               <p className="up-quiz-ask">{words.results[score]}</p>
               <p>{words.after}</p>
               <p className="up-small">{words.plan}</p>
@@ -187,6 +204,8 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
                 </ul>
               ) : (
                 <Reply
+                  answer={question.choices.find((choice) => choice.right === true)?.text ?? ""}
+                  right={question.choices[picked]?.right === true}
                   text={question.choices[picked]?.reply ?? ""}
                   action={last ? words.finish : words.next}
                   onAction={() => go(step + 1)}
@@ -201,17 +220,42 @@ export function Quiz({ locale, words }: { locale: SiteLocale; words: StillUpWord
   );
 }
 
-/** What Eulen says to an answer, and the way on. The control that gave the answer is gone: focus is here. */
-function Reply({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
+/**
+ * An answer, marked as a paper is: the right one with a star beside it, or ringed when it was missed. Then
+ * what Eulen says to it, and the way on, ringed too. The control that gave the answer is gone: focus is here.
+ */
+function Reply({
+  answer,
+  right,
+  text,
+  action,
+  onAction,
+}: {
+  answer: string;
+  right: boolean;
+  text: string;
+  action: string;
+  onAction: () => void;
+}) {
   const said = useRef<HTMLParagraphElement>(null);
   useEffect(() => said.current?.focus({ preventScroll: true }), []);
   return (
     <div className="up-quiz-reply">
+      <p className="up-quiz-answer" data-right={right ? "" : undefined}>
+        <span {...(right ? {} : penMark("ring", { delay: 250, scale: 1.4 }))}>{answer}</span>
+        {right ? (
+          <span
+            className="up-quiz-star"
+            aria-hidden="true"
+            {...penMark("star", { delay: 250, scale: 1.6 })}
+          />
+        ) : null}
+      </p>
       <p ref={said} tabIndex={-1} className="up-lead">
         {text}
       </p>
-      <button type="button" className="up-button" onClick={onAction}>
-        {action}
+      <button type="button" className="up-quiz-on" onClick={onAction}>
+        <span {...penMark("ring", { delay: 900, scale: 1.6 })}>{action}</span>
       </button>
     </div>
   );
