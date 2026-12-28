@@ -133,6 +133,7 @@ export class EyeRig {
   private reduced = true;
   private lastTime: number | null = null;
   private blinkTimer: ReturnType<typeof setTimeout> | undefined;
+  private secondBlink: ReturnType<typeof setTimeout> | undefined;
   /** When the visitor last did something these eyes would notice. */
   private stirred = Number.NEGATIVE_INFINITY;
   private random = (seeds += 1) * 7919;
@@ -300,6 +301,7 @@ export class EyeRig {
 
   private restBlink() {
     clearTimeout(this.blinkTimer);
+    clearTimeout(this.secondBlink);
     this.blinkTimer = undefined;
   }
 
@@ -311,7 +313,7 @@ export class EyeRig {
       if (performance.now() - this.stirred > ATTENTION_MS) return;
       this.play("blink");
       if (this.random % DOUBLE_BLINK_ODDS === 0)
-        setTimeout(() => this.play("blink"), BLINK_MS + 60);
+        this.secondBlink = setTimeout(() => this.play("blink"), BLINK_MS + 60);
       this.scheduleBlink();
     }, wait);
   }

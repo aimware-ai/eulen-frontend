@@ -9,11 +9,16 @@ export function onScreen({ boundingClientRect: box }: IntersectionObserverEntry)
   return box.top < window.innerHeight && box.bottom > 0;
 }
 
+/** Whether the visitor has moved by keyboard since the page opened. */
+let tabbed = false;
+
 /**
  * Plays a scene's moments once, when its stage comes into view, with the eyes reading what each is about,
  * and gives the moment it is at. `lengths.length` is the end: what the pre-rendered page shows, and what
  * anyone who wants no motion has from the start. So does anyone already looking at it as
- * its code arrives: what they are reading is never taken back to be played.
+ * its code arrives: what they are reading is never taken back to be played. A stage is only set back to its
+ * start as it is about to come into view, and whoever moves by keyboard has every scene finished, since one
+ * that plays can't be moved into.
  */
 export function usePlay({
   stage,
@@ -41,25 +46,51 @@ export function usePlay({
 
   useEffect(() => {
     const element = stage.current;
-    if (element === null || still || begun) return undefined;
+    if (element === null || still || begun || tabbed) return undefined;
     let first = true;
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (first && entries.some(onScreen)) return;
+        setStep(entries.some((entry) => entry.isIntersecting) ? 0 : end);
+      },
+      { rootMargin: "0px 0px 15% 0px" },
+    );
     const observer = new IntersectionObserver(
       (entries) => {
         if (first && entries.some(onScreen)) {
-          observer.disconnect();
+          stop();
           return;
         }
         first = false;
-        setStep(0);
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
+        stop();
+        setStep(0);
         setBegun(true);
       },
       { rootMargin: "0px 0px -35% 0px" },
     );
+    const stop = () => {
+      near.disconnect();
+      observer.disconnect();
+    };
+    near.observe(element);
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [begun, stage, still]);
+    return stop;
+  }, [begun, end, stage, still]);
+
+  useEffect(() => {
+    if (begun && length === undefined) return undefined;
+    // Before the key moves the focus, so what follows can take it.
+    const finish = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      tabbed = true;
+      setBegun(true);
+      setStep(end);
+      eyes.lookAt({ kind: "pointer" });
+    };
+    window.addEventListener("keydown", finish, true);
+    return () => window.removeEventListener("keydown", finish, true);
+  }, [begun, end, eyes, length]);
 
   useEffect(() => {
     if (!begun || length === undefined) return undefined;

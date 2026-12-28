@@ -1,13 +1,6 @@
 import { LocateFixed } from "lucide-react";
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { CssVariables } from "../../../../src/lib/layout/css-variables";
 import { IntlProvider, useIntl } from "react-intl";
 import { Badge } from "../../../../src/components/badge";
 import { Button } from "../../../../src/components/button";
@@ -150,7 +143,7 @@ function Feedback({
             key={criterion.about}
             className="eulen-writer-criterion"
             data-of={criterion.about}
-            style={{ "--at": index } as CSSProperties}
+            style={{ "--at": index } as CssVariables}
           >
             <h3 dir="auto">{criterion.name}</h3>
             <p className="eulen-writer-criterion-level">
@@ -323,7 +316,10 @@ export function Draft({ locale, words }: { locale: SiteLocale; words: StillUpWor
     <section ref={page} className="up-draft" aria-labelledby={`${id}-title`}>
       <PenMarks root={page} />
       <Headline id={`${id}-title`} text={words.headline} locale={locale} eyes={eyes} pen={1} />
-      <p className="up-lead up-draft-lead">{small ? words.leadSmall : words.lead}</p>
+      <p className="up-lead up-draft-lead">
+        <span data-for="wide">{words.lead}</span>
+        <span data-for="small">{words.leadSmall}</span>
+      </p>
       <IntlProvider
         locale={LOCALES[locale].intlLocale}
         defaultLocale="en"
@@ -347,7 +343,8 @@ export function Draft({ locale, words }: { locale: SiteLocale; words: StillUpWor
               // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
               <div
                 onClick={(event) => {
-                  const button = (event.target as Element).closest("button");
+                  const button =
+                    event.target instanceof Element ? event.target.closest("button") : null;
                   if (button === null) return;
                   requestAnimationFrame(() => {
                     const decision =

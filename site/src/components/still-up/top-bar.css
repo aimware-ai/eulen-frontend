@@ -98,6 +98,15 @@
   fill: currentcolor;
 }
 
+/* In the visitor's own colors either ink may be the light one, so it keeps one pair, and an edge. */
+@media (forced-colors: active) {
+  .up .up-along {
+    background: Canvas !important;
+    color: CanvasText;
+    box-shadow: 0 0 0 2px CanvasText;
+  }
+}
+
 .up-along[hidden] {
   display: none;
 }

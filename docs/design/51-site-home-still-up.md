@@ -1,7 +1,7 @@
 # The marketing site's new Home, "Still up?"
 
 status: built 2026-12-25; approved by the founders 2026-12-26; served at `/`, `/ar`. It took the earlier Home's place on 2026-12-26: asked which of the two goes at `/`, the founders had not answered, and the agent chose this one. Going back means reverting the commit "Put the site's pages at their real addresses"
-inputs: the founders' brief of 2026-12-25; `16-brand.md`; `17-character.md`; `50-site-pricing.md` §2 (the published plans); the app's `src/features/billing/compare.ts` (`ADVERTISED_ALLOWANCE`)
+inputs: the founders' brief of 2026-12-25; `16-brand.md`; `17-character.md`; `50-site-pricing.md` §2 (the published plans); the app's `src/features/billing/allowance.ts` (`ADVERTISED_ALLOWANCE`)
 unknowns: final copy (`site/src/components/still-up/words-en.ts`, `words-ar.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 1.4.11, WCAG 2.1.1, WCAG 2.2.2, WCAG 2.3.3, WCAG 2.4.11, WCAG 2.5.8
 
@@ -62,14 +62,13 @@ What the page holds to:
 
 - **The Arabic is Jordanian** (founder, 2026-12-27): the language, dialect and tone of a student, simple and smooth to read. It covers everything Eulen, the visitor and the controls say on `/ar`, with the page's title and description. The book's page and the essay under edit stay in standard Arabic, as they would be in life. So does the footer, which every page shares. No other page of the site changes, and the page never says which dialect it speaks.
 
-## 5. Verified, and not (2026-12-25)
+## 5. Verified, and not (2026-12-28)
 
-- **Layout:** 116 set-ups of size, text size, language and hour: no sideways scroll, nothing cut off or overlapping.
-- **axe** (WCAG 2.2 AA and best practice): no violations in four states of the page, in both languages, at 390 and 1440px.
-- **Keyboard:** the whole page forward and back, in English at 390 and 1440px and in Arabic at 390px: every stop on screen, ringed, under nothing, and at least 44px.
-- **As it would ship:** a production build under the site's real security policy, in Chromium, Firefox and WebKit, both languages: nothing refused, no page errors. It weighs 419 KB in English and 615 KB in Arabic, more than half of that fonts.
-- **Unit tests** beside the code: words and their parity, headlines, the eyes, the app's labels, the visit and the hour.
-- **Not verified:** Safari itself; real prices from a running backend; frame rates. Screen readers and real phones are not owed for the site (`38-site-structure.md` §9.1).
+- **axe** (WCAG 2.2 AA): no violations with every scene awake, in both languages at 390 and 1440px, in English at 320px, and in forced colors.
+- **Keyboard:** the first Tab finishes every scene that would play, so none is passed over (`play.ts`).
+- **As it ships:** the production image under its real security policy, in Chromium, Firefox and WebKit, both languages (`e2e/site/`), with every scene as tall awake as it was pre-rendered. Before the visitor scrolls it weighs about 230 KB in English and 250 KB in Arabic.
+- **Unit tests** beside the code: words and their parity, headlines, the eyes and their blinking, the app's labels, the visit and the hour.
+- **Not verified:** Safari itself; real prices from a running backend; frame rates on a real phone. On a simulated phone four times slower than a laptop, scrolling skips a few frames as scenes wake. Screen readers and real phones are not owed for the site (`38-site-structure.md` §9.1).
 
 ## 6. On `/` since 2026-12-26
 

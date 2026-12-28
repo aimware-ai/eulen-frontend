@@ -226,6 +226,17 @@ test("Home's scenes wake as they are neared, already dressed and as tall as they
   expect(await heights()).toEqual(before);
 });
 
+test("Home's playing scenes can be moved into by keyboard", async ({ page, browserName }) => {
+  // WebKit's Tab passes over links, as Safari's does until it is told otherwise.
+  test.skip(browserName === "webkit");
+  await page.goto("/");
+  await page.locator(".up-think").scrollIntoViewIfNeeded();
+  await expect(page.locator(".up-research [inert]")).toHaveCount(0);
+  await page.locator(".up-think input:checked").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".up-research :focus")).toHaveCount(1);
+});
+
 test.describe("a first visit in the Middle East", () => {
   test.use({ timezoneId: "Asia/Riyadh", locale: "en-US" });
 

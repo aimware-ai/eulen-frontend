@@ -31,6 +31,7 @@ export function Memory({ locale, words }: { locale: SiteLocale; words: StillUpWo
   const reduced = useReducedMotion();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const heading = useRef<HTMLDivElement>(null);
+  const kept = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -78,6 +79,8 @@ export function Memory({ locale, words }: { locale: SiteLocale; words: StillUpWo
     clearTimeout(timer.current);
     timer.current = setTimeout(() => eyes.pose({ lidLeft: 0, lidRight: 0 }), 900);
     // The button that was pressed is gone with the list: what replaced it is the headline.
+    const held = document.activeElement;
+    if (held !== document.body && !kept.current?.contains(held)) return;
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   };
 
@@ -103,9 +106,15 @@ export function Memory({ locale, words }: { locale: SiteLocale; words: StillUpWo
       forgetAll();
       return;
     }
-    const at = [...(list.current?.children ?? [])].findIndex((line) =>
+    const held = [...(list.current?.children ?? [])].findIndex((line) =>
       line.contains(document.activeElement),
     );
+    const holds = facts[held];
+    // How many lines above the one that was pressed are staying: the place of the one that follows it.
+    const at =
+      holds !== undefined && gone.has(holds.fact)
+        ? facts.slice(0, held).filter(({ fact }) => !gone.has(fact)).length
+        : -1;
     for (const fact of gone) forget(fact);
     // The button that was pressed went with its line: the one that took its place is next.
     if (at < 0) return;
@@ -137,7 +146,7 @@ export function Memory({ locale, words }: { locale: SiteLocale; words: StillUpWo
         />
         <output className="up-said">{told}</output>
       </div>
-      <div className="up-memory-kept" data-asking="">
+      <div ref={kept} className="up-memory-kept" data-asking="">
         {met ? null : (
           <>
             <p className="up-lead">{words.lead}</p>

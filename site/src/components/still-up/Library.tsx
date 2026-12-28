@@ -123,9 +123,10 @@ function Shelf({
 }) {
   const t = useT();
   const [kind, setKind] = useState<KindFilter | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const found = items.filter((item) => (kind === null || isOf(item, kind)) && says(item, query));
   return (
-    <div className="up-library-panel up-library-shelf">
+    <div ref={panel} className="up-library-panel up-library-shelf">
       <h3 className="eulen-courses-title">{t("library.title")}</h3>
       <SearchField
         aria-label={t("library.search.label")}
@@ -163,6 +164,8 @@ function Shelf({
               onClick={() => {
                 onQuery("");
                 setKind(null);
+                // The button goes with the empty list: the search is what comes next.
+                panel.current?.querySelector("input")?.focus();
               }}
             >
               {t("library.none.clear")}

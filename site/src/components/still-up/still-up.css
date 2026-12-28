@@ -130,7 +130,6 @@ body:has(.up) {
 }
 
 /* The Reader's own mark, across each line of what it marks. */
-.up mark,
 .up-mark {
   background-color: transparent;
   background-image:
@@ -144,15 +143,6 @@ body:has(.up) {
     100% 2px,
     100% 100%;
   border-radius: 2px;
-}
-
-.up mark {
-  color: var(--up-cite-ink);
-}
-
-.up mark {
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }
 
 .up-cited {
