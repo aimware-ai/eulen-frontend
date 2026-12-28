@@ -874,7 +874,7 @@ The Playwright performance tests route the network to responses recorded from th
 
 **Why Railway.**
 - **The required headers are fully controllable.** Our own server configuration sets every header §8.2 needs, and Railway's edge passed a live Vite site's CSP through intact on HTML and on cached assets.
-- **The backend dominates latency.** The API, the auth server and the database are to run on Railway, so every signed-in request and every stream goes there whatever hosts the static files. A Railway outage stops sign-in regardless. (On 2026-12-03 none of them is deployed yet: `eulen-backend`'s `OPERATIONS.md` §1.)
+- **The backend dominates latency.** The API, the auth server and the database are to run on Railway, so every signed-in request and every stream goes there whatever hosts the static files. A Railway outage stops sign-in regardless. (All of them run there, in Amsterdam, since 2026-12-28.)
 - **One platform** is less to operate.
 - **The budgets already assume this distance.** The lab budgets (§8.1) model a 150 ms round trip, which covers the distance to Railway's European edge from regions it has no edge location in.
 

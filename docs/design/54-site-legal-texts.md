@@ -68,11 +68,11 @@ Read on 2026-12-25, in Arabic. The laws behind the Privacy Policy are in `53` §
 
 | # | What | Why |
 |---|---|---|
-| L1 | **A way to suspend or close an account** for a breach, with the reason sent and a review by a person. Backend | 15.2 and 15.5. The backend has no such state today |
-| L2 | **A way to email everyone** a notice 30 days before a change, and to move people to a new price only at their renewal. Backend and billing | 7.1, 14.2, 15.3 and 17.1 |
+| L1 | **Built** (`eulen-backend` #237). **A way to suspend or close an account** for a breach, with the reason sent and a review by a person. Backend | 15.2 and 15.5 |
+| L2 | **The notice is built** (`eulen-backend` #238); a new price at renewal only has to be checked before the first price change. **A way to email everyone** a notice 30 days before a change, and to move people to a new price only at their renewal. Backend and billing | 7.1, 14.2, 15.3 and 17.1 |
 | L3 | **A way to refund a payment the law says must be returned**. It can be done by hand in the payment provider's dashboard | 8.2 |
 | L4 | The version a person accepted stays readable: each published version is kept, with its date | 1.2, and `53` D1, which records the version |
-| L5 | Someone answers `support@eulen.ai` and `institutions@eulen.ai` | Both are named as ways to reach us |
+| L5 | **Watched** (founders, 2026-12-27). Someone answers `support@eulen.ai` and `institutions@eulen.ai` | Both are named as ways to reach us |
 
 ## 7. Open points for the founders and counsel
 

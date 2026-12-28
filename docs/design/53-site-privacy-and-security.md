@@ -115,18 +115,18 @@ Each sentence about the product was checked in the code. Where the code does les
 
 ## 6. What must be true before this page is published
 
-The page describes Eulen as it will be on the day it is published. Four things it says are not built yet, and publishing before them would make the page untrue.
+The page describes Eulen as it is on the day it is published. When it was written, four things it says were not built. They are now, and the page was published with the site; the last column says what each rests on.
 
 | # | What | Why |
 |---|---|---|
-| D1 | **The recorded sign-up step** (F6): accept the Terms and the privacy notice, agree to processing outside the Kingdom, confirm 18 or over; the backend stores version, language and time. Backend and app | The page says consent is asked at sign-up, and that age is confirmed there. Today sign-up asks neither |
-| D2 | **A tool that erases a whole account** on request (F5), including replaced memory facts, and that asks each processor to erase. Backend | The page promises erasure within 15 working days. Today only Library items can be erased |
-| D3 | **The mailbox `privacy@eulen.ai`**, watched, with a way to give a complaint a reference number and to send a request form holding at least what the Council's forms hold (Decision No. 1 of 2025) | Every request and complaint goes there, and the periods run from the day after it arrives |
-| D4 | **The Privacy Policy and the Terms** at `/privacy` and `/terms`. Written and approved (`54-site-legal-texts.md`); in the site, which is not deployed | The page links to them and says they prevail |
+| D1 | **Built** (#154). **The recorded sign-up step** (F6): accept the Terms and the privacy notice, agree to processing outside the Kingdom, confirm 18 or over; the backend stores version, language and time. Backend and app | The page says consent is asked at sign-up, and that age is confirmed there. Sign-up asks both |
+| D2 | **Built** (`eulen-backend`, `OPERATIONS.md`, *Erasing a deleted account, when its owner asks*). **A tool that erases a whole account** on request (F5), including replaced memory facts, and that asks each processor to erase. Backend | The page promises erasure within 15 working days |
+| D3 | **Watched** (founders, 2026-12-27). **The mailbox `privacy@eulen.ai`**, with a way to give a complaint a reference number and to send a request form holding at least what the Council's forms hold (Decision No. 1 of 2025) | Every request and complaint goes there, and the periods run from the day after it arrives |
+| D4 | **The Privacy Policy and the Terms** at `/privacy` and `/terms`. Written and approved (`54-site-legal-texts.md`); published with the site, 2026-12-27 | The page links to them and says they prevail |
 | D5 | **Done**: the controller's legal name, registration number and address are on the page (F1). The Privacy Policy and the Terms must state the same | Before publishing, check them letter by letter against the registration certificate, with how the name Aimware Labs relates to the registered name |
-| D6 | Production deployed, with its facts confirmed: where data is processed, and each provider's settings | The page says processing is outside the Kingdom; nothing is deployed yet |
+| D6 | **Deployed** 2026-12-28: the backend, its databases and the app run in the Netherlands. **Open:** each outside provider's own settings, which the founders confirm | The page says processing is outside the Kingdom |
 
-D1 and D2 are the two backend changes the founders' choices call for. Under `CLAUDE.md` §1.3 each is delegated to a subagent and reviewed here. Neither has been started. D1 comes after D4: the step records which version of the texts a person accepted, so the texts must exist first.
+D1 and D2 are the two backend changes the founders' choices called for (`eulen-backend` #235 and #236). The step records which version of the texts a person accepted.
 
 ## 7. Open points for the founders and counsel
 
