@@ -20,6 +20,7 @@ import {
   Think,
   Watch,
 } from "./scenes";
+import { useTabbed } from "./tabbed";
 import { TopBar } from "./TopBar";
 import { VisitProvider } from "./visit";
 import type { StillUpWords } from "./words";
@@ -47,6 +48,7 @@ export function StillUp({
   foot: SiteFooterProps;
 }) {
   const { start } = words.header;
+  useTabbed();
   return (
     <VisitProvider>
       <div className="up">

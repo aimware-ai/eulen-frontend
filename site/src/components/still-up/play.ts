@@ -1,16 +1,15 @@
 import { type RefObject, useEffect, useEffectEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import { useReducedMotion } from "../../../../src/lib/motion/reduced-motion";
 import { SITE_LOCALES, type SiteLocale } from "../../locales";
 import { readingPoint, textBoxes } from "./reading";
 import type { EyeRig } from "./rig";
+import { hasTabbed } from "./tabbed";
 
 /** Whether an observed element is on the screen at all, whatever part of it the observer waits for. */
 export function onScreen({ boundingClientRect: box }: IntersectionObserverEntry): boolean {
   return box.top < window.innerHeight && box.bottom > 0;
 }
-
-/** Whether the visitor has moved by keyboard since the page opened. */
-let tabbed = false;
 
 /**
  * Plays a scene's moments once, when its stage comes into view, with the eyes reading what each is about,
@@ -46,7 +45,7 @@ export function usePlay({
 
   useEffect(() => {
     const element = stage.current;
-    if (element === null || still || begun || tabbed) return undefined;
+    if (element === null || still || begun || hasTabbed()) return undefined;
     let first = true;
     const near = new IntersectionObserver(
       (entries) => {
@@ -80,12 +79,13 @@ export function usePlay({
 
   useEffect(() => {
     if (begun && length === undefined) return undefined;
-    // Before the key moves the focus, so what follows can take it.
     const finish = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
-      tabbed = true;
-      setBegun(true);
-      setStep(end);
+      // At once, before the key moves the focus, so that what follows can take it.
+      flushSync(() => {
+        setBegun(true);
+        setStep(end);
+      });
       eyes.lookAt({ kind: "pointer" });
     };
     window.addEventListener("keydown", finish, true);

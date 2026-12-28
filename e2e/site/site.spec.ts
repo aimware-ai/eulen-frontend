@@ -230,9 +230,22 @@ test("Home's playing scenes can be moved into by keyboard", async ({ page, brows
   // WebKit's Tab passes over links, as Safari's does until it is told otherwise.
   test.skip(browserName === "webkit");
   await page.goto("/");
+  const stage = page.locator(".up-research .up-run-stage");
+  // Its code arrives as it is neared, and it is set back to its start as it is about to come into view.
   await page.locator(".up-think").scrollIntoViewIfNeeded();
-  await expect(page.locator(".up-research [inert]")).toHaveCount(0);
-  await page.locator(".up-think input:checked").focus();
+  // React marks what it has taken over.
+  await expect
+    .poll(() =>
+      stage.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__react"))),
+    )
+    .toBe(true);
+  await stage.evaluate((element) => {
+    window.scrollBy(0, element.getBoundingClientRect().top - window.innerHeight + 20);
+  });
+  await expect(stage).toHaveAttribute("inert");
+  await page
+    .locator(".up-think input:checked")
+    .evaluate((radio: HTMLInputElement) => radio.focus({ preventScroll: true }));
   await page.keyboard.press("Tab");
   await expect(page.locator(".up-research :focus")).toHaveCount(1);
 });
