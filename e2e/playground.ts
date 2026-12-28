@@ -40,6 +40,33 @@ async function fontsLoaded(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
+/** How long a section must stay put to count as at rest. The gaps between moves were under 300 ms. */
+const AT_REST_MS = 500;
+
+/**
+ * Waits until a section has stopped moving. The sections above it still grow while their parts load,
+ * and push it down: a press that began on a button ended 370 px away, on something else, and never
+ * became a click (WebKit, run 52209245571).
+ */
+async function sectionAtRest(page: Page, section: string, timeout: number): Promise<void> {
+  await page.waitForFunction(
+    ({ id, rest }) => {
+      const element = document.getElementById(id);
+      if (!element) return false;
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      const seen = Number(element.dataset["restTop"]);
+      if (seen !== top) {
+        element.dataset["restTop"] = String(top);
+        element.dataset["restSince"] = String(performance.now());
+        return false;
+      }
+      return performance.now() - Number(element.dataset["restSince"]) >= rest;
+    },
+    { id: section, rest: AT_REST_MS },
+    { timeout },
+  );
+}
+
 /**
  * Turns the playground to Arabic, right to left, once its Arabic fonts have arrived. The fonts are
  * loaded when Arabic text first shows, so they are waited for after the switch. Switching redraws every
@@ -59,9 +86,9 @@ export async function switchToArabic(
 
 /**
  * Opens the design playground (src/preview) in a language, ready to measure: started, in that
- * language, with its fonts loaded. Arabic is opened in (`?lang=ar`), not switched to: a switch redraws
- * every component after the load, and on CI's WebKit the two together outgrew the load's 20 s (PR #137,
- * 2026-12-22). `switchToArabic` stays for a test of the switch itself.
+ * language, with its fonts loaded and its section at rest. Arabic is opened in (`?lang=ar`), not
+ * switched to: a switch redraws every component after the load, and on CI's WebKit the two together
+ * outgrew the load's 20 s (PR #137, 2026-12-22). `switchToArabic` stays for a test of the switch itself.
  *
  * It goes straight to the playground and installs nothing before it: a test's own setup (an init
  * script, a route, a fixed clock) is made before calling it, and applies from the first load.
@@ -78,4 +105,5 @@ export async function openPlayground(
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl", waitFor(timeout));
   }
   await fontsLoaded(page);
+  if (section !== undefined) await sectionAtRest(page, section, timeout ?? PLAYGROUND_LOAD_MS);
 }
