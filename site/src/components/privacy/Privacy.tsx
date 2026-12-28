@@ -2,7 +2,8 @@ import { Fragment, type ReactNode, useId, useMemo, useRef } from "react";
 import { EulenCharacter } from "../../../../src/components/eulen-character";
 import { Contents, useCurrentPart } from "../contents/Contents";
 import type { MarkedWords } from "../institutions/Institutions";
-import { PenMarks, penMark } from "../pen-marks/PenMarks";
+import { penMark } from "../pen-marks/pen-mark";
+import { PenMarks } from "../pen-marks/PenMarks";
 import "./privacy.css";
 
 /**

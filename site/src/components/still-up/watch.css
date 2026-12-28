@@ -53,9 +53,10 @@
   min-inline-size: 0;
 }
 
-.up-watch-log mark {
-  padding: 0.1em 0.2em;
-  margin-inline: -0.2em;
+.up-watch-log strong {
+  font-weight: 600;
+  /* Room for the pen under each line, where it runs over two. */
+  line-height: 1.75;
 }
 
 .up-watch-after {
@@ -74,6 +75,8 @@
     --up-size: min(16.2vw, 24svh);
 
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
+    padding-block: var(--up-between);
   }
 
   .up-watch-day {

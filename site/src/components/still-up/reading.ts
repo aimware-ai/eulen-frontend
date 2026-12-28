@@ -35,23 +35,6 @@ export function textBoxes(element: Element): Box[] {
   return linesOf([...range.getClientRects()]);
 }
 
-/** The first and last of `lines` (counted from 1) that a passage's boxes are on. */
-export function lineSpan(
-  lines: readonly Box[],
-  passage: readonly Box[],
-): { from: number; to: number } | null {
-  const first = passage[0];
-  const last = passage.at(-1);
-  if (first === undefined || last === undefined) return null;
-  const at = (box: Box) => {
-    const middle = (box.top + box.bottom) / 2;
-    return lines.findIndex((line) => middle >= line.top && middle <= line.bottom) + 1;
-  };
-  const from = at(first);
-  const to = at(last);
-  return from === 0 || to === 0 ? null : { from, to };
-}
-
 /** The point a reader's eyes are on, `t` (0 to 1) of the way through lines read one after another. */
 export function readingPoint(lines: readonly Box[], t: number, rtl: boolean): Point | null {
   if (lines.length === 0) return null;

@@ -104,7 +104,7 @@ Two additions to the pen came with this page:
   - Pro: **4×** Plus's;
   - Max: **6×** Plus's;
   - Idle: "One free answer", from the backend's `allowances`.
-- **Positioning, not windows.** The multiples are the founders' instructed positioning (`ADVERTISED_ALLOWANCE` in `src/features/billing/compare.ts`), recorded as a founder-instructed exception (`CLAUDE.md` §6). They are not a ratio of the backend's windows, which today give about 2× and 3× for the general pool.
+- **Positioning, not windows.** The multiples are the founders' instructed positioning (`ADVERTISED_ALLOWANCE` in `src/features/billing/allowance.ts`), recorded as a founder-instructed exception (`CLAUDE.md` §6). They are not a ratio of the backend's windows, which today give about 2× and 3× for the general pool.
 - **Unchanged.** `eulen-backend` is not touched. The app's usage meters (`AllowanceMeters`, `plan.pool.*`), its limits and its limit messages still show the real pools and figures.
 - **Removed as dead.** The window-ratio function `allowanceMultiple`, and the catalog's web-search row and value words (`plans.row.webSearches`, `plans.value.searches.*`).
 - **Verified:** on the review server in both languages, with ten comparison rows and no web-search row. The unit tests in `billing.test.ts` and `cards.test.ts` pass, and the app's `e2e/app/plans.spec.ts` now expects "4× Plus's allowance". That e2e suite needs the sign-in stack, so CI runs it.

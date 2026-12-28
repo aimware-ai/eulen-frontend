@@ -72,6 +72,8 @@
     --up-size: min(13.4vw, 24svh);
 
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
     min-block-size: 0;
+    padding-block: calc(var(--up-between) * 1.25);
   }
 }

@@ -1,0 +1,170 @@
+/* The student's things: the app's Library, and one of its courses, side by side on Eulen's blue. */
+
+.up-library {
+  --up-size: clamp(3.5rem, min(7.2vw, 13svh), 10rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  align-content: center;
+  align-items: end;
+  gap: clamp(2rem, 5svh, 3.5rem) clamp(1.25rem, 2vw, 2rem);
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  padding-block: clamp(4rem, 8svh, 7rem);
+  padding-inline: var(--up-gutter);
+  background: var(--up-blue);
+  color: var(--up-paper);
+}
+
+.up-library-words {
+  display: grid;
+  gap: 1rem;
+}
+
+.up-library-stage {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+/* The app's own ground. Both stand as tall as the taller ever is, so nothing moves as either changes. */
+.up-library-panel {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 36.5rem;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* The same rows stand taller in Arabic. */
+.up-library-panel:lang(ar) {
+  min-block-size: 41rem;
+}
+
+/* The field itself shows the focus, as in the app. */
+.up-library input:focus-visible {
+  outline: none;
+}
+
+.up-library-shelf {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.up-library-view {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+/* The app places its rows itself, as it draws only those in view; here they follow one another. */
+.up-library .eulen-library-row {
+  position: static;
+}
+
+.up-library .eulen-library-row-title {
+  max-inline-size: 100%;
+}
+
+.up-library-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.up-library-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.up-library-item {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.up-library-fold[data-out] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.up-library-back {
+  justify-self: start;
+}
+
+.up-library-course [data-lands]:focus-visible {
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.up-library .up-library-open {
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-library-fold {
+    transition:
+      grid-template-rows var(--motion-resize) var(--ease-out-strong),
+      opacity var(--motion-enter) var(--ease-out),
+      visibility var(--motion-resize);
+  }
+
+  :root:not([data-reduce-motion]) .up-library-view {
+    animation: up-in var(--motion-highlight) var(--ease-out) backwards;
+  }
+}
+
+@media (width < 60rem) {
+  .up-library {
+    --up-size: min(14vw, 22svh);
+
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    min-block-size: 0;
+    padding-block: var(--up-between);
+  }
+
+  .up-library-stage {
+    row-gap: 1rem;
+  }
+
+  /* What is left out here (small.ts). */
+  .up-library-fold[data-extra] {
+    display: none;
+  }
+
+  .up-library-panel {
+    min-block-size: 28rem;
+    padding: 1rem;
+  }
+
+  .up-library-shelf {
+    min-block-size: 29.5rem;
+  }
+
+  .up-library-panel:lang(ar) {
+    min-block-size: 32.75rem;
+  }
+}
+
+@media (width < 24rem) {
+  .up-library-panel {
+    min-block-size: 31.5rem;
+  }
+
+  .up-library-panel:lang(ar) {
+    min-block-size: 34.75rem;
+  }
+}
+
+/* The app's own parts already answer to the visitor's colors, so the browser adjusts them as it does there. */
+@media (forced-colors: active) {
+  .up-library-stage {
+    forced-color-adjust: auto;
+  }
+}

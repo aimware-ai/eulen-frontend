@@ -98,12 +98,6 @@
   line-height: 1.5;
 }
 
-.up-hero-ways {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.25rem;
-}
-
 /* The clock's place is kept until the page knows the hour. */
 .up-hero-clock[data-waiting] > * {
   opacity: 0;
@@ -269,6 +263,11 @@
 /* ---------- Smaller screens: each piece as wide as the page ---------- */
 
 @media (width < 60rem) {
+  /* A thumb goes less far than a wheel. */
+  .up-hero[data-live] {
+    block-size: calc(100lvh + 140svh + var(--up-hero-over, 0px));
+  }
+
   .up-hero-foot {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

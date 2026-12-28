@@ -1,0 +1,57 @@
+/* Deep research on the paper itself: the app's Research trail at work, and its report and sources under it. */
+
+.up-research > .up-run-stage {
+  --up-run-tall: 48.5rem;
+}
+
+.up-research > .up-run-stage:lang(ar) {
+  --up-run-tall: 51.75rem;
+}
+
+/* The source a pressed citation names carries the Reader's mark. */
+.up-research-sources[data-cited="1"] li:nth-child(1) .eulen-source-title,
+.up-research-sources[data-cited="2"] li:nth-child(2) .eulen-source-title,
+.up-research-sources[data-cited="3"] li:nth-child(3) .eulen-source-title,
+.up-research-sources[data-cited="4"] li:nth-child(4) .eulen-source-title,
+.up-research-sources[data-cited="5"] li:nth-child(5) .eulen-source-title {
+  background: var(--up-cite-tint);
+  box-shadow: 0 2px var(--up-cite-line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .up-research-sources {
+    animation: up-in var(--motion-highlight) var(--ease-out) backwards;
+  }
+}
+
+@media (width < 85rem) {
+  .up-research > .up-run-stage {
+    --up-run-tall: 52rem;
+  }
+
+  .up-research > .up-run-stage:lang(ar) {
+    --up-run-tall: 54rem;
+  }
+}
+
+@media (width < 60rem) {
+  /* What is left out here (small.ts). */
+  .up-research-sources {
+    display: none;
+  }
+
+  .up-research > .up-run-stage,
+  .up-research > .up-run-stage:lang(ar) {
+    --up-run-tall: 39.25rem;
+  }
+}
+
+@media (width < 24rem) {
+  .up-research > .up-run-stage {
+    --up-run-tall: 43.5rem;
+  }
+
+  .up-research > .up-run-stage:lang(ar) {
+    --up-run-tall: 43.25rem;
+  }
+}

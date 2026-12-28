@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Box, lineSpan, linesOf, readingPoint } from "./reading";
+import { type Box, linesOf, readingPoint } from "./reading";
 
 const box = (left: number, right: number, top: number, height = 20): Box => ({
   left,
@@ -22,13 +22,6 @@ describe("the lines of a page", () => {
 
   it("leave out boxes of no width, which a wrapped space makes", () => {
     expect(linesOf([box(40, 40, 0), box(0, 90, 30)])).toHaveLength(1);
-  });
-
-  it("are counted from one for the passage on them", () => {
-    expect(lineSpan(page, [box(150, 300, 30), box(0, 60, 60)])).toEqual({ from: 2, to: 3 });
-    expect(lineSpan(page, [box(0, 60, 0)])).toEqual({ from: 1, to: 1 });
-    expect(lineSpan(page, [])).toBeNull();
-    expect(lineSpan(page, [box(0, 60, 400)])).toBeNull();
   });
 });
 

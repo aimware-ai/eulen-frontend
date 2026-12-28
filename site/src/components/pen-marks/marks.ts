@@ -373,6 +373,8 @@ export interface MarkTarget {
   /** A numeral's digit and script. */
   digit?: number;
   script?: NumeralScript;
+  /** How many times the usual pen it is drawn with. */
+  scale?: number;
 }
 
 /** A mark's strokes, in drawing order, for the element it is drawn on. */
@@ -384,6 +386,7 @@ export function markStrokes({
   seed,
   digit = 1,
   script = "latin",
+  scale = 1,
 }: MarkTarget): Strokes {
   if (kind === "ring") {
     // The plain ring reaches well past a word's ends; on a large heading that runs into the word before.
@@ -391,11 +394,16 @@ export function markStrokes({
     const inset = Math.max(10, box.height * 0.35) - Math.max(8, box.height * 0.12);
     return ring({ ...box, x: box.x + inset, width: Math.max(1, box.width - inset * 2) }, seed);
   }
-  if (kind === "underline") return underlines(lines.length > 0 ? lines : [box], forward, seed);
+  if (kind === "underline")
+    return underlines(lines.length > 0 ? lines : [box], forward, seed, scale);
   if (kind === "star") return star(box, seed);
   if (kind === "numeral") return numeral(box, digit, script, seed);
   if (kind === "arrow") return arrow(box, forward, seed);
-  if (kind === "strike") return strike(box, forward, seed);
+  if (kind === "strike") {
+    return (lines.length > 0 ? lines : [box]).flatMap((line, at) =>
+      strike(line, forward, seed + at),
+    );
+  }
   if (kind === "brace") {
     // In the margin before the list it joins, its point facing away from the list.
     const gap = 10;

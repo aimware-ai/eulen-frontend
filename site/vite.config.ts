@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -25,6 +26,7 @@ export default defineConfig({
     }),
     viteReact(),
   ],
+  resolve: { alias: { cuelume: fileURLToPath(new URL("./src/silence.ts", import.meta.url)) } },
   // Pre-rendering fetches each page from Vite's preview server at the address it reports. Bound to
   // `localhost`, that server can listen on IPv6 alone where `localhost` resolves to `::1` first (the
   // Linux image), while the fetch reaches for 127.0.0.1 and is refused; one IPv4 address serves both.
@@ -50,7 +52,6 @@ export default defineConfig({
       "@logtape/logtape",
       "@logtape/redaction",
       "@tanstack/react-query",
-      "cuelume",
       "lucide-react",
       "mdast-util-from-markdown",
       "react-intl",

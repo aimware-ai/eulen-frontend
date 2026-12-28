@@ -3,7 +3,8 @@ import type { SiteLocale } from "../../locales";
 import { Action } from "../action/Action";
 import { Questions } from "../home/Questions";
 import type { QuestionsWords } from "../home/words";
-import { PenMarks, penMark } from "../pen-marks/PenMarks";
+import { penMark } from "../pen-marks/pen-mark";
+import { PenMarks } from "../pen-marks/PenMarks";
 import "../home/home.css";
 import "./institutions.css";
 

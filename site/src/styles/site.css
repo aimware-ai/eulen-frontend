@@ -6,6 +6,7 @@
 @import "../../../src/styles/fonts.css";
 @import "../../../src/styles/tokens.css";
 @import "./site-tokens.css";
+@import "./label-fonts.css";
 
 body {
   margin: 0;
