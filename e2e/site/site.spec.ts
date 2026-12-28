@@ -196,6 +196,36 @@ test("pages are revalidated, hashed files kept, and every response has the secur
   }
 });
 
+test("Home's scenes wake as they are neared, already dressed and as tall as they were", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const scenes = page.locator("main > *");
+  const heights = () =>
+    scenes.evaluateAll((all) =>
+      all
+        // Memory gains what the visitor did, and Plans its prices.
+        .filter((scene) => !scene.matches(".up-memory, .up-plans"))
+        .map((scene) => Math.round(scene.getBoundingClientRect().height)),
+    );
+  await page.goto("/");
+  await page.waitForFunction(() => !("$_TSR" in window));
+  await page.evaluate(() => document.fonts.ready);
+  const before = await heights();
+  const late: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "stylesheet") late.push(request.url());
+  });
+  for (const scene of await scenes.all()) await scene.scrollIntoViewIfNeeded();
+  // One of the last scenes answers, so its code has come.
+  await page.locator(".up-memory-kept > button").click();
+  await expect(page.locator(".up-memory-kept > button")).toHaveCount(0);
+  // Styles that only came with a scene's code would restyle the page under the visitor (styles.ts).
+  expect(late).toEqual([]);
+  expect(await heights()).toEqual(before);
+});
+
 test.describe("a first visit in the Middle East", () => {
   test.use({ timezoneId: "Asia/Riyadh", locale: "en-US" });
 

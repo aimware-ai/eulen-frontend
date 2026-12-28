@@ -53,13 +53,19 @@ export function ring(box: Box, seed: number): Strokes {
 
 /**
  * A double underline beneath each line's run of the chosen words: a full stroke, then a shorter one just
- * below, both in the reading direction.
+ * below, both in the reading direction. `scale` is how many times the usual pen it is drawn with: a larger
+ * one, for larger words, sits nearer to them and spaces its strokes wider.
  */
-export function underlines(runs: readonly Box[], forward: 1 | -1, seed: number): Strokes {
+export function underlines(
+  runs: readonly Box[],
+  forward: 1 | -1,
+  seed: number,
+  scale = 1,
+): Strokes {
   const random = seeded(seed);
   const strokes: Strokes = [];
   for (const run of runs) {
-    const base = run.y + run.height + 2;
+    const base = run.y + run.height + 2 - (scale > 1 ? run.height * 0.1 : 0);
     const stroke = (inset: [number, number], drop: number) => {
       const from = run.x + inset[0] * run.width;
       const to = run.x + run.width * (1 - inset[1]);
@@ -68,12 +74,12 @@ export function underlines(runs: readonly Box[], forward: 1 | -1, seed: number):
       for (let i = 0; i <= 4; i += 1) {
         const t = i / 4;
         // A slight sag in the middle, and a lift at the end, as a quick stroke has.
-        const sag = Math.sin(t * Math.PI) * 1.2 - t * 1.4;
+        const sag = (Math.sin(t * Math.PI) * 1.2 - t * 1.4) * scale;
         knots.push([lerp(ends[0], ends[1], t), base + drop + sag + (random() - 0.5) * 1.4]);
       }
       return smooth(knots);
     };
-    strokes.push(stroke([0, 0], 0), stroke([0.06, 0.12], 5));
+    strokes.push(stroke([0, 0], 0), stroke([0.06, 0.12], 5 * scale));
   }
   return strokes;
 }

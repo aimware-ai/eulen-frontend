@@ -15,6 +15,8 @@ import "./pen-marks.css";
  * - "hover": drawn while the pointer is over the element, or keyboard focus is on or in it, and undrawn,
  *   faster, when it leaves; `data-mark-trigger` names an enclosing element (by selector) to listen on
  *   instead, so a card's whole surface can draw a mark on one part of it (Pricing's prices).
+ * `data-mark-scale` draws it with a pen that many times wider, for larger words; `data-mark-from="end"`
+ * brings an arrow in from the side its line ends on.
  * Measured from the layout, so the pre-rendered page has none, and redrawn whenever a part changes
  * size. Marks that arrive after the page opens (Pricing's, with its prices) are found as they come, and
  * a mark whose element leaves the page goes with it. With motion reduced, a seen mark is there from the start and a hover mark appears whole.
@@ -37,6 +39,10 @@ interface Mark {
   digit: number;
   script: NumeralScript;
   delay: number;
+  /** How many times the ballpoint's width its pen is. */
+  scale: number;
+  /** An arrow that comes from the side the line ends on. */
+  fromEnd: boolean;
   seed: number;
   strokes: Strokes;
   group: SVGGElement;
@@ -53,34 +59,6 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 function isKind(value: string | undefined): value is MarkKind {
   return MARK_KINDS.some((kind) => kind === value);
-}
-
-/**
- * The attributes that give an element its pen mark: what it is, when it is drawn, after how long, and,
- * for a numeral, its digit.
- */
-export function penMark(
-  kind: MarkKind,
-  {
-    when = "seen",
-    delay = 0,
-    digit,
-    trigger,
-  }: {
-    when?: "seen" | "hover" | undefined;
-    delay?: number;
-    digit?: number;
-    /** For a hover mark: the nearest enclosing element, by selector, whose hover or focus draws it. */
-    trigger?: string;
-  } = {},
-): Record<string, string> {
-  return {
-    "data-mark": kind,
-    ...(when === "hover" ? { "data-mark-when": "hover" } : {}),
-    ...(delay > 0 ? { "data-mark-delay": String(delay) } : {}),
-    ...(digit === undefined ? {} : { "data-mark-digit": String(digit) }),
-    ...(trigger === undefined ? {} : { "data-mark-trigger": trigger }),
-  };
 }
 
 /** Whether the pointer is over `element`, or keyboard focus is on it or inside it. */
@@ -118,7 +96,7 @@ export function PenMarks({ root }: { root: RefObject<HTMLElement | null> }) {
         const taper: [number, number] = [6, points.length === stroke.length ? 3 : 1];
         mark.paths[part]!.setAttribute(
           "d",
-          ink(points, { size: PEN, taper, seed: mark.seed + part }),
+          ink(points, { size: PEN * mark.scale, taper, seed: mark.seed + part }),
         );
       });
     };
@@ -140,7 +118,8 @@ export function PenMarks({ root }: { root: RefObject<HTMLElement | null> }) {
           kind: mark.kind,
           box,
           lines,
-          forward,
+          forward: mark.fromEnd ? (forward > 0 ? -1 : 1) : forward,
+          scale: mark.scale,
           seed: mark.seed,
           digit: mark.digit,
           script: mark.script,
@@ -252,6 +231,8 @@ export function PenMarks({ root }: { root: RefObject<HTMLElement | null> }) {
             ? "arabic"
             : "latin",
           delay: Number(element.dataset.markDelay ?? 0),
+          scale: Number(element.dataset.markScale ?? 1),
+          fromEnd: element.dataset.markFrom === "end",
           seed: 101 + index * 13,
           strokes: [],
           group,

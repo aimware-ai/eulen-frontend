@@ -58,7 +58,7 @@ It works before the page's scripts run. The site's own `.home-action` and the re
 
 ## 5. Sound
 
-The site stays silent. The showcase already turns the app's cues off for the whole page (`showcase/silent.ts`, `keepSilent`, which sets `setAccountSoundsEnabled(false)`; called by the hero's showcase and, since `44-site-header.md`, by the narrow menu), because the site has no setting to turn them off. These new controls make no sound either. Adding sound to the site is a founder decision; this change does not make it.
+The site stays silent. The app's components it draws still ask for their cues, and nothing answers: the site's build puts an empty stand-in (`site/src/silence.ts`) in place of the sound library (`site/vite.config.ts`), because the site has no setting to turn sounds off, and no one should download sounds they will never hear. These new controls make no sound either. Adding sound to the site is a founder decision; this change does not make it.
 
 ## 6. Verified, and not
 

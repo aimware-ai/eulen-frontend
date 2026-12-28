@@ -1,10 +1,10 @@
 /*
- * Eulen reads a page. The page is the paper itself, running on to the next part of Home; the questions
- * stand on Eulen's own blue beside it, under the eyes that look for the answers.
+ * Eulen reads a page. The page is the paper itself, running on to the next part of Home; the chat
+ * stands on Eulen's own blue beside it, under the eyes that look for the answers.
  */
 
 .up-show {
-  --up-room: clamp(3rem, 8svh, 6rem);
+  --up-room: clamp(2.5rem, 5svh, 6rem);
 
   display: grid;
   grid-template-columns: 42fr 58fr;
@@ -20,14 +20,17 @@
 }
 
 .up-show-top,
-.up-show-questions {
+.up-show-chat {
   grid-column: 1;
+}
+
+.up-show-top {
   padding-inline: var(--up-gutter) clamp(1.5rem, 3vw, 3.5rem);
   color: var(--up-paper);
 }
 
 .up-show-top {
-  --up-size: clamp(4rem, min(7vw, 15svh), 9rem);
+  --up-size: clamp(4rem, min(7vw, 13svh), 9rem);
 
   grid-row: 2;
   display: grid;
@@ -35,15 +38,39 @@
 }
 
 .up-show-top:lang(ar) {
-  --up-size: clamp(4rem, min(8vw, 15svh), 10rem);
+  --up-size: clamp(3.75rem, min(6.4vw, 10.5svh), 10rem);
 }
 
-/* As tall as it is with its longest answer open, so the words beside the page stand still as answers come and go. */
-.up-show-questions {
+/* The app's chat, on the app's own ground. As tall as it is with its longest answer, so the words beside the
+   page stand still as answers come and go. */
+.up-show-chat {
   box-sizing: border-box;
   grid-row: 3;
-  min-block-size: 23.25rem;
-  padding-block-start: 1.5rem;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-block-size: 30rem;
+  margin-block-start: 1.75rem;
+  margin-inline: var(--up-gutter) clamp(1.5rem, 3vw, 3.5rem);
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.up-show-chat:lang(ar) {
+  min-block-size: 32.5rem;
+}
+
+.up-show-thread,
+.up-show-after {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.up-show-thread .eulen-answer p {
+  margin: 0;
 }
 
 .up-show-lead {
@@ -52,62 +79,17 @@
   line-height: 1.45;
 }
 
-.up-show-question {
-  display: block;
-  inline-size: 100%;
-  min-block-size: 3.125rem;
-  padding-block: 0.7rem;
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-/* The question being answered, and the words that answer it, are under the same marker. */
-.up-show-question span,
+/* The mark crosses the words that answer from where they start. */
 .up-mark {
-  background-image: linear-gradient(var(--up-marker), var(--up-marker));
-  background-repeat: no-repeat;
-  background-position: 0 50%;
-  background-size: 0% 100%;
+  background-size:
+    0% 2px,
+    0% 100%;
 }
 
-:dir(rtl) :is(.up-show-question span, .up-mark) {
-  background-position: 100% 50%;
-}
-
-.up-show-question span {
-  padding: 0.1em 0.25em;
-  margin-inline: -0.25em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.up-show-question[aria-expanded="true"] span {
-  background-size: 100% 100%;
-  color: var(--up-marker-ink);
-}
-
-@media (hover: hover) {
-  .up-show-question[aria-expanded="false"]:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 0.1em;
-    text-underline-offset: 0.25em;
-  }
-}
-
-.up-show-answer {
-  display: grid;
-  gap: 0.35rem;
-  max-inline-size: 31em;
-  padding-block: 0.35rem 0.9rem;
-}
-
-.up-show-answer[hidden] {
-  display: none;
-}
-
-.up-show-cite {
-  font-weight: 600;
+:dir(rtl) .up-mark {
+  background-position:
+    100% 100%,
+    100% 0;
 }
 
 .up-show-page {
@@ -148,8 +130,10 @@
 }
 
 .up-mark[data-lit] {
-  background-size: 100% 100%;
-  color: var(--up-marker-ink);
+  background-size:
+    100% 2px,
+    100% 100%;
+  color: var(--up-cite-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -157,17 +141,10 @@
     transition: background-size var(--site-motion-marker) linear;
   }
 
-  :root:not([data-reduce-motion]) .up-show-question[aria-expanded="true"] span {
-    transition: background-size var(--motion-highlight) var(--ease-out-strong);
-  }
-
-  :root:not([data-reduce-motion]) .up-show-answer {
-    opacity: 0;
-  }
-
-  :root:not([data-reduce-motion]) .up-show-answer[data-found] {
-    opacity: 1;
-    transition: opacity var(--motion-highlight) linear;
+  /* What comes with the answer comes in after it. */
+  :root:not([data-reduce-motion]) .up-show-thread > *,
+  :root:not([data-reduce-motion]) .up-show-after {
+    animation: up-in var(--motion-highlight) var(--ease-out) backwards;
   }
 }
 
@@ -185,10 +162,8 @@
     grid-area: auto;
   }
 
-  .up-show-top,
-  .up-show-questions {
+  .up-show-top {
     padding-inline: var(--up-gutter);
-    background: var(--up-blue);
   }
 
   .up-show-top {
@@ -210,14 +185,48 @@
     align-self: auto;
     max-inline-size: none;
     /* Short, so the question that asks itself is on the screen with what answers it. */
-    max-block-size: 40svh;
+    max-block-size: 34svh;
+    background: var(--up-paper);
     padding-block: 1.75rem;
     padding-inline: var(--up-gutter);
     overflow-y: auto;
   }
 
-  .up-show-questions {
-    min-block-size: 0;
-    padding-block: 1.25rem 2.5rem;
+  /* The blue goes on around the chat. */
+  .up-show {
+    background: var(--up-blue);
+  }
+
+  .up-show-chat {
+    min-block-size: 28.5rem;
+    margin-block: 1.25rem var(--up-between);
+    margin-inline: var(--up-gutter);
+    padding: 1rem;
+  }
+
+  .up-show-chat:lang(ar) {
+    min-block-size: 30.75rem;
+  }
+
+  /* The middle one of three is left out here (small.ts). */
+  .up-show-after .eulen-follow-ups-list > :nth-child(2):nth-last-child(2) {
+    display: none;
+  }
+}
+
+@media (width < 24rem) {
+  .up-show-chat {
+    min-block-size: 29.5rem;
+  }
+
+  .up-show-chat:lang(ar) {
+    min-block-size: 32.5rem;
+  }
+}
+
+/* The app's own parts already answer to the visitor's colors, so the browser adjusts them as it does there. */
+@media (forced-colors: active) {
+  .up-show-chat {
+    forced-color-adjust: auto;
   }
 }

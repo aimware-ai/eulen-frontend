@@ -54,7 +54,13 @@ export interface EyeHost {
 const REACH_PX = 340;
 const MAX_FRAME_S = 0.1;
 const BLINK_GAP_MIN_MS = 2_400;
-const BLINK_GAP_SPREAD_MS = 3_600;
+const BLINK_GAP_SPREAD_MS = 1_800;
+/**
+ * How long the eyes go on blinking by themselves after the visitor last did something, or they came on
+ * screen. Nothing on the page moves by itself for longer than five seconds, so there is nothing to pause
+ * (WCAG 2.2.2).
+ */
+const ATTENTION_MS = 4_500;
 /** One blink in this many comes as two, as real ones do. */
 const DOUBLE_BLINK_ODDS = 5;
 
@@ -125,9 +131,10 @@ export class EyeRig {
   private visible = false;
   private running = false;
   private reduced = true;
-  private paused = false;
   private lastTime: number | null = null;
   private blinkTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When the visitor last did something these eyes would notice. */
+  private stirred = Number.NEGATIVE_INFINITY;
   private random = (seeds += 1) * 7919;
 
   constructor(pose: Partial<Pose> = {}) {
@@ -144,9 +151,11 @@ export class EyeRig {
   attach(host: EyeHost): () => void {
     this.host = host;
     const stopPointer = subscribePointer(() => {
+      this.stir();
       if (this.look.kind === "pointer") this.wake();
     });
     const onScroll = () => {
+      this.stir();
       if (this.look.kind === "at") this.wake();
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -166,11 +175,10 @@ export class EyeRig {
     };
   }
 
-  /** Whether motion is reduced (the eyes then take each pose at once) and whether blinking is paused. */
-  setMotion(reduced: boolean, paused: boolean) {
+  /** Whether motion is reduced: the eyes then take each pose at once, and never blink. */
+  setMotion(reduced: boolean) {
     this.reduced = reduced;
-    this.paused = paused;
-    this.scheduleBlink();
+    this.stir();
     this.wake();
   }
 
@@ -215,9 +223,13 @@ export class EyeRig {
 
   private setVisible(visible: boolean) {
     this.visible = visible;
-    this.scheduleBlink();
-    if (visible) this.wake();
-    else this.stop();
+    if (visible) {
+      this.stir();
+      this.wake();
+    } else {
+      this.restBlink();
+      this.stop();
+    }
   }
 
   /** Reduced motion: the pose alone, with a look only where a scene points at something. */
@@ -279,12 +291,24 @@ export class EyeRig {
       this.stop();
   };
 
-  private scheduleBlink() {
+  /** The visitor did something: the eyes are awake to it, and blink for a while. */
+  private stir() {
+    this.stirred = performance.now();
+    if (this.reduced || !this.visible) this.restBlink();
+    else if (this.blinkTimer === undefined) this.scheduleBlink();
+  }
+
+  private restBlink() {
     clearTimeout(this.blinkTimer);
-    if (this.reduced || this.paused || !this.visible) return;
+    this.blinkTimer = undefined;
+  }
+
+  private scheduleBlink() {
     this.random = (Math.imul(this.random, 1_103_515_245) + 12_345) & 0x7fffffff;
     const wait = BLINK_GAP_MIN_MS + (this.random / 0x7fffffff) * BLINK_GAP_SPREAD_MS;
     this.blinkTimer = setTimeout(() => {
+      this.blinkTimer = undefined;
+      if (performance.now() - this.stirred > ATTENTION_MS) return;
       this.play("blink");
       if (this.random % DOUBLE_BLINK_ODDS === 0)
         setTimeout(() => this.play("blink"), BLINK_MS + 60);

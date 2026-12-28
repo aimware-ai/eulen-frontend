@@ -45,15 +45,6 @@
   --site-ink-mint: #2c9672;
 
   /*
-   * Home's highlighter (still-up.css): the pink of a marker pen, laid behind Royal Blue words to say
-   * "here is where it says so". Royal Blue on it holds 5.3:1.
-   */
-  --site-marker: #ffb4dc;
-
-  /* Home with its light turned off (bed.css): Royal Blue at the bottom of the night. Ivory on it holds 17.8:1. */
-  --site-royal-dark: #000d3a;
-
-  /*
    * Home's motion (src/components/still-up/). On arrival the words come to the eyes once: the question, the
    * reply, then what stands under them.
    */
@@ -63,7 +54,7 @@
   --site-motion-foot-in: 500ms;
   --site-motion-foot-delay: 1200ms;
 
-  /* The marker going over a passage, for as long as the eyes read along it (Show.tsx, `SWEEP_MS`). */
+  /* The mark going over a passage, for as long as the eyes read along it (Show.tsx, `SWEEP_MS`). */
   --site-motion-marker: 800ms;
 
   /* Cut words dropping off the page, each a moment after the one before (Draft.tsx, `FALL_MS`). */
@@ -74,8 +65,7 @@
   /* "No.", shaking its head. */
   --site-motion-shake: 620ms;
 
-  /* The light going out: the room, then the words in it, then what is said in the dark. */
-  --site-motion-light: 900ms;
-  --site-motion-light-words: 500ms;
-  --site-motion-dark-delay: 550ms;
+  /* The composer and its menu rising into place (think.css). */
+  --site-motion-rise: 900ms;
+  --site-motion-rise-in: 500ms;
 }

@@ -3,7 +3,7 @@ import {
   type ReactNode,
   useContext,
   useMemo,
-  useReducer,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { SiteLocale } from "../../locales";
@@ -19,7 +19,7 @@ export interface Visit {
   pokes: number;
   /** The last question they asked the page about owls. */
   asked: string | null;
-  /** The draft's notes: how many they took, and how many of their own words they kept. */
+  /** The draft's suggestions: how many they took, and how many of their own words they kept. */
   taken: number;
   kept: number;
   /** The last line they wrote themselves. */
@@ -40,27 +40,44 @@ const ARRIVAL: Visit = {
 
 type Change = Partial<Visit> | ((visit: Visit) => Partial<Visit>);
 
-interface VisitContext {
-  visit: Visit;
+interface VisitStore {
+  read: () => Visit;
+  subscribe: (listener: () => void) => () => void;
   note: (change: Change) => void;
 }
 
-const Context = createContext<VisitContext | null>(null);
-
-function reduce(visit: Visit, change: Change): Visit {
-  return { ...visit, ...(typeof change === "function" ? change(visit) : change) };
+function createVisit(): VisitStore {
+  let visit = ARRIVAL;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => visit,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    note: (change) => {
+      visit = { ...visit, ...(typeof change === "function" ? change(visit) : change) };
+      for (const listener of listeners) listener();
+    },
+  };
 }
+
+/**
+ * The store itself, which never changes, and not the visit: only the scenes that read the visit are drawn
+ * again when it does, and never one whose code is still on its way (later.tsx).
+ */
+const Context = createContext<VisitStore | null>(null);
 
 export function VisitProvider({ children }: { children: ReactNode }) {
-  const [visit, note] = useReducer(reduce, ARRIVAL);
-  const value = useMemo(() => ({ visit, note }), [visit]);
-  return <Context value={value}>{children}</Context>;
+  const [store] = useState(createVisit);
+  return <Context value={store}>{children}</Context>;
 }
 
-export function useVisit(): VisitContext {
-  const context = useContext(Context);
-  if (context === null) throw new Error("useVisit needs a VisitProvider around it");
-  return context;
+export function useVisit(): { visit: Visit; note: VisitStore["note"] } {
+  const store = useContext(Context);
+  if (store === null) throw new Error("useVisit needs a VisitProvider around it");
+  const visit = useSyncExternalStore(store.subscribe, store.read, () => ARRIVAL);
+  return { visit, note: store.note };
 }
 
 /* ---------- The hour ---------- */

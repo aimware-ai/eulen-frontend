@@ -1,47 +1,60 @@
-/* A draft on paper with Eulen's notes beside it, one at a time; what is cut falls off the page. */
+/* A draft in the app's Writer, on paper: Eulen's suggestion on one card and its feedback on the other. What is
+   cut falls off the page. */
 
 .up-draft {
-  padding-block: clamp(5rem, 11svh, 9rem) clamp(5rem, 14svh, 9rem);
+  padding-block: clamp(4.5rem, 10svh, 8rem) clamp(4rem, 10svh, 8rem);
   padding-inline: var(--up-gutter);
   overflow: clip;
-}
-
-.up-draft-desk {
-  display: grid;
-  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
-  align-items: start;
-  gap: clamp(2.5rem, 6vw, 7rem);
-  margin-block-start: clamp(2.25rem, 6svh, 4.5rem);
 }
 
 .up-draft-lead {
   margin-block-start: clamp(1.25rem, 3svh, 2rem);
 }
 
-.up-draft-paper {
-  font-size: clamp(1.3125rem, 2.05vw, 2.0625rem);
-  line-height: 1.5;
+.up-draft-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  align-items: stretch;
+  gap: 1.25rem;
+  margin-block-start: clamp(2rem, 5svh, 3.5rem);
 }
 
-.up-draft-paper:lang(ar) {
-  font-size: clamp(1.3125rem, 1.9vw, 2rem);
-  line-height: 1.75;
+/* The app's own ground, with the hairline it draws around a page. */
+.up-draft-card {
+  box-sizing: border-box;
+  align-content: start;
+  min-inline-size: 0;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  border-radius: 1.25rem;
+  background: var(--color-background);
+  box-shadow: 0 0 0 1px var(--color-border-hairline);
+  color: var(--color-text-primary);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+/* Focus rests here when the control that had it is gone: not a control, so no ring. */
+.up .up-draft-paper:focus-visible {
+  outline: none;
 }
 
 .up-draft-file {
-  margin-block-end: 1.1em;
-  font-size: 0.6em;
+  margin-block-end: var(--space-4);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
 }
 
-.up-draft mark {
-  padding-block: 0.08em;
+.up-draft-card .eulen-writer-surface {
+  max-inline-size: none;
 }
 
-.up-draft-later {
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-decoration-thickness: 0.09em;
-  text-underline-offset: 0.22em;
+/* The document's text is larger where its page has the room, as the Writer sets it (studio.css). */
+@media (width >= 60rem) {
+  .up-draft-card .eulen-writer-surface .eulen-writer-p {
+    font-size: calc(var(--type-reading-body-size) * 1.2);
+    line-height: calc(var(--type-reading-body-leading) * 1.2);
+  }
 }
 
 .up-draft-falling > span {
@@ -51,75 +64,61 @@
   white-space: pre;
 }
 
-.up-draft-note {
+/* The visitor's own line, written in the document itself: as tall as what is in it. */
+.up-draft-line {
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 0.75rem;
-  /* The panel holds its height from one note to the next, so its buttons stay under the pointer. */
-  min-block-size: 23rem;
 }
 
-/* The controls it held are gone with a note, so focus waits on the panel: not a control, so no ring. */
-.up .up-draft-note:focus-visible {
-  outline: none;
+.up-draft-line::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+}
+
+.up-draft-line::after,
+.up-draft-line textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.up-draft-line textarea {
+  overflow: hidden;
+  resize: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px var(--color-border-control);
+}
+
+.up .up-draft-line textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.up-draft-gone:empty {
+  display: none;
+}
+
+.up-draft-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.75rem;
+  margin-block-start: 1.25rem;
 }
 
 .up-draft-told {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.up-draft-said {
-  min-block-size: 1.55em;
   font-weight: 600;
 }
 
-.up-draft-says {
-  font-size: clamp(1.375rem, 1.9vw, 1.875rem);
-  line-height: 1.35;
-  text-wrap: pretty;
-}
-
-.up-draft-says:lang(ar) {
-  line-height: 1.6;
-}
-
-.up-draft-note > .up-actions {
-  margin-block-start: 0.75rem;
-}
-
-.up-draft-ending {
-  display: grid;
-  gap: 0.5rem;
-  inline-size: 100%;
-  margin-block-start: 0.75rem;
-}
-
-.up-draft-ending label {
-  font-weight: 600;
-}
-
-.up-draft-ending input {
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: 3.75rem;
-  padding: 0.6rem 1.1rem;
-  border: 2px solid currentcolor;
-  border-radius: 0.9rem;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 1.25rem;
-}
-
-.up-draft-ending input::placeholder {
-  color: inherit;
-  opacity: 0.75;
-}
-
-.up-draft-ending .up-actions {
-  margin-block-start: 0.5rem;
+.up-draft-plan {
+  flex-basis: 100%;
 }
 
 .up-button:disabled {
@@ -145,6 +144,35 @@
 
     animation-delay: var(--site-motion-fall-stagger);
   }
+
+  /* The suggestion and the feedback come in piece by piece, once they are in view. */
+  :root:not([data-reduce-motion])
+    [data-entrance="waiting"]
+    :is(.eulen-writer-change, .eulen-writer-criterion) {
+    opacity: 0;
+  }
+
+  :root:not([data-reduce-motion])
+    [data-entrance="arriving"]
+    :is(.eulen-writer-change, .eulen-writer-criterion) {
+    animation: up-draft-in var(--motion-highlight) var(--ease-out)
+      calc(var(--at, 0) * 4 * var(--site-motion-fall-stagger)) backwards;
+  }
+
+  :root:not([data-reduce-motion]) [data-entrance="arriving"] .eulen-writer-change:nth-child(2) {
+    --at: 1;
+  }
+
+  :root:not([data-reduce-motion]) [data-entrance="arriving"] .eulen-writer-change:nth-child(3) {
+    --at: 2;
+  }
+}
+
+@keyframes up-draft-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
 }
 
 @keyframes up-draft-fall {
@@ -157,14 +185,30 @@
 @media (width < 60rem) {
   .up-draft {
     --up-size: min(13.7vw, 24svh);
+
+    padding-block: var(--up-between);
+  }
+
+  /* What is left out here (small.ts). */
+  .up-draft-paper .eulen-writer-change:has([data-about="very"]),
+  .up-draft-desk .eulen-writer-criterion:not([data-of="ending"]) {
+    display: none;
+  }
+
+  .up-draft-desk {
+    gap: 1rem;
+    margin-block-start: 1.5rem;
   }
 
   .up-draft-desk {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
   }
+}
 
-  .up-draft-note {
-    min-block-size: 21rem;
+/* The app's own parts already answer to the visitor's colors, so the browser adjusts them as it does there. */
+@media (forced-colors: active) {
+  .up-draft-card {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
   }
 }

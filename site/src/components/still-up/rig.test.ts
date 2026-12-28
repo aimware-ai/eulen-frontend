@@ -74,4 +74,35 @@ describe("gestures", () => {
     expect(late.lidLeft).toBe(1);
     expect(late.lidRight).toBe(0);
   });
+
+  it("blinks by itself only for a few seconds after the visitor last did something", () => {
+    vi.useFakeTimers();
+    let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn<() => void>();
+        disconnect = vi.fn<() => void>();
+        constructor(callback: NonNullable<typeof seen>) {
+          seen = callback;
+        }
+      },
+    );
+    const rig = new EyeRig();
+    const play = vi.spyOn(rig, "play");
+    const leave = rig.attach(host());
+    rig.setMotion(false);
+    seen?.([{ isIntersecting: true }]);
+    vi.advanceTimersByTime(4_500);
+    expect(play).toHaveBeenCalledWith("blink");
+    vi.advanceTimersByTime(500);
+    play.mockClear();
+    vi.advanceTimersByTime(60_000);
+    expect(play).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("scroll"));
+    vi.advanceTimersByTime(4_500);
+    expect(play).toHaveBeenCalledWith("blink");
+    leave();
+    vi.useRealTimers();
+  });
 });

@@ -42,7 +42,8 @@ export function ReviewView<U>({
   /** The document as stored, compared unit by unit with the suggestion. */
   stretches: readonly Stretch<U>[];
   views: KindViews<U>;
-  proposal: Proposal;
+  /** What the review says of the suggestion: what the student asked for. */
+  proposal: Pick<Proposal, "instruction">;
   busy: boolean;
   /** The decisions are made: apply them. */
   onFinish: (decisions: ReadonlyMap<number, Decision>) => void;

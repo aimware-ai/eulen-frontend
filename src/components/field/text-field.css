@@ -203,7 +203,7 @@ input.eulen-text-field-control {
 
 /* The browser's own clear button duplicates the keyboard's Escape and has no 44 px target. */
 .eulen-text-field-control::-webkit-search-cancel-button {
-  appearance: none;
+  display: none;
 }
 
 /* ---------- Icons, prefix and suffix ---------- */

@@ -668,6 +668,12 @@
 }
 
 /* Added: underlined on a wash; removed: struck through on a wash. The line carries the meaning. */
+/* Isolated from each other, so an Arabic word removed never joins its letters to the word that replaces it. */
+.eulen-writer-ins,
+.eulen-writer-del {
+  unicode-bidi: isolate;
+}
+
 .eulen-writer-ins {
   text-decoration: underline;
   text-decoration-thickness: 2px;

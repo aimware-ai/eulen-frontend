@@ -104,6 +104,10 @@
   text-wrap: pretty;
 }
 
+.up-plan-noted {
+  font-weight: 600;
+}
+
 /* What there is to press, on one line across the plans. */
 .up-plan > :last-child {
   align-self: center;
@@ -140,13 +144,16 @@
 @media (width < 60rem) {
   .up-plans {
     --up-size: min(12.9vw, 24svh);
-    --up-unit: 2.6rem;
+    --up-unit: 2.1rem;
     --up-eye: min(1.4rem, 5.2vw);
+
+    gap: 1.75rem;
+    padding-block: var(--up-between);
   }
 
   .up-plans-list {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 2.75rem min(1.75rem, 6.5vw);
+    gap: 2rem min(1.75rem, 6.5vw);
     align-items: end;
   }
 

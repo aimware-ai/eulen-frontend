@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { SiteLocale } from "../../locales";
+import { penMark } from "../pen-marks/pen-mark";
 import { EyeWord } from "./EyeWord";
 import type { EyeRig } from "./rig";
 import { WORD_SHAPES } from "./word-shapes";
@@ -34,6 +35,7 @@ export function Headline({
   eyes,
   className,
   children,
+  pen,
 }: {
   level?: 1 | 2;
   id: string;
@@ -43,6 +45,8 @@ export function Headline({
   className?: string;
   /** Drawn in place of the plain lines (the hero's falling letters). */
   children?: ReactNode;
+  /** The line whose first word the pen underlines, on a scene that has one (PenMarks.tsx). */
+  pen?: number;
 }) {
   const Tag = level === 1 ? "h1" : "h2";
   return (
@@ -50,9 +54,9 @@ export function Headline({
       <span className="up-said">{headlineText(text, locale)}</span>
       <span aria-hidden="true">
         {children ??
-          headlineLines(text).map((line) => (
+          headlineLines(text).map((line, index) => (
             <span key={`${line.before}${line.after ?? ""}`} className="up-line">
-              {line.before}
+              {index === pen ? <Underlined text={line.before} /> : line.before}
               {line.after === null ? null : (
                 <>
                   <EyeWord locale={locale} eyes={eyes} />
@@ -63,5 +67,16 @@ export function Headline({
           ))}
       </span>
     </Tag>
+  );
+}
+
+/** A line whose first word the pen underlines. */
+function Underlined({ text }: { text: string }) {
+  const end = text.indexOf(" ");
+  return (
+    <>
+      <span {...penMark("underline", { delay: 350, scale: 2.6 })}>{text.slice(0, end)}</span>
+      {text.slice(end)}
+    </>
   );
 }
