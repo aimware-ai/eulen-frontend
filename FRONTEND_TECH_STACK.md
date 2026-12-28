@@ -350,7 +350,7 @@ What lint enforces:
 ### 3.15 Sign-in: the Supabase Auth JS client, on its own
 
 **What the backend expects** (`eulen/accounts/identity.py`; `vendors/supabase_auth/config/auth.env.example`; `EULEN_BACKEND_ARCHITECTURE.md` §5.2–§6.2):
-- **The provider** is self-hosted Supabase Auth, the open-source GoTrue server, at its own auth host. It offers email and password, Google and Facebook sign-in.
+- **The provider** is self-hosted Supabase Auth, the open-source GoTrue server, at its own auth host. It offers email and password, Google and Facebook sign-in. **Facebook is off in production** until Meta approves the app (founder, 2026-12-27): `VITE_FACEBOOK_SIGN_IN=false` on `web`, with `GOTRUE_EXTERNAL_FACEBOOK_ENABLED=false` on the sign-in server.
 - **CAPTCHA:** the auth server itself requires a Turnstile token on sign-up and on password sign-in.
 - **Mail links:** email confirmation and recovery land on the client's `/verify` route.
 - **Account emails:** the auth server hands every account email to the backend, which sends it with Eulen's own design and words in the student's language (`docs/design/components/AuthEmail.md`, D20). At sign-up the client sends the interface language as `options.data.locale` (`"ar"` or `"en"`); the backend uses it for emails sent before the account exists and saves it as the account's language when the account is created (D23). Real delivery waits for the go-live sequence and acceptance tests in that spec (D24).

@@ -47,6 +47,7 @@ afterEach(() => {
   forgetKey();
   signUp.mockReset();
   signInWith.mockReset();
+  vi.unstubAllEnvs();
   rememberSignUpReturn.mockReset();
   vi.unstubAllGlobals();
 });
@@ -111,6 +112,13 @@ describe("SignUpForm's activation key (36-institution.md §6.1)", () => {
     await user.type(await screen.findByRole("textbox", { name: "Activation key" }), "ZZZZZ");
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect(waitingKey()?.key).toBe("ZZZZZ");
+  });
+
+  it("offers Facebook only where the sign-in server has it on", async () => {
+    vi.stubEnv("VITE_FACEBOOK_SIGN_IN", "false");
+    setup();
+    expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continue with Facebook" })).toBeNull();
   });
 
   it("opens with a link's key filled in and says it is ready; clearing it keeps nothing", async () => {
