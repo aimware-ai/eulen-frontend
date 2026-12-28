@@ -22,6 +22,7 @@ ARG VITE_ENVIRONMENT
 ARG VITE_SENTRY_DSN=""
 ARG VITE_RELEASE=""
 ARG VITE_SENTRY_TRACES_SAMPLE_RATE="0.1"
+ARG VITE_FACEBOOK_SIGN_IN="true"
 # Source-map upload to Sentry, when its credentials are given; the maps are deleted after upload
 # (vite.config.ts). The token is a build argument because Railway's builder accepts no secret mount.
 # It is declared in this stage alone, so neither it nor its history reaches the served image.

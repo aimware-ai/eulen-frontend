@@ -16,7 +16,8 @@ const PROVIDERS: readonly {
 ];
 
 /**
- * Sign-in with Google or Facebook, the two providers `FRONTEND_TECH_STACK.md` §3.15 names. Pressing one
+ * Sign-in with Google or Facebook, the two providers `FRONTEND_TECH_STACK.md` §3.15 names, Facebook only
+ * where the sign-in server has it on (`VITE_FACEBOOK_SIGN_IN`). Pressing one
  * leaves for the provider's page (PKCE; the code returns to `/auth/callback`). While it leaves, the
  * pressed button says so and the other waits; if the sign-in server cannot start it, the reason shows
  * here and both work again.
@@ -34,6 +35,10 @@ export function ProviderButtons({
   const [leaving, setLeaving] = useState<OAuthProvider | null>(null);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
 
+  const offered = PROVIDERS.filter(
+    ({ provider }) => provider !== "facebook" || import.meta.env.VITE_FACEBOOK_SIGN_IN !== "false",
+  );
+
   const start = async (provider: OAuthProvider) => {
     setFailure(null);
     setLeaving(provider);
@@ -47,7 +52,7 @@ export function ProviderButtons({
 
   return (
     <div className="eulen-auth-providers">
-      {PROVIDERS.map(({ provider, label, mark }) => (
+      {offered.map(({ provider, label, mark }) => (
         <Button
           key={provider}
           variant="outline"

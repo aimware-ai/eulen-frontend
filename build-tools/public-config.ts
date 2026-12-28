@@ -17,6 +17,7 @@ export interface PublicConfig {
   VITE_SENTRY_DSN: string;
   VITE_RELEASE: string;
   VITE_SENTRY_TRACES_SAMPLE_RATE: string;
+  VITE_FACEBOOK_SIGN_IN: string;
 }
 
 const LOCAL: Pick<
@@ -92,6 +93,7 @@ export function resolvePublicConfig(
     VITE_SENTRY_DSN: pick("VITE_SENTRY_DSN"),
     VITE_RELEASE: pick("VITE_RELEASE"),
     VITE_SENTRY_TRACES_SAMPLE_RATE: pick("VITE_SENTRY_TRACES_SAMPLE_RATE") || "0.1",
+    VITE_FACEBOOK_SIGN_IN: pick("VITE_FACEBOOK_SIGN_IN") || "true",
   };
   if (local) {
     for (const name of REQUIRED) if (config[name] === "") config[name] = LOCAL[name];
@@ -113,6 +115,8 @@ export function resolvePublicConfig(
   const rate = Number(config.VITE_SENTRY_TRACES_SAMPLE_RATE);
   if (!(rate >= 0 && rate <= 1))
     problems.push("VITE_SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1");
+  if (!["true", "false"].includes(config.VITE_FACEBOOK_SIGN_IN))
+    problems.push("VITE_FACEBOOK_SIGN_IN must be true or false");
   if (secure && config.VITE_TURNSTILE_SITE_KEY.startsWith("1x0000")) {
     problems.push(
       "VITE_TURNSTILE_SITE_KEY is Cloudflare's test key, which production must not use",

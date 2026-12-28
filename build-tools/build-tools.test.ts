@@ -17,6 +17,7 @@ const CONFIG: PublicConfig = {
   VITE_SENTRY_DSN: "https://key123@o1.ingest.sentry.io/456",
   VITE_RELEASE: "abc",
   VITE_SENTRY_TRACES_SAMPLE_RATE: "0.1",
+  VITE_FACEBOOK_SIGN_IN: "true",
 };
 
 const HTML = `<!doctype html><html><head><script>boot();</script><style>.boot{display:block}</style>

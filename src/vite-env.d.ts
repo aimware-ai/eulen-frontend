@@ -26,6 +26,8 @@ interface ImportMetaEnv {
   readonly VITE_RELEASE: string;
   /** The share of page loads whose Web Vitals reach Sentry, from 0 to 1 (0.1 in production, §8.1). */
   readonly VITE_SENTRY_TRACES_SAMPLE_RATE: string;
+  /** Whether sign-in offers Facebook: the sign-in server's `GOTRUE_EXTERNAL_FACEBOOK_ENABLED`. */
+  readonly VITE_FACEBOOK_SIGN_IN: "true" | "false";
 }
 
 interface ImportMeta {
