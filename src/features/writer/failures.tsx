@@ -22,7 +22,6 @@ const LIMIT_CODES = new Set([
   "not_entitled",
   "window_exhausted",
   "cost_ceiling_reached",
-  "exceeds_window",
   "free_allowance_exhausted",
   "rate_limited",
   "too_many_actions",

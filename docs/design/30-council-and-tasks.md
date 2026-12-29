@@ -67,7 +67,7 @@
 | `GET /v1/skills` | citation styles for a session or a task |
 
 **Refusals.**
-- Council's start refuses with the backend's typed codes, worded by the chat's catalog: `not_entitled`, `window_exhausted` (with `reset_at`), `insufficient_credits` (`needed_credits`), `email_unverified`, `provider_unavailable`.
+- Council's start refuses with the backend's typed codes, worded by the chat's catalog: `not_entitled`, `window_exhausted` and `cost_ceiling_reached` (with `reset_at`), `email_unverified`, `provider_unavailable`.
 - A task's refusals carry `details.code` (§4.1). The form words each one and places it at the field it concerns.
 
 ### 4.1 Backend changes this area made

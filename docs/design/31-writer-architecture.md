@@ -140,7 +140,7 @@ A suggestion is the backend's until decided, so a reload or another visit finds 
 
 ### 8.5 Refusals
 
-The plan or the window (`not_entitled`, `window_exhausted`, `cost_ceiling_reached`, `exceeds_window`, `free_allowance_exhausted`, `rate_limited`, `too_many_actions`): the backend's own words and "See plan and usage". An answer the backend could not use, or a document too large to rewrite whole (`422`, `413`): "Eulen couldn't suggest this change. Try asking in other words, or for a smaller part." A connection failure: "We couldn't get a suggestion.", with the reference.
+The plan or the window (`not_entitled`, `window_exhausted`, `cost_ceiling_reached`, `free_allowance_exhausted`, `rate_limited`, `too_many_actions`): the backend's own words and "See plan and usage". An answer the backend could not use, or a document too large to rewrite whole (`422`, `413`): "Eulen couldn't suggest this change. Try asking in other words, or for a smaller part." A connection failure: "We couldn't get a suggestion.", with the reference.
 
 ## 9. History
 

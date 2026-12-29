@@ -14,7 +14,6 @@ import type { MessageId } from "./messages";
 const PLAN_CODES = new Set([
   "window_exhausted",
   "cost_ceiling_reached",
-  "exceeds_window",
   "free_allowance_exhausted",
   "not_entitled",
 ]);
@@ -23,7 +22,6 @@ const PLAN_CODES = new Set([
 const CODES: Readonly<Record<string, MessageId>> = {
   window_exhausted: "conversation.error.allowance",
   cost_ceiling_reached: "conversation.error.limit",
-  exceeds_window: "conversation.error.exceedsAllowance",
   free_allowance_exhausted: "conversation.error.freeAllowance",
   not_entitled: "conversation.error.notEntitled",
   too_many_actions: "conversation.error.tooManyActions",

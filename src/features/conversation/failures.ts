@@ -24,7 +24,6 @@ const CODES: Readonly<Record<string, MessageId>> = {
   read_only: "conversation.error.readOnly",
   not_entitled: "conversation.error.notEntitled",
   window_exhausted: "conversation.error.allowance",
-  exceeds_window: "conversation.error.exceedsAllowance",
   too_many_actions: "conversation.error.tooManyActions",
   rate_limited: "conversation.error.tooManyActions",
   queue_full: "conversation.error.queueFull",

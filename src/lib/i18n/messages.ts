@@ -305,8 +305,6 @@ const en = {
   "conversation.error.allowance": "You’ve used your allowance for now. Try again later.",
   "conversation.error.allowance.until":
     "You’ve used your allowance for now. You can continue after {time}.",
-  "conversation.error.exceedsAllowance":
-    "This needs more than your plan’s allowance can hold at once, so waiting won’t make room for it.",
   "conversation.error.tooLong":
     "This message is too long to work with. Try breaking it into smaller pieces.",
   "conversation.error.notFound": "This chat isn’t available anymore.",
@@ -801,8 +799,8 @@ const en = {
   "attachment.error.noContent": "There’s nothing in this file Eulen can read.",
   "attachment.error.notReceived": "This file didn’t finish uploading. Try again.",
   "attachment.error.notStarted": "Eulen couldn’t start reading this file. Try again.",
-  "attachment.error.allowance":
-    "Reading this file needs more of your allowance than you have now. Try a smaller file, or try again later.",
+  "attachment.error.limit":
+    "Reading this file would take you past your usage limit for now. Try a smaller file, or try again later.",
   "attachment.error.interrupted": "Reading this file stopped before it finished. Try again.",
   "attachment.error.generic": "Eulen couldn’t read this file.",
   "attachment.error.tooLarge": "This file is larger than {size}, the most you can attach.",
@@ -1224,8 +1222,6 @@ const en = {
   "billing.confirmed.changed": "Your plan is now {plan}.",
 
   "chat.limit.addCredits": "Add credits",
-  "chat.limit.exceeds":
-    "This needs more than your plan’s allowance holds. Extra credits can cover it.",
   "settings.plan.description": "Your plan, what’s left of your allowance, and billing settings.",
 
   // ---------- Chat: finding conversations, memory under an answer, the context line (20-chat.md §15–§17) ----------
@@ -1538,8 +1534,6 @@ const ar: Record<MessageId, string> = {
   "conversation.error.limit.until": "بلغت حدّ الاستخدام حاليًا. يمكنك المتابعة بعد {time}.",
   "conversation.error.allowance": "استنفدت رصيدك حاليًا. حاول مرة أخرى لاحقًا.",
   "conversation.error.allowance.until": "استنفدت رصيدك حاليًا. يمكنك المتابعة بعد {time}.",
-  "conversation.error.exceedsAllowance":
-    "يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك دفعةً واحدة، لذا لن يُتيحه الانتظار.",
   "conversation.error.tooLong": "هذه الرسالة أطول من أن يُتعامل معها. جرّب تقسيمها إلى أجزاء أصغر.",
   "conversation.error.notFound": "هذه المحادثة لم تعد متاحة.",
   "conversation.error.readOnly": "يمكنك قراءة هذه المحادثة، لكن لا يمكنك الكتابة فيها.",
@@ -2027,8 +2021,8 @@ const ar: Record<MessageId, string> = {
   "attachment.error.noContent": "لا يحتوي هذا الملف على شيء يستطيع Eulen قراءته.",
   "attachment.error.notReceived": "لم يكتمل رفع هذا الملف. حاول مرة أخرى.",
   "attachment.error.notStarted": "تعذّر على Eulen بدء قراءة هذا الملف. حاول مرة أخرى.",
-  "attachment.error.allowance":
-    "تحتاج قراءة هذا الملف إلى رصيد أكثر مما لديك الآن. جرّب ملفًا أصغر، أو حاول لاحقًا.",
+  "attachment.error.limit":
+    "قراءة هذا الملف تتجاوز بك حدّ الاستخدام حاليًا. جرّب ملفًا أصغر، أو حاول لاحقًا.",
   "attachment.error.interrupted": "توقفت قراءة هذا الملف قبل أن تكتمل. حاول مرة أخرى.",
   "attachment.error.generic": "تعذّر على Eulen قراءة هذا الملف.",
   "attachment.error.tooLarge": "حجم هذا الملف أكبر من {size}، وهو أقصى ما يمكنك إرفاقه.",
@@ -2447,7 +2441,6 @@ const ar: Record<MessageId, string> = {
   "billing.confirmed.changed": "أصبحت خطتك {plan}.",
 
   "chat.limit.addCredits": "إضافة أرصدة",
-  "chat.limit.exceeds": "يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك. يمكن أن تغطيه الأرصدة الإضافية.",
   "settings.plan.description": "خطتك، وما تبقّى من رصيدك، وإعدادات الفوترة.",
 
   // ---------- المحادثة: العثور على المحادثات، والذاكرة تحت الإجابة، وتلميح الدراسة (20-chat.md §15–§17) ----------

@@ -92,7 +92,7 @@ Each submitted card is `{card_id, answer?, correct?, confident?}`: `answer` for 
 ### 6.3 Refusals and their words
 
 - `invalid_scope` (400) on a write: the backend's own message, in the account's language, under the control that sent it.
-- Generation: `window_exhausted`, `cost_ceiling_reached` (with `reset_at`), `exceeds_window`, `free_allowance_exhausted`, `not_entitled`, `too_many_actions`, `rate_limited`: the backend's message where it sent one, with a link to Plan and usage; the catalog's words otherwise (B §9).
+- Generation: `window_exhausted`, `cost_ceiling_reached` (with `reset_at`), `free_allowance_exhausted`, `not_entitled`, `too_many_actions`, `rate_limited`: the backend's message where it sent one, with a link to Plan and usage; the catalog's words otherwise (B §9).
 - `not_found` on a set or an attempt: said in place ("This set isn't here"), with a way back to the list.
 - Network and timeout: in place, Try again, the reference (`X-Correlation-ID`) copyable.
 

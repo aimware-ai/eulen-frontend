@@ -19,13 +19,13 @@ const REASONS: Readonly<Record<string, MessageId>> = {
   no_content: "attachment.error.noContent",
   upload_not_received: "attachment.error.notReceived",
   not_dispatched: "attachment.error.notStarted",
-  insufficient_credits: "attachment.error.allowance",
+  insufficient_credits: "attachment.error.limit",
   interrupted: "attachment.error.interrupted",
 };
 
 /**
  * The reasons a second try can change: the bytes did not arrive, the reading never started or stopped
- * part-way, or the allowance was short (it refills). The others are about the file itself.
+ * part-way, or the usage limit had no room for it (it lifts). The others are about the file itself.
  */
 const RETRYABLE_REASONS: ReadonlySet<string> = new Set([
   "upload_not_received",
