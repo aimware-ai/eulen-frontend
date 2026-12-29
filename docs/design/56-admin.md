@@ -45,7 +45,7 @@ Under it: whether they can use Eulen (suspend, close, let back in; what they are
 
 **Opening one** is a single sentence: for whom, with how many seats, until when, at what discount, because. The discount is the price list's own; one agreed above it can be written only where the API allows it.
 
-**Keys** are shown once, because Eulen keeps only what recognises them. Until they are copied or saved, leaving asks first, and so does signing out. If the answer carrying them is lost, the page says so and leads to new ones: for a new institution all of them, for added seats those seats' alone, so keys already given out keep working.
+**Keys** are shown once, because Eulen keeps only what recognises them. Until they are copied or saved, leaving asks first, and so do signing out and a session that ends. If the answer carrying them is lost, the page says so and leads to new ones: for a new institution all of them, for added seats those seats' alone, so keys already given out keep working. Replacing unused keys can always be kept to the seats of one entry in the record, whichever list was lost and whenever.
 
 **Nothing is sold twice.** Sending either again after a lost answer is safe. An institution's id is chosen once, when the page to open it is, and the API opens one under it. Added seats are sent as the total they make, counted from the pool as it was when the act was opened. Where the pool turns out to hold that many already, the record says whose addition it was, and the page says either that the seats are there without their keys or that nothing was added.
 

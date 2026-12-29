@@ -12,7 +12,6 @@ import { useAnnounce } from "../components/announce";
 import { Record } from "../components/record";
 import { Loading, Problem } from "../components/states";
 import { Truth } from "../components/truth";
-import { AdminError } from "../lib/api";
 import { endOfDay, monthsFromToday, tomorrow, useDates } from "../lib/dates";
 import type { AdminMessageId } from "../lib/messages";
 import {
@@ -48,6 +47,8 @@ type Length = (typeof LENGTHS)[number]["id"];
 
 type Sentence = RefObject<HTMLHeadingElement | null>;
 type StandingAct = Standing["history"][number];
+/** What came of an email sent again: it went, nobody can say so, or there was no longer one to send. */
+type Resent = "sent" | "unsent" | "changed";
 
 export function AccountPage({ userId }: { userId: string }) {
   const overview = useQuery(accountQuery(userId));
@@ -130,15 +131,16 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
     return queryClient.invalidateQueries({ queryKey: accountQuery(userId).queryKey });
   };
 
-  /** Tries the last act's email once more, which is the same act sent again. True once it has gone. */
-  async function sendEmailAgain(shown: StandingAct): Promise<boolean> {
+  /** Tries the last act's email once more, which is the same act sent again. */
+  async function sendEmailAgain(shown: StandingAct): Promise<Resent> {
     // Read first: after a colleague has let them back in, the same act would shut them out again.
     const { history } = await queryClient.fetchQuery({ ...standingQuery(userId), staleTime: 0 });
     const [last] = history;
     if (last === undefined || last.at !== shown.at) {
-      throw new AdminError("refused", { detail: t("standing.resend.changed") });
+      void queryClient.invalidateQueries({ queryKey: accountQuery(userId).queryKey });
+      return "changed";
     }
-    if (last.emailed_at !== null) return true;
+    if (last.emailed_at !== null) return "sent";
     const { action, evidence } = last;
     const reason = { en: last.reason_en ?? "", ar: last.reason_ar ?? "" };
     const { emailed, account: next } = await (
@@ -146,11 +148,11 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
         ? reopen(userId, evidence)
         : shutOut(userId, action === "closed" ? "close" : "suspend", { evidence, reason })
     ).catch((error: unknown) => {
-      void queryClient.invalidateQueries({ queryKey: standingQuery(userId).queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["account", userId] });
       throw error;
     });
     await storeStanding(next);
-    return emailed;
+    return emailed ? "sent" : "unsent";
   }
 
   function open(next: Act) {
@@ -233,7 +235,7 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
                 >
                   <Clause word={t("give.lasting")}>
                     {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of chips, not a form's own fieldset. */}
-                    <div className="admin-lengths" role="group" aria-label={t("give.lastingLabel")}>
+                    <div className="admin-choices" role="group" aria-label={t("give.lastingLabel")}>
                       {LENGTHS.map(({ id, label }) => (
                         <Chip
                           key={id}
@@ -435,7 +437,7 @@ function StandingTruth({
     evidence: string,
   ) => Promise<void>;
   onReopen: (evidence: string) => Promise<void>;
-  onSendAgain: (act: StandingAct) => Promise<boolean>;
+  onSendAgain: (act: StandingAct) => Promise<Resent>;
 }) {
   const t = useT();
   const dates = useDates();
@@ -446,8 +448,8 @@ function StandingTruth({
   const announce = useAnnounce();
   const [sending, setSending] = useState(false);
   const [unsent, setUnsent] = useState<string | null>(null);
-  const suspended = standing?.suspended_at ?? account.suspended_at;
-  const closed = standing?.closed_at ?? account.closed_at;
+  // The account's own card says it too, and speaks only until the standing itself has been read.
+  const { suspended_at: suspended, closed_at: closed } = standing ?? account;
   const kind = act?.kind === "suspend" || act?.kind === "close" ? act.kind : null;
   const last = standing?.history[0];
 
@@ -462,21 +464,25 @@ function StandingTruth({
   async function sendAgain(told: StandingAct) {
     setSending(true);
     setUnsent(null);
+    let outcome: Resent = "unsent";
     let problem: string | null = null;
     try {
-      if (!(await onSendAgain(told))) problem = t("standing.resend.failed");
+      outcome = await onSendAgain(told);
+      if (outcome === "unsent") problem = t("standing.resend.failed");
+      if (outcome === "changed") problem = t("standing.resend.changed");
     } catch (error) {
       problem = failureText(t, error);
     }
     setSending(false);
     setUnsent(problem);
-    if (problem !== null) {
+    if (problem === null) {
+      cue("success", { emphasis: "subtle" });
+      announce(t("standing.resend.done"));
+    } else {
       cue("error");
-      return;
     }
-    cue("success", { emphasis: "subtle" });
-    announce(t("standing.resend.done"));
-    requestAnimationFrame(() => sentence.current?.focus());
+    // The button goes with the email it was for, so the keyboard moves to the sentence before it does.
+    if (outcome !== "unsent") requestAnimationFrame(() => sentence.current?.focus());
   }
 
   const writing =

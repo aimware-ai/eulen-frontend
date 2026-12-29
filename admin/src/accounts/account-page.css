@@ -79,12 +79,6 @@
   white-space: pre-line;
 }
 
-.admin-lengths {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-2);
-}
-
 .admin-both {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

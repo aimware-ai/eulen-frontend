@@ -86,6 +86,13 @@
   color: var(--color-text-secondary);
 }
 
+/* A row of chips, one of them chosen. */
+.admin-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+}
+
 .admin-clause-note {
   margin: 0;
   font-size: var(--type-footnote-size);

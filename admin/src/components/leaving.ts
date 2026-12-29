@@ -1,7 +1,8 @@
 let guard: (() => Promise<boolean>) | null = null;
 
 /**
- * What asks before something on the page is lost to an act the router does not see, which is signing out.
+ * What asks before something on the page is lost to what the router does not see: signing out, or a
+ * session that has ended.
  * One at a time: the page has one such thing, keys nobody has kept yet.
  */
 export function askBeforeLeaving(ask: () => Promise<boolean>): () => void {

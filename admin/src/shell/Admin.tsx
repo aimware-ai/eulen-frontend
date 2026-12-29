@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../../src/components/button";
 import { StateMessage } from "../../../src/components/state-message";
 import { failureText } from "../components/act-form";
+import { mayLeave } from "../components/leaving";
 import { onSessionEnd } from "../lib/api";
 import { leaveSession, sessionQuery } from "../lib/queries";
 import { useT } from "../lib/t";
@@ -29,8 +30,12 @@ export function Admin() {
   useEffect(
     () =>
       onSessionEnd(() => {
-        setReason("ended");
-        leaveSession(queryClient);
+        // Keys nobody has kept yet stay on screen until whoever is there has kept or given them up.
+        void mayLeave().then((leave) => {
+          if (!leave) return;
+          setReason("ended");
+          leaveSession(queryClient);
+        });
       }),
     [queryClient],
   );

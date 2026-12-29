@@ -157,7 +157,6 @@ export const NORTH: z.input<typeof institutionDetailSchema> = {
   admin_email: "huda@north.example",
   admin_deleted: false,
   events: [
-    { ...event, event_id: "e2", kind: "seats_added", seats: 10, at: days(-20) },
     {
       ...event,
       event_id: "e1",
@@ -166,6 +165,7 @@ export const NORTH: z.input<typeof institutionDetailSchema> = {
       paid_through: days(200),
       at: days(-100),
     },
+    { ...event, event_id: "e2", kind: "seats_added", seats: 10, at: days(-20) },
   ],
 };
 /** The same, once two seats are added for "Two more joined.". */
@@ -256,7 +256,10 @@ export async function useConsole(
     ...Object.fromEntries(
       Object.entries(ACCOUNTS).flatMap(([id, body]) => [
         [`GET /accounts/${id}`, { body }],
-        [`GET /accounts/${id}/standing`, { body: STANDING }],
+        [
+          `GET /accounts/${id}/standing`,
+          { body: { ...STANDING, suspended_at: body.account.suspended_at } },
+        ],
         [`GET /accounts/${id}/picture`, { body: PICTURE }],
       ]),
     ),

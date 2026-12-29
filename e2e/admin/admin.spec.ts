@@ -289,13 +289,13 @@ test("seats whose adding got no answer are never added twice, and their lost key
   ]);
 });
 
-test("seats a colleague added first are not said to be this person's", async ({
+test("seats added meanwhile elsewhere, in another tab too, are not taken for ones whose keys were lost", async ({
   page,
   context,
 }) => {
   await useConsole(context, {
     "PUT /institutions/north/seats": {
-      body: { changed: false, institution: { ...NORTH, seats: 42 }, activation_keys: [] },
+      body: { changed: false, institution: NORTH_ADDED, activation_keys: [] },
     },
     "GET /institutions/north": { body: NORTH },
   });
@@ -304,6 +304,26 @@ test("seats a colleague added first are not said to be this person's", async ({
     "Nothing was added: North University already has 42 seats.",
   );
   await expect(page.getByText("never arrived")).toHaveCount(0);
+});
+
+test("the keys of one addition are replaced alone, whenever that is needed", async ({
+  page,
+  context,
+}) => {
+  const sent = await useConsole(context, {
+    "POST /institutions/north/keys": {
+      body: { changed: true, institution: NORTH, activation_keys: KEYS },
+    },
+  });
+  await page.goto("/institutions/north");
+  await button(page, "Replace unused keys").click();
+  await expect(button(page, "All of them")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "The first 30")).toBeVisible();
+  await page.getByRole("button", { name: /^10 added / }).click();
+  await reason(page).fill("That list was mislaid.");
+  await button(page, "Replace their keys").click();
+  await expect(page.getByRole("heading", { name: "2 keys, shown only now" })).toBeFocused();
+  expect(changes(sent)).toEqual([{ event_id: "e2", evidence: "That list was mislaid." }]);
 });
 
 test("someone shut out is the sentence the keyboard goes to, and an email that did not go is sent again", async ({
@@ -353,6 +373,45 @@ test("someone shut out is the sentence the keyboard goes to, and an email that d
     evidence: act.evidence,
   };
   expect(changes(sent)).toEqual([body, body]);
+});
+
+test("an email is not sent again once a colleague has let them back in, and the page says how it stands", async ({
+  page,
+  context,
+}) => {
+  const suspended = {
+    action: "suspended",
+    reason_en: "Shared an account.",
+    reason_ar: "شارك حسابًا.",
+    operator: "nour@staff.example",
+    evidence: "Ticket 12.",
+    at: days(-1),
+    emailed_at: null,
+  };
+  const reopened = {
+    ...suspended,
+    action: "reopened",
+    reason_en: null,
+    reason_ar: null,
+    at: days(0),
+    emailed_at: days(0),
+  };
+  let standing: typeof STANDING = {
+    suspended_at: suspended.at,
+    closed_at: null,
+    history: [suspended],
+  };
+  const sent = await useConsole(context, {
+    "GET /accounts/suspended/standing": () => ({ body: standing }),
+  });
+  await page.goto("/accounts/suspended");
+  await expect(button(page, "Send the email again")).toBeVisible();
+  standing = { suspended_at: null, closed_at: null, history: [reopened, suspended] };
+  await button(page, "Send the email again").click();
+  await expect(page.getByRole("alert")).toContainText("This changed while the page was open");
+  await expect(page.getByRole("heading", { name: /can use Eulen$/ })).toBeFocused();
+  await expect(button(page, "Let them back in")).toHaveCount(0);
+  expect(changes(sent)).toEqual([]);
 });
 
 test("what the API could never take is caught beside its field, and a rejected form is said to have changed nothing", async ({
@@ -497,6 +556,32 @@ test("signing out asks first while keys are unsaved, and says when it may not ha
   await asks.getByRole("button", { name: "Leave them" }).click();
   await expect(page.getByRole("alert")).toContainText("You may still be signed in");
   await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
+});
+
+test("a session that ends while keys are unsaved leaves them on screen until they are given up", async ({
+  page,
+  context,
+}) => {
+  let ended = false;
+  await useConsole(context, {
+    "PUT /institutions/north/seats": {
+      body: { changed: true, institution: NORTH_ADDED, activation_keys: KEYS },
+    },
+    "GET /institutions/north": () => (ended ? SIGNED_OUT : { body: NORTH }),
+  });
+  await addTwoSeats(page);
+  await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
+  ended = true;
+  // Coming back to the tab reads the page again.
+  await page.clock.install();
+  await page.clock.fastForward(11_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  const asks = page.getByRole("alertdialog", { name: "Leave without the keys?" });
+  await expect(asks).toBeVisible();
+  await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
+  await page.clock.runFor(1000);
+  await asks.getByRole("button", { name: "Leave them" }).click();
+  await expect(page.getByRole("heading", { name: "You were signed out" })).toBeVisible();
 });
 
 test("an address that is not a page's shows one that is, and Back works", async ({

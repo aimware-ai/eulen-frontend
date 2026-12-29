@@ -287,6 +287,15 @@ export const ADMIN_MESSAGES = {
     "{count, plural, one {The unused key stops} other {All # unused keys stop}} working at once, and you get new ones. Seats already taken are not touched.",
   "seats.keys.submit": "Replace {count, plural, one {# key} other {# keys}}",
   "seats.keys.pending": "Replacing",
+  "seats.batch.label": "Whose keys",
+  "seats.batch.all": "All of them",
+  "seats.batch.first": "The first {count, number}",
+  "seats.batch.added": "{count, number} added {when}",
+  "seats.batch.title":
+    "Replace the unused keys of {count, plural, one {# seat} other {these # seats}}",
+  "seats.batch.note":
+    "The seats among them that nobody has taken get new keys, and the old ones stop working at once. Every other key keeps working.",
+  "seats.batch.submit": "Replace their keys",
   "seats.keys.done": "The new keys are on the page.",
   "seats.keys.none": "Nothing was replaced: none of those keys is still unused.",
   "seats.keys.noAnswer":

@@ -34,6 +34,7 @@ import type { InstitutionDetail, InstitutionEvent, PaidTier } from "../lib/schem
 import { type Translate, useT } from "../lib/t";
 import { Discount } from "./Discount";
 import { IssuedKeys } from "./IssuedKeys";
+import { KeyBatches, seatBatches } from "./KeyBatches";
 import { MOST_SEATS } from "./OpenInstitution";
 import { SeatHall } from "./SeatHall";
 import "./institution-page.css";
@@ -67,6 +68,9 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
   // The institution as it was when seats began to be added. The total is counted from it, never from
   // what the page shows now, so sending it again after a lost answer adds nothing twice.
   const [before, setBefore] = useState(data);
+  const unanswered = useRef(false);
+  // Whose keys are replaced: one addition's, by its entry in the record, or null for every unused key.
+  const [batch, setBatch] = useState<string | null>(null);
   const [adding, setAdding] = useState<number | null>(null);
   const [discount, setDiscount] = useState<number | null>(null);
   const [until, setUntil] = useState<string | null>(null);
@@ -86,6 +90,8 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
   });
   const [lostNow] = lost;
   const lostCount = lostNow?.seats ?? 0;
+  const batches = seatBatches(data.events);
+  const chosen = batches.find(({ event_id }) => event_id === batch);
 
   const store = (next: InstitutionDetail) => {
     queryClient.setQueryData(institutionQuery(id).queryKey, next);
@@ -98,6 +104,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
         // No answer came, or the pool is not what the page showed: the institution says how it stands.
         const failed = error instanceof AdminError ? error.kind : null;
         if (failed !== "no_answer" && failed !== "refused") throw error;
+        if (failed === "no_answer") unanswered.current = true;
         const there = await queryClient
           .fetchQuery({ ...institutionQuery(id), staleTime: 0 })
           .catch(() => {
@@ -109,41 +116,44 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
     );
     const { institution: next, activation_keys: given } = answer;
     await store(next);
+    // Only where one sent from here got no answer: their own additions elsewhere came with their keys.
     const known = new Set(before.events.map(({ event_id }) => event_id));
     const added = next.events.filter(
       ({ event_id, kind, actor }) =>
-        kind === "seats_added" && actor === staff && !known.has(event_id),
+        unanswered.current && kind === "seats_added" && actor === staff && !known.has(event_id),
     );
     // The latest is the one just answered. Any other was carried out without an answer.
-    const unanswered = given.length > 0 ? added.slice(0, -1) : added;
-    if (given.length === 0 && unanswered.length === 0) {
+    const keyless = given.length > 0 ? added.slice(0, -1) : added;
+    if (given.length === 0 && keyless.length === 0) {
       setBefore(next);
       throw new AdminError("refused", {
         detail: t("seats.add.already", { name, count: next.seats }),
       });
     }
-    setLost((earlier) => [...earlier, ...unanswered]);
+    setLost((earlier) => [...earlier, ...keyless]);
     if (given.length > 0) setKeys(given);
     announce(
       given.length > 0
         ? t("seats.add.done", { name })
-        : t("seats.lost", { count: unanswered[0]?.seats ?? 0 }),
+        : t("seats.lost", { count: keyless[0]?.seats ?? 0 }),
     );
   }
 
   async function replace(evidence: string) {
-    const answer = await replaceKeys(id, { event_id: lostNow?.event_id ?? null, evidence });
+    const answer = await replaceKeys(id, { event_id: batch, evidence });
     await store(answer.institution);
     if (answer.activation_keys.length === 0) {
       throw new AdminError("refused", { detail: t("seats.keys.none") });
     }
-    setLost(lost.slice(1));
+    setLost(batch === null ? [] : lost.filter(({ event_id }) => event_id !== batch));
     setKeys(answer.activation_keys);
     announce(t("seats.keys.done"));
   }
 
   function start(next: Act) {
     setBefore(data);
+    unanswered.current = false;
+    setBatch(lostNow?.event_id ?? null);
     setAdding(null);
     setDiscount(null);
     setEmail("");
@@ -276,19 +286,32 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                 noAnswer={t("seats.keys.noAnswer")}
                 act={replace}
                 onClose={(done) => close(done, seatsSentence)}
-                {...(lostNow === undefined
+                {...(chosen === undefined
                   ? {
                       title: t("seats.keys.title", { count: open }),
                       note: t("seats.keys.note", { count: open }),
                       submitLabel: t("seats.keys.submit", { count: open }),
                       destructive: true,
                     }
-                  : {
-                      title: t("seats.lost.title", { count: lostCount }),
-                      note: t("seats.lost.note"),
-                      submitLabel: t("seats.lost.submit", { count: lostCount }),
-                    })}
-              />
+                  : chosen.event_id === lostNow?.event_id
+                    ? {
+                        title: t("seats.lost.title", { count: lostCount }),
+                        note: t("seats.lost.note"),
+                        submitLabel: t("seats.lost.submit", { count: lostCount }),
+                      }
+                    : {
+                        title: t("seats.batch.title", { count: chosen.seats ?? 0 }),
+                        note: t("seats.batch.note"),
+                        submitLabel: t("seats.batch.submit"),
+                        destructive: true,
+                      })}
+              >
+                {batches.length < 2 ? null : (
+                  <Clause word={t("open.for")}>
+                    <KeyBatches batches={batches} value={batch} onValueChange={setBatch} />
+                  </Clause>
+                )}
+              </ActForm>
             ) : null
           }
         >
