@@ -10,6 +10,7 @@ import { Segment, SegmentedControl } from "../../../src/components/segmented-con
 import { StateMessage } from "../../../src/components/state-message";
 import { useRouterAnchor } from "../../../src/features/chat/anchor";
 import { ActForm, Clause } from "../components/act-form";
+import { toPageStart } from "../components/page-start";
 import { PerchedEulen } from "../components/perch";
 import { AdminError } from "../lib/api";
 import { endOfDay, monthsFromToday, tomorrow, useDates } from "../lib/dates";
@@ -60,6 +61,7 @@ export function OpenInstitution() {
           <StateMessage
             tone="failure"
             character="failed"
+            headingLevel={1}
             title={t("open.lost", { name: opened.name })}
             description={t("open.lostNote")}
             action={
@@ -74,6 +76,11 @@ export function OpenInstitution() {
           />
         ) : (
           <>
+            <header className="admin-institution-head">
+              <h1>
+                <bdi>{opened.name}</bdi>
+              </h1>
+            </header>
             <div className="admin-institution-hall">
               <SeatHall seats={opened.keys.length} taken={0}>
                 <PerchedEulen />
@@ -95,6 +102,7 @@ export function OpenInstitution() {
       </div>
       <ActForm
         title={t("open.title")}
+        headingLevel={1}
         submitLabel={t("open.submit")}
         pendingLabel={t("open.pending")}
         check={() => {
@@ -131,6 +139,8 @@ export function OpenInstitution() {
               throw error;
             }
             setOpened({ name: title, keys: null });
+            // The form is gone, and the keyboard with it.
+            requestAnimationFrame(toPageStart);
           }
           await queryClient.invalidateQueries({ queryKey: institutionsQuery.queryKey });
         }}

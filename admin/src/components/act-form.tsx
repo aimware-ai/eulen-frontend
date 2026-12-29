@@ -76,6 +76,8 @@ export interface ActFormProps {
   children?: ReactNode;
   submitLabel: string;
   pendingLabel: string;
+  /** The title's level in the page's outline. Default 3, under the answer it changes. */
+  headingLevel?: 1 | 2 | 3;
   /** Takes something away from someone. */
   destructive?: boolean;
   /** Checks the act's own clauses and shows what is missing beside them; true when all is there. */
@@ -102,6 +104,7 @@ export function ActForm({
   children,
   submitLabel,
   pendingLabel,
+  headingLevel = 3,
   destructive = false,
   resident = false,
   check,
@@ -111,6 +114,7 @@ export function ActForm({
   const t = useT();
   const queryClient = useQueryClient();
   const setMood = useSetMood();
+  const Heading = `h${headingLevel}` as const;
   const headingId = useId();
   const form = useRef<HTMLFormElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
@@ -199,9 +203,9 @@ export function ActForm({
         onClose(false);
       }}
     >
-      <h3 id={headingId} className="admin-act-title">
+      <Heading id={headingId} className="admin-act-title">
         {title}
-      </h3>
+      </Heading>
       {note === undefined ? null : <p className="admin-act-note">{note}</p>}
       <div className="admin-act-clauses">
         {children}

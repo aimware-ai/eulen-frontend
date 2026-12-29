@@ -5,7 +5,8 @@
 # by digest to the images eulen-backend's own CI runs. Two services stand in for the outside world at
 # the backend's external boundaries, and nothing else does: a scripted model provider
 # (`provider/server.mjs`), unless real provider settings are given (README.md beside this file), and
-# Stripe (`stripe/server.mjs`), with its payment page behind a local TLS edge (`stripe-edge`).
+# Stripe (`stripe/server.mjs`), with its payment page behind a local TLS edge (`stripe-edge`). Eulen's
+# admin stands in front of the backend's own console service (`admin`, `console`).
 #
 #   node e2e/backend-stack/up.mjs        # keys, then `docker compose ... up --build --wait`
 #   pnpm test:backend
@@ -13,7 +14,7 @@
 #
 # `up.mjs` writes `.env` beside this file (ignored by git), which Compose reads for the `${...}` values
 # below: fresh keys for the scripted provider, the Stripe stand-in (its secret key and webhook signing
-# secret) and the operator surface. A real provider's settings come from the shell's environment
+# secret), the operator surface and the staff's sessions. A real provider's settings come from the shell's environment
 # alone, so its key is never written to disk.
 name: eulen-backend-e2e
 
@@ -379,3 +380,61 @@ services:
         condition: service_healthy
       provider:
         condition: service_healthy
+
+  # `Procfile` `console`: the staff's own sign-in and every call the admin makes, signed for the API's
+  # operator surface. It reaches the API alone, and holds nothing else's settings. Nobody signs in with
+  # Google here: the tests sign a session with this stack's secret (`e2e/backend/console.ts`).
+  console:
+    <<: *backend-image
+    command:
+      [
+        "uvicorn",
+        "eulen.console.main:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8100",
+      ]
+    environment:
+      CONSOLE_PUBLIC_URL: http://localhost:8083
+      CONSOLE_GOOGLE_CLIENT_ID: e2e.apps.googleusercontent.com
+      CONSOLE_GOOGLE_CLIENT_SECRET: e2e-not-a-secret
+      CONSOLE_STAFF_EMAILS: '["nour@staff.example"]'
+      CONSOLE_SESSION_SECRET: ${CONSOLE_SESSION_SECRET}
+      CONSOLE_API_URL: http://backend-api:8000
+      ADMIN_API_SECRET: ${ADMIN_API_SECRET}
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=3)",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The admin's production image (`admin/Dockerfile`), as it is deployed: its pages, and `/api` passed on
+  # to the console.
+  admin:
+    image: eulen-admin-e2e:local
+    build:
+      context: ../..
+      dockerfile: admin/Dockerfile
+    environment:
+      CONSOLE_URL: http://console:8100
+    depends_on:
+      console:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

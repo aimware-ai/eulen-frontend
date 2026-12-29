@@ -25,6 +25,7 @@
     "playwright.app.config.ts",
     "playwright.backend.config.ts",
     "playwright.site.config.ts",
+    "playwright.admin.config.ts",
     ".size-limit.ts",
     "e2e",
     "build-tools"

@@ -42,6 +42,12 @@ export const sessionQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY,
 });
 
+/** Shows the door. What was read under the session goes with it, and nothing stays on this device. */
+export function leaveSession(queryClient: QueryClient): void {
+  queryClient.setQueryData(sessionQuery.queryKey, null);
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "session" });
+}
+
 /* ---------- Accounts ---------- */
 
 export const findAccounts = (email: string) =>

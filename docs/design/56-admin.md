@@ -1,6 +1,6 @@
 # The admin: accounts, institutions, announcements
 
-status: draft, first previewable build, 2026-12-29. The founders asked for the design and the build in one step, so this brief records the direction instead of preceding it (`CLAUDE.md` §4.1); they approve it on the preview
+status: approved by the founders on 2026-12-29, on the first previewable build. They asked for the design and the build in one step, so this brief records the direction instead of preceding it (`CLAUDE.md` §4.1)
 inputs: the founders' plan and access rules of 2026-12-29; `eulen-backend` `eulen/console/` and the operator modules behind it; `02-direction.md`; `17-character.md`; `32-sound.md`
 unknowns: none
 grounding: WCAG 1.4.1, WCAG 1.4.10, WCAG 2.1.1, WCAG 2.4.3, WCAG 2.5.8, WCAG 3.3.1, WCAG 4.1.3
@@ -57,3 +57,10 @@ A spread of two facing pages, English and Arabic, with Eulen at the fold. The wo
 - **Sound** is the app's own cues: a find `ready`, a plan or a stretch `select`, an act done `success`, an act that takes something away `close`, a refusal `error`.
 - **One new token:** `--motion-line` (700 ms), the time the plan line takes to draw itself once.
 - **`Rail`** takes New chat and the conversations as optional parts.
+
+## 9. How it is served and tested
+
+- **Its own image** (`admin/Dockerfile`) and its own Railway service at `admin.eulen.ai` (`FRONTEND_TECH_STACK.md` §8.3). Caddy serves the built pages and passes `/api` to the console over Railway's private network (`CONSOLE_URL`), so the browser talks to one origin and the console has no public address. The staff list, the session and every rule live in the console and the API; nothing in these pages is a secret or a decision.
+- **No answer is not a refusal.** When a change gets no answer (the network, or the web server's own `502`), the page says it may or may not have happened, reads itself again, and never sends it twice.
+- **The keyboard's start.** Another page's heading takes the keyboard, at once or as soon as the page has loaded, unless the page starts at a field.
+- **Tested** against the production image in Chromium, Firefox and WebKit (`e2e/admin`: every screen under the enforced policy, axe in light, dark and more contrast, 320 px and large text, the acts by keyboard, a session ending, no console), and against the real console and API (`e2e/backend/admin.spec.ts`). Google's own page is the one part no test goes through.

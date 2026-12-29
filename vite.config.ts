@@ -391,6 +391,8 @@ export default defineConfig(({ command, mode }) => {
       include: [
         "src/**/*.test.{ts,tsx}",
         "build-tools/**/*.test.ts",
+        "admin/src/**/*.test.{ts,tsx}",
+        "admin/build-tools/**/*.test.ts",
         "site/src/**/*.test.ts",
         "site/build-tools/**/*.test.ts",
       ],

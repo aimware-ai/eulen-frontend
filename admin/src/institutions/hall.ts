@@ -10,6 +10,8 @@ export interface HallPlan {
   /** The hall's own size, in units of one row's depth; the front is at its bottom centre. */
   width: number;
   height: number;
+  /** The side of the largest square that stands at the front clear of the first row. */
+  front: number;
 }
 
 /** The first row's distance from the front, which leaves Eulen its room there. */
@@ -48,7 +50,9 @@ export function planHall(seats: number, most: number): HallPlan {
     }
   }
   const reach = Math.max(SMALLEST, FRONT + rows - 1) + MARK * 1.6;
-  return { places, each, width: reach * 2, height: reach };
+  // Its far corners are the nearest to the row.
+  const front = (FRONT - MARK) / Math.hypot(1, 0.5);
+  return { places, each, width: reach * 2, height: reach, front };
 }
 
 /** Places as one path of circles, so a hall of any size is two or three elements. */

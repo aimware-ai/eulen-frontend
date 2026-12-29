@@ -47,6 +47,12 @@
   inset-inline: 0;
   display: grid;
   justify-items: center;
+  container-type: inline-size;
+}
+
+/* However large the reader's text, Eulen stays clear of the first row. */
+.admin-hall-front > .admin-perched > .eulen-character {
+  --character-size: min(3rem, var(--hall-front) * min(100cqi, 40rem));
 }
 
 .admin-hall > figcaption {

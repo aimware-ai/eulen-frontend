@@ -5,6 +5,7 @@ import { AdminError } from "../lib/api";
 import type { AdminMessageId } from "../lib/messages";
 import { useT } from "../lib/t";
 import { failureText } from "./act-form";
+import { toPageStart } from "./page-start";
 import { PerchedEulen, useSetMood } from "./perch";
 import "./states.css";
 
@@ -17,7 +18,13 @@ export function Loading({ label }: { label: AdminMessageId }) {
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWaited(true), PATIENCE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // Someone waiting at the page's start is taken to its heading, now that it has one.
+      requestAnimationFrame(() => {
+        if (document.activeElement?.id === "main") toPageStart();
+      });
+    };
   }, []);
   return (
     <div className="admin-loading">

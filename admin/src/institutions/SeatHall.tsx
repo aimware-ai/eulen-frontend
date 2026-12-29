@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cssVariables } from "../../../src/lib/layout/css-variables";
 import { useT } from "../lib/t";
 import { MARK, marksPath, planHall } from "./hall";
 import "./seat-hall.css";
@@ -31,7 +32,7 @@ export function SeatHall({
   children,
 }: SeatHallProps) {
   const t = useT();
-  const { places, each, width, height } = planHall(seats + planned, most);
+  const { places, each, width, height, front } = planHall(seats + planned, most);
   // One seat taken shows as one mark, and a hall shows as full only when it is.
   const filled =
     taken === seats
@@ -49,7 +50,11 @@ export function SeatHall({
           />
           <path className="admin-hall-planned" d={marksPath(places.slice(there), MARK)} />
         </svg>
-        {children === undefined ? null : <div className="admin-hall-front">{children}</div>}
+        {children === undefined ? null : (
+          <div className="admin-hall-front" style={cssVariables({ "--hall-front": front / width })}>
+            {children}
+          </div>
+        )}
       </div>
       {each > 1 && children !== undefined ? (
         <figcaption>{t("hall.each", { count: each })}</figcaption>

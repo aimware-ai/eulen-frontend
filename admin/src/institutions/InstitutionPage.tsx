@@ -158,6 +158,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
           writing={
             act === "seats" ? (
               <ActForm
+                headingLevel={2}
                 title={t("seats.add.title", { name })}
                 submitLabel={t("seats.add.submit", { count: adding ?? 0 })}
                 pendingLabel={t("seats.add.pending")}
@@ -204,6 +205,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
               </ActForm>
             ) : act === "keys" ? (
               <ActForm
+                headingLevel={2}
                 title={t("seats.keys.title", { count: open })}
                 note={t("seats.keys.note", { count: open })}
                 submitLabel={t("seats.keys.submit", { count: open })}
@@ -239,6 +241,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
           writing={
             act === "renew" ? (
               <ActForm
+                headingLevel={2}
                 title={t("term.renew.title", { name })}
                 note={lapsed ? t("term.renew.noteLapsed") : t("term.renew.note")}
                 submitLabel={t("term.renew.submit")}
@@ -269,6 +272,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
               </ActForm>
             ) : act === "lapse" ? (
               <ActForm
+                headingLevel={2}
                 title={t("term.lapse.title", { name })}
                 note={
                   data.paid_through === null
@@ -303,6 +307,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
           writing={
             act === "admin" ? (
               <ActForm
+                headingLevel={2}
                 title={t("admin.name.title", { name })}
                 note={t(data.admin_email === null ? "admin.name.note" : "admin.change.note")}
                 submitLabel={t("admin.name.submit")}

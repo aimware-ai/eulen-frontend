@@ -125,6 +125,7 @@ function Spread({
   return (
     <ActForm
       title={t("publish.title")}
+      headingLevel={2}
       note={t("publish.note")}
       submitLabel={t("publish.submit")}
       pendingLabel={t("publish.pending")}

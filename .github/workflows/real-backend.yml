@@ -1,7 +1,7 @@
 name: Real backend
 
-# The conversation engine, the Chat screen, and plans, usage and billing against a real eulen-backend
-# (CLAUDE.md §9, "Real backend"; FRONTEND_TECH_STACK.md §3.13): eulen-backend's API and workers,
+# The conversation engine, the Chat screen, plans, usage and billing, and the staff's admin against a
+# real eulen-backend (CLAUDE.md §9, "Real backend"; FRONTEND_TECH_STACK.md §3.13): eulen-backend's API and workers,
 # Postgres, Redis, object storage and GoTrue, with a scripted model provider and a Stripe stand-in as the
 # two doubles, each at the backend's external boundary (e2e/backend-stack). eulen-backend is a private repository,
 # which this repository's own token cannot read, so the workflow needs a read-only token for it in the

@@ -100,6 +100,8 @@ function failureOf(status: number, body: unknown): AdminError {
       typeof detail === "string" ? { detail } : { code: detail.code, detail: detail.message };
     return new AdminError(status === 404 ? "not_found" : "refused", { status, ...words });
   }
+  // The web server in front of the console got no answer from it, which may have come after the change.
+  if (status === 502 || status === 504) return new AdminError("no_answer", { status });
   return new AdminError(status === 404 ? "not_found" : "unexpected", { status });
 }
 
@@ -164,31 +166,33 @@ export async function get<T extends z.ZodType>(path: string, schema: T): Promise
   }
 }
 
-/** One change, never sent again on its own: what is not known to have failed may have happened. */
+/** Sends a change with the session's token, once: what is not known to have failed may have happened. */
+async function sendChange(method: "POST" | "PUT", path: string, body?: object): Promise<unknown> {
+  const attempt = () =>
+    send(path, {
+      method,
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  try {
+    return await attempt();
+  } catch (error) {
+    // Signed in again in another tab: this tab holds the old session's token. The console refused the
+    // request before passing it on, so it is safe to send once more with the current one.
+    if (!(error instanceof AdminError) || error.code !== "csrf_failed") throw error;
+    if ((await readSession()) === null) throw new AdminError("signed_out");
+    return attempt();
+  }
+}
+
 export async function change<T extends z.ZodType>(
   method: "POST" | "PUT",
   path: string,
   body: Readonly<Record<string, unknown>>,
   schema: T,
 ): Promise<z.infer<T>> {
-  const attempt = () =>
-    send(path, {
-      method,
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-      body: JSON.stringify(body),
-    });
   try {
-    let answer: unknown;
-    try {
-      answer = await attempt();
-    } catch (error) {
-      // Signed in again in another tab: this tab holds the old session's token. The console refused the
-      // request before passing it on, so it is safe to send once more with the current one.
-      if (!(error instanceof AdminError) || error.code !== "csrf_failed") throw error;
-      if ((await readSession()) === null) throw new AdminError("signed_out");
-      answer = await attempt();
-    }
-    return parse(schema, answer);
+    return parse(schema, await sendChange(method, path, body));
   } catch (error) {
     told(error);
     throw error;
@@ -196,7 +200,12 @@ export async function change<T extends z.ZodType>(
 }
 
 export async function signOut(): Promise<void> {
-  await send("/auth/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken ?? "" } });
+  try {
+    await sendChange("POST", "/auth/logout");
+  } catch (error) {
+    // It had ended already, which is what was asked for.
+    if (!(error instanceof AdminError) || error.kind !== "signed_out") throw error;
+  }
   csrfToken = null;
 }
 

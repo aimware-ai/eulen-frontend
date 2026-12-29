@@ -4,7 +4,7 @@ import { Button } from "../../../src/components/button";
 import { StateMessage } from "../../../src/components/state-message";
 import { failureText } from "../components/act-form";
 import { onSessionEnd } from "../lib/api";
-import { sessionQuery } from "../lib/queries";
+import { leaveSession, sessionQuery } from "../lib/queries";
 import { useT } from "../lib/t";
 import { AdminFrame } from "./AdminFrame";
 import { SignIn, type SignInReason } from "./SignIn";
@@ -30,9 +30,7 @@ export function Admin() {
     () =>
       onSessionEnd(() => {
         setReason("ended");
-        // What was read under the session goes with it.
-        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "session" });
-        queryClient.setQueryData(sessionQuery.queryKey, null);
+        leaveSession(queryClient);
       }),
     [queryClient],
   );

@@ -27,9 +27,10 @@ import { setRailChoice, useRailChoice } from "../../../src/lib/layout/rail";
 import { AnnounceProvider } from "../components/announce";
 import { MoodProvider } from "../components/perch";
 import { failureText } from "../components/act-form";
+import { toPageStart } from "../components/page-start";
 import { type Session, signOut } from "../lib/api";
 import type { AdminMessageId } from "../lib/messages";
-import { sessionQuery } from "../lib/queries";
+import { leaveSession } from "../lib/queries";
 import { useT } from "../lib/t";
 import "../../../src/components/thread-header/thread-header.css";
 import "./frame.css";
@@ -89,8 +90,7 @@ export function AdminFrame({ session }: { session: Session }) {
                   aria-label={t("app.home")}
                 >
                   <EulenMark />
-                  <EulenWordmark />
-                  <span className="admin-home-place">{t("app.place")}</span>
+                  <EulenWordmark /> <span className="admin-home-place">{t("app.place")}</span>
                 </RouterAnchor>
               }
               surfaces={surfaces}
@@ -133,12 +133,8 @@ export function AdminFrame({ session }: { session: Session }) {
  */
 function PageStart({ visitedRef }: { visitedRef: RefObject<boolean> }) {
   useLayoutEffect(() => {
-    if (visitedRef.current) {
-      const start =
-        document.querySelector<HTMLElement>("#main h1, .eulen-thread-header-title") ??
-        document.querySelector("main");
-      start?.focus({ preventScroll: true });
-    }
+    if (visitedRef.current && document.activeElement?.closest(".admin-scroll") == null)
+      toPageStart();
     visitedRef.current = true;
   }, [visitedRef]);
   return null;
@@ -157,9 +153,7 @@ function StaffAccount({ session }: { session: Session }) {
       setFailure(failureText(t, error));
       return;
     }
-    // Nothing read while signed in stays behind on this device.
-    queryClient.clear();
-    queryClient.setQueryData(sessionQuery.queryKey, null);
+    leaveSession(queryClient);
   }
   return (
     <>
