@@ -79,7 +79,7 @@ export interface OpenAttachment {
 }
 
 /**
- * Opens an upload: the backend checks the type and cap, reserves the cost of reading it (so
+ * Opens an upload: the backend checks the type and cap, admits the reading against the allowance (so
  * `window_exhausted` may come now), and says where to put the bytes. The same file opened again is the
  * same row (the backend answers by content address), so the request carries a key and may be retried.
  */

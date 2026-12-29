@@ -203,6 +203,16 @@ describe("decimal comparison", () => {
     ["007", "7", false],
     ["7.10", "7.1", false],
     ["0.001", "0", true],
+    // Extra credits bought from a balance below zero (eulen-backend architecture §32.155).
+    ["8.300000", "-1.700000", true],
+    ["-1.700000", "8.300000", false],
+    ["-2.300000", "-12.300000", true],
+    ["-12.300000", "-2.300000", false],
+    ["-12.300000", "-12.3", false],
+    ["37.700000", "27.700000", true],
+    ["0.000000", "-0.000001", true],
+    ["-0.000000", "0", false],
+    ["0", "-0.000000", false],
   ])("%s > %s is %s", (a, b, expected) => {
     expect(decimalGreater(a, b)).toBe(expected);
   });

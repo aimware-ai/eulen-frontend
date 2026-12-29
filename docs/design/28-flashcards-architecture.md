@@ -108,7 +108,7 @@ Made by a subagent in `eulen-backend` (branch `feat/flashcards`), reviewed by th
 6. **Checking one answer** without recording it, so feedback is immediate and the grading rule stays on the server.
 7. **The due queue and saving across sets**: `GET /v1/card-reviews/due`, `POST /v1/card-reviews`.
 8. **Generating from an answer** (`source: "message"`): an answer in a thread the student can read.
-9. **`card_sets`** and **`card_generation`** in the capability matrix: writing and studying sets is on every plan; making one from material reserves a model call (`Action.WRITER_DRAFT`), which Idle's plan does not include, so `card_generation` is computed by the same `permits` rule that refuses it (found against the real backend: an Idle student's generation was refused `not_entitled`).
+9. **`card_sets`** and **`card_generation`** in the capability matrix: writing and studying sets is on every plan; making one from material is a metered model call (`Action.WRITER_DRAFT`), which Idle's plan does not include, so `card_generation` is computed by the same `permits` rule that refuses it (found against the real backend: an Idle student's generation was refused `not_entitled`).
 
 ## 7. Scheduling
 

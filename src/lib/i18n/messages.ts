@@ -800,7 +800,7 @@ const en = {
   "attachment.error.notReceived": "This file didn’t finish uploading. Try again.",
   "attachment.error.notStarted": "Eulen couldn’t start reading this file. Try again.",
   "attachment.error.limit":
-    "Reading this file would take you past your usage limit for now. Try a smaller file, or try again later.",
+    "Reading this file would take you past your usage limit. Try a smaller file.",
   "attachment.error.interrupted": "Reading this file stopped before it finished. Try again.",
   "attachment.error.generic": "Eulen couldn’t read this file.",
   "attachment.error.tooLarge": "This file is larger than {size}, the most you can attach.",
@@ -2021,8 +2021,7 @@ const ar: Record<MessageId, string> = {
   "attachment.error.noContent": "لا يحتوي هذا الملف على شيء يستطيع Eulen قراءته.",
   "attachment.error.notReceived": "لم يكتمل رفع هذا الملف. حاول مرة أخرى.",
   "attachment.error.notStarted": "تعذّر على Eulen بدء قراءة هذا الملف. حاول مرة أخرى.",
-  "attachment.error.limit":
-    "قراءة هذا الملف تتجاوز بك حدّ الاستخدام حاليًا. جرّب ملفًا أصغر، أو حاول لاحقًا.",
+  "attachment.error.limit": "قراءة هذا الملف تتجاوز بك حدّ الاستخدام. جرّب ملفًا أصغر.",
   "attachment.error.interrupted": "توقفت قراءة هذا الملف قبل أن تكتمل. حاول مرة أخرى.",
   "attachment.error.generic": "تعذّر على Eulen قراءة هذا الملف.",
   "attachment.error.tooLarge": "حجم هذا الملف أكبر من {size}، وهو أقصى ما يمكنك إرفاقه.",

@@ -24,14 +24,14 @@ const REASONS: Readonly<Record<string, MessageId>> = {
 };
 
 /**
- * The reasons a second try can change: the bytes did not arrive, the reading never started or stopped
- * part-way, or the usage limit had no room for it (it lifts). The others are about the file itself.
+ * The reasons a second try can change: the bytes did not arrive, or the reading never started or stopped
+ * part-way. The others are about the file itself, or about the usage limit (`insufficient_credits`):
+ * the same file meets that limit again, and on the free plan the limit never lifts.
  */
 const RETRYABLE_REASONS: ReadonlySet<string> = new Set([
   "upload_not_received",
   "not_dispatched",
   "interrupted",
-  "insufficient_credits",
 ]);
 
 export function isRetryableReason(reason: string | null): boolean {

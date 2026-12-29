@@ -335,20 +335,41 @@ export function useBillingChangedElsewhere(): void {
 
 // ---------- Comparing the backend's amounts ----------
 
-function decimalParts(value: string): { whole: string; fraction: string } {
-  const [whole = "0", fraction = ""] = value.trim().split(".");
-  return { whole: whole.replace(/^0+(?=\d)/u, ""), fraction: fraction.replace(/0+$/u, "") };
+interface DecimalParts {
+  /** Below zero. Zero itself has no sign, however it is written. */
+  negative: boolean;
+  whole: string;
+  fraction: string;
 }
 
-/**
- * Whether one decimal string is greater than another, compared as written and never computed with (the
- * backend's amounts are decimals, `CLAUDE.md` §1.1). Both are non-negative amounts the backend formats.
- */
-export function decimalGreater(a: string, b: string): boolean {
-  const left = decimalParts(a);
-  const right = decimalParts(b);
+function decimalParts(value: string): DecimalParts {
+  const written = value.trim();
+  const [digits = "", fraction = ""] = written.replace(/^[+-]/u, "").split(".");
+  const whole = digits.replace(/^0+(?=\d)/u, "") || "0";
+  const rest = fraction.replace(/0+$/u, "");
+  return {
+    negative: written.startsWith("-") && (whole !== "0" || rest !== ""),
+    whole,
+    fraction: rest,
+  };
+}
+
+/** Whether one amount is further from zero than another, their signs set aside. */
+function largerMagnitude(left: DecimalParts, right: DecimalParts): boolean {
   if (left.whole.length !== right.whole.length) return left.whole.length > right.whole.length;
   if (left.whole !== right.whole) return left.whole > right.whole;
   const width = Math.max(left.fraction.length, right.fraction.length);
   return left.fraction.padEnd(width, "0") > right.fraction.padEnd(width, "0");
+}
+
+/**
+ * Whether one decimal string is greater than another, compared as written and never computed with (the
+ * backend's amounts are decimals, `CLAUDE.md` §1.1). Either may be below zero: extra credits are charged
+ * after the work, so their balance can be (eulen-backend architecture §32.155).
+ */
+export function decimalGreater(a: string, b: string): boolean {
+  const left = decimalParts(a);
+  const right = decimalParts(b);
+  if (left.negative !== right.negative) return right.negative;
+  return left.negative ? largerMagnitude(right, left) : largerMagnitude(left, right);
 }

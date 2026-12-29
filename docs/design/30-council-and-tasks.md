@@ -185,7 +185,7 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
   | `target_lost` | "Couldn't find what this task watches on the page" |
   | `target_removed` | "The page is gone" |
   | `not_attempted` | "The page couldn't be checked this time" |
-  | `window_full` | "Skipped: your allowance couldn't cover it then" |
+  | `window_full` | "Skipped: your allowance was used up then" |
   | `allowance_exhausted` | "Skipped: your allowance for checks was used up" |
   | `schedule_invalid` | "Paused: its schedule can't continue safely. Change it to start again." |
   | `not_entitled` | "Skipped: your plan didn't include tasks then" |
