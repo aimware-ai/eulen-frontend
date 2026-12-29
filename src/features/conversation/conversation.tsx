@@ -354,6 +354,8 @@ interface Engine {
   /** Follows a thread's running turn, unless it is already followed or has finished here. */
   follow(request: TurnRequest): void;
   stop(key: string): Promise<void>;
+  /** Tells the turn following a waiting submission, if this tab has one, its reworded words. */
+  reworded(requestId: string, content: string): void;
   dismiss(key: string): void;
 }
 
@@ -491,6 +493,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     follow,
     stop(key) {
       return handles.get(key)?.stop() ?? Promise.resolve();
+    },
+    reworded(requestId, content) {
+      const turn = Object.values(store.getState().turns).find(
+        (each) => each.requestId === requestId,
+      );
+      if (turn !== undefined) handles.get(turn.key)?.reworded(content);
     },
     dismiss: remove,
     closeAll() {
@@ -809,17 +817,20 @@ export function useRestoreMessage() {
 export function useRewordTurn() {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const engine = useEngine();
   return useMutation({
     mutationFn: ({ requestId, content }: { requestId: string; content: string }) =>
       rewordTurnRequest(client, requestId, content),
-    onSuccess: (request: TurnRequest) =>
+    onSuccess: (request: TurnRequest) => {
+      engine.reworded(request.id, request.content);
       updateReadings(queryClient, request.thread_id, (detail) => ({
         ...detail,
         turns: {
           ...detail.turns,
           queue: detail.turns.queue.map((each) => (each.id === request.id ? request : each)),
         },
-      })),
+      }));
+    },
   });
 }
 

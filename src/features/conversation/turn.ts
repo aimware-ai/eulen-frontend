@@ -283,6 +283,12 @@ export interface TurnHandle {
    * waits. Rejects with the `ApiError` when the backend could not be told; the stream reports the result.
    */
   stop(): Promise<void>;
+  /**
+   * Takes the words a waiting submission was reworded to. The backend says them again only when the
+   * turn starts (`accepted`), so one refused when its turn comes would end with the words it was
+   * first sent with.
+   */
+  reworded(content: string): void;
   /** Stops following the turn, for good. The turn itself goes on. */
   close(): void;
 }
@@ -407,6 +413,9 @@ export function followTurn(
       // carried out the moment it does (`onEvent`).
       if (turn.requestId === null && turn.generationId === null) return Promise.resolve();
       return stopOnce();
+    },
+    reworded: (content) => {
+      if (!isFinished(turn.phase)) update({ ...turn, content });
     },
     close: () => stream.close(),
   };

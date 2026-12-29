@@ -317,18 +317,33 @@ test("a waiting message refused when its turn comes is put back in the composer,
   try {
     await send(page, first);
     await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
-    await send(page, second);
-    // It waits behind the answer, shown in the conversation, and the composer is empty.
+    await send(page, `Draft of it (${randomUUID()})`);
+    // It waits behind the answer, shown in the conversation, and the composer is empty. The student
+    // rewords it while it waits.
     await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
     await expect(composer(page)).toHaveValue("");
+    await page.getByRole("button", { name: "Reword" }).click();
+    const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+    await reword.fill(second);
+    await reword.press("Enter");
+    const threadId = threadIdOf(page);
+    await expect
+      .poll(async () =>
+        z
+          .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+          .parse(await apiGet(student, `/v1/threads/${threadId}`))
+          .turns.queue.map((request) => request.content),
+      )
+      .toEqual([second]);
   } finally {
     await release();
   }
 
-  // Its turn came and the backend refused it: the words are back where the student typed them, why is
-  // said beside them, and nothing of it waits or was stored.
+  // Its turn came and the backend refused it: the words, as reworded, are back where the student
+  // writes, the composer says Idle's limit beside them, and nothing of it waits or was stored.
   await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
-  await expect(page.locator(".eulen-banner, .eulen-composer-reason").first()).toBeVisible();
+  await expect(page.locator(".eulen-composer-reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: "See plans" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reword" })).toHaveCount(0);
   const stored = await storedThread(student, threadIdOf(page));
   expect(stored.messages).toHaveLength(2);

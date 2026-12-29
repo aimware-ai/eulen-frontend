@@ -297,11 +297,30 @@ describe("following a turn", () => {
     expect(began).toMatchObject({ phase: "failed", generationId: GENERATION });
     expect(endedUnsent(began)).toBe(false);
 
-    // Anything not failed is not a refusal at all.
+    // Anything not failed is not a refusal at all, named by the backend or not.
+    expect(endedUnsent(play(fresh(), read("done", { message_id: MESSAGE })))).toBe(false);
     expect(endedUnsent(play(fresh(), waiting))).toBe(false);
     expect(
       endedUnsent(play(fresh(), waiting, read("withdrawn", { code: "withdrawn_by_author" }))),
     ).toBe(false);
+  });
+
+  it("ends a reworded waiting submission with the words it was reworded to", () => {
+    const pending = request({ status: "pending", position: 1, generation_id: null });
+    const fake = fakeClient({});
+    const { handle, latest } = follow(fake);
+    emit(fake.options(), "accepted", { request: pending });
+    expect(latest().content).toBe(pending.content);
+
+    handle.reworded("What is enthalpy?");
+    expect(latest()).toMatchObject({ phase: "waiting", content: "What is enthalpy?" });
+    emit(fake.options(), "error", { code: "free_allowance_exhausted", details: {} });
+    expect(latest()).toMatchObject({ phase: "failed", content: "What is enthalpy?" });
+    expect(endedUnsent(latest())).toBe(true);
+
+    // Once it has ended, its words are what it ended with.
+    handle.reworded("Too late");
+    expect(latest().content).toBe("What is enthalpy?");
   });
 
   it("cancels a started answer, and withdraws a submission that still waits", async () => {

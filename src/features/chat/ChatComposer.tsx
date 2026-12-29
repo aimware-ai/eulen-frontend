@@ -314,33 +314,51 @@ export function ChatComposer({
   // away) and starts from the block the student left, exactly as it was (doc 21 §8.3).
   const [refusal, setRefusal] = useState<Refusal | null>(() => restoredRefusal(draftKey));
 
+  /** The draft this composer shows, or null once it is gone: where a refusal can be said. */
+  const shownKeyRef = useRef<string | null>(draftKey);
+  useEffect(() => {
+    shownKeyRef.current = draftKey;
+    return () => {
+      shownKeyRef.current = null;
+    };
+  }, [draftKey]);
+
   /**
    * A send the backend refused before accepting it (or could not be reached for), or accepted to wait
    * behind a running answer and refused when its turn came (`endedUnsent`): `putBack` returns
    * its words to the composer, and why is said beside it.
+   *
+   * A message that waited can be refused after the student has left its conversation. A limit is the
+   * account's, and the composer says it wherever they write next. Any other reason can only be said
+   * here, so that turn keeps its words and its notice in the conversation instead.
    */
-  const onEnded = (key: string, putBack: (draft: Draft) => Draft) => (turn: LiveTurn) => {
-    if (!endedUnsent(turn)) return;
-    actions.update(key, putBack);
-    const details = turn.failure?.details ?? null;
-    const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
-    const pool = details?.["pool"];
-    setReturnNotice(null);
-    setRefusal({
-      code: turn.failure?.code ?? null,
-      message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
-      resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
-      pool: pool === "web_search" || pool === "general" ? pool : null,
-      at: Date.now(),
-      draftKey: key,
-      overage: details?.["overage_available"] === true,
-      overageBaseline: null,
-    });
-    if (turn.failure?.code === "email_unverified") {
-      void queryClient.invalidateQueries({ queryKey: ME_KEY });
-    }
-    conversation.dismiss(turn.key);
-  };
+  const onEnded =
+    (key: string, putBack: (draft: Draft, turn: LiveTurn) => Draft) => (turn: LiveTurn) => {
+      if (!endedUnsent(turn)) return;
+      const refusedFor = turn.failure?.code ?? null;
+      const away = turn.requestId !== null && shownKeyRef.current !== key;
+      if (away && (refusedFor === null || !LIMITS.has(refusedFor))) return;
+      actions.update(key, (current) => putBack(current, turn));
+      const details = turn.failure?.details ?? null;
+      const reset =
+        typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
+      const pool = details?.["pool"];
+      setReturnNotice(null);
+      setRefusal({
+        code: turn.failure?.code ?? null,
+        message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
+        resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
+        pool: pool === "web_search" || pool === "general" ? pool : null,
+        at: Date.now(),
+        draftKey: key,
+        overage: details?.["overage_available"] === true,
+        overageBaseline: null,
+      });
+      if (turn.failure?.code === "email_unverified") {
+        void queryClient.invalidateQueries({ queryKey: ME_KEY });
+      }
+      conversation.dismiss(turn.key);
+    };
 
   // A limit lifts at its reset; one whose reset the backend did not give lifts once the allowance,
   // read after the refusal, says there is some again. A block the student bought credits for lifts once
@@ -483,7 +501,10 @@ export function ChatComposer({
       id,
       input,
       sent,
-      onEnded(id, (current) => withRefused(current, taken)),
+      // A message reworded while it waited comes back as it was reworded.
+      onEnded(id, (current, turn) =>
+        withRefused(current, turn.requestId === null ? taken : { ...taken, text: turn.content }),
+      ),
     );
     if (threadId === null) {
       // The new chat becomes its thread, without a step Back would return to (doc 19 §3).
@@ -1045,7 +1066,7 @@ export function ChatComposer({
         threadId,
         { content: question, ...(branch === null ? {} : { through_message_id: branch }) },
         [],
-        onEnded(threadId, (current) => withQuestion(current, question)),
+        onEnded(threadId, (current, turn) => withQuestion(current, turn.content)),
       );
     };
     return () => {
