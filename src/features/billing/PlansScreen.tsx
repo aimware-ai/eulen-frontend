@@ -27,7 +27,7 @@ import { setReturnNotice, useReturnNotice } from "./state";
 import type { PlansSearch } from "./search";
 import { type Standing, standingOf } from "./standing";
 import { formatMoney } from "../../lib/i18n/money";
-import { planName } from "./words";
+import { grantedLine, longDate, planName } from "./words";
 
 /** The lead line: why the student is here, then the content (22-plans-brief.md §4.1). */
 function leadOf(
@@ -35,6 +35,7 @@ function leadOf(
   capabilities: Capabilities,
   standing: Standing,
   freeUsed: boolean,
+  canBuy: boolean,
 ): string | null {
   const plan = planName(intl, standing === "paused" ? capabilities.held_tier : capabilities.tier);
   switch (standing) {
@@ -52,6 +53,15 @@ function leadOf(
             { plan, institution: isolate(institution) },
           );
     }
+    case "granted": {
+      // With no plan above it to buy, there is nothing to say about replacing it.
+      if (!canBuy) return grantedLine(intl, capabilities);
+      const date = longDate(intl, capabilities.account?.current_period_end ?? null);
+      return intl.formatMessage(
+        { id: date === null ? "plans.lead.granted" : "plans.lead.granted.until" },
+        { plan, date },
+      );
+    }
     case "idle":
       return intl.formatMessage({ id: freeUsed ? "plans.lead.freeUsed" : "plans.lead.freeUnused" });
     default: {
@@ -64,13 +74,14 @@ function leadOf(
 /**
  * Which plans may be chosen here, by the student's standing: all of them on Idle or paused; none while
  * paying (billing settings changes a plan, and the backend refuses a second checkout); on an
- * institution's plan, only those above it (P5).
+ * institution's plan or one given free, only those above it (P5): buying one replaces it at once, and
+ * nobody should pay for what they already have.
  */
 function choosable(tiers: readonly string[], capabilities: Capabilities, standing: Standing) {
   if (standing === "paying") return new Set<string>();
-  if (standing === "institutional") {
-    const seat = tiers.indexOf(capabilities.tier);
-    return new Set(seat === -1 ? [] : tiers.slice(seat + 1));
+  if (standing === "institutional" || standing === "granted") {
+    const held = tiers.indexOf(capabilities.tier);
+    return new Set(held === -1 ? [] : tiers.slice(held + 1));
   }
   return new Set(tiers);
 }
@@ -155,8 +166,8 @@ function Plans() {
     : tiers;
   const base = tiers[0] ?? EMPHASIZED_TIER;
   const rows = comparisonRows(intl, capabilities, tiers, base);
-  const current = standing === "paying" || standing === "institutional" ? capabilities.tier : null;
-  const lead = leadOf(intl, capabilities, standing, freeUsed);
+  const current = standing === "idle" || standing === "paused" ? null : capabilities.tier;
+  const lead = leadOf(intl, capabilities, standing, freeUsed, open.size > 0);
   // A refusal whose plan no longer has a button here (the plan was read again after it, and the page
   // now draws another layout) keeps its words on the page rather than vanishing with the card's footer.
   const strandedRefusal =
@@ -346,7 +357,7 @@ function Plans() {
                   </p>
                 ) : null}
               </div>
-            ) : (
+            ) : open.size === 0 ? null : (
               <p className="eulen-settings-note eulen-plans-note">{t("plans.payNote")}</p>
             )}
           </>

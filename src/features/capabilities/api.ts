@@ -75,7 +75,8 @@ export type PoolLimits = z.output<typeof poolLimitsSchema>;
 
 /**
  * `AccountBillingResponse` (21-plans-usage-billing-architecture.md §15, G2): the account's own billing
- * facts. `payer` is `card`, `institution` or `none`, read as a string because the set may grow.
+ * facts. `payer` is `card`, `institution`, `grant` or `none`, read as a string because the set may
+ * grow.
  */
 const accountSchema = z.object({
   interval: z.string().nullable(),

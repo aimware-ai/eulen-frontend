@@ -44,9 +44,6 @@ export function nextReadDelay(elapsedMs: number): number | null {
   return next >= STOP_AFTER_MS ? null : next - elapsedMs;
 }
 
-/** Statuses whose plan a card or an invoice is paying for now: the plan is in force. */
-const IN_FORCE: ReadonlySet<string> = new Set(["active", "past_due", "institutional"]);
-
 /** What the backend reports, at the moment the purchase was left for or now. */
 export function baselineOf(capabilities: Capabilities, usage: Usage | undefined): Baseline {
   return {
@@ -101,9 +98,4 @@ export function isConfirmed(
       return unhandled;
     }
   }
-}
-
-/** Whether the plan the account is on now is one a card or an institution is paying for. */
-export function inForce(capabilities: Capabilities): boolean {
-  return IN_FORCE.has(capabilities.status) && !capabilities.dormant;
 }

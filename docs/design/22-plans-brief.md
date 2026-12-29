@@ -192,6 +192,7 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | Lead: paying | You’re on {plan}. To change your plan, open billing settings. | أنت على خطة {plan}. لتغيير خطتك، افتح إعدادات الفوترة. |
 | Lead: on an institution’s plan (P5 (a), once G7 is fixed) | You’re on {plan} through {institution}. A plan of your own replaces it while you pay for it, and your institution’s plan comes back when yours ends. | أنت على خطة {plan} عبر {institution}. إذا اشتركت في خطة خاصة بك، فإنها تحلّ محلها طوال مدة اشتراكك، وتعود خطة مؤسستك عند انتهاء خطتك. |
 | Lead: on an institution’s plan (P5 (c), until then) | You’re on {plan} through {institution}. | أنت على خطة {plan} عبر {institution}. |
+| Lead: on a plan given free (2026-12-29) | You’re on {plan}, free of charge until {date}. A plan you buy replaces it right away. / without a last day: You’re on {plan}, free of charge. A plan you buy replaces it right away. | أنت على خطة {plan} مجانًا حتى {date}. إذا اشتريت خطة، فإنها تحلّ محلها فورًا. / أنت على خطة {plan} مجانًا. إذا اشتريت خطة، فإنها تحلّ محلها فورًا. |
 | Billing period (accessible name) | Billing period | مدة الفوترة |
 | Yearly / Monthly | Yearly / Monthly | سنويًا / شهريًا |
 | Price, yearly | {amount} a year | {amount} في السنة |
@@ -244,6 +245,7 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | Past due | Your last payment didn’t go through. You keep {plan} while it’s tried again. Update your card in billing settings. / Open billing settings | لم تنجح عملية الدفع الأخيرة. تبقى على خطة {plan} أثناء إعادة المحاولة. حدّث بطاقتك من إعدادات الفوترة. / فتح إعدادات الفوترة |
 | Paused | Your {plan} plan is paused. Everything you made is kept, and picks up where it left off when you resume. / Resume {plan} | خطة {plan} متوقفة مؤقتًا. كل ما أنشأته محفوظ، ويُستأنف من حيث توقف عند استئناف الخطة. / استئناف {plan} |
 | Institutional (G2) | {plan} through {institution}. Paid through {date}. | خطة {plan} عبر {institution}. مدفوعة حتى {date}. |
+| Given free (2026-12-29) | You have {plan} free of charge until {date}. Everything you made is kept after that. / without a last day: You have {plan} free of charge. | لديك خطة {plan} مجانًا حتى {date}. يبقى كل ما أنجزته محفوظًا بعد ذلك. / لديك خطة {plan} مجانًا. |
 | Allowance heading | Allowance | الرصيد |
 | Pools | Messages / Web searches | الرسائل / عمليات البحث على الويب |
 | Windows | Last {hours, plural, one {hour} other {# hours}} / Last {days, plural, one {day} other {# days}} | {hours, plural, one {آخر ساعة} two {آخر ساعتين} few {آخر # ساعات} many {آخر # ساعة} other {آخر # ساعة}} / {days, plural, one {آخر يوم} two {آخر يومين} few {آخر # أيام} many {آخر # يومًا} other {آخر # يوم}} |

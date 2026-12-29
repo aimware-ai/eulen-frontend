@@ -1,5 +1,7 @@
 import type { IntlShape } from "react-intl";
 import type { MessageId } from "../../lib/i18n/messages";
+import type { Capabilities } from "../capabilities/api";
+import type { MessageId as BillingMessageId } from "./messages";
 
 /**
  * The plans' names (CLAUDE.md §1: Idle, Plus, Pro, Max), in Latin script in both languages (P8). A tier
@@ -30,4 +32,12 @@ export function longDate(intl: IntlShape, value: string | null): string | null {
   if (value === null) return null;
   const instant = new Date(value);
   return Number.isNaN(instant.getTime()) ? null : intl.formatDate(instant, { dateStyle: "long" });
+}
+
+/** What a plan given free is, with its last day where it has one. */
+export function grantedLine(intl: IntlShape, capabilities: Capabilities): string {
+  const plan = planName(intl, capabilities.tier);
+  const date = longDate(intl, capabilities.account?.current_period_end ?? null);
+  const id: BillingMessageId = date === null ? "plan.granted" : "plan.granted.until";
+  return intl.formatMessage({ id }, { plan, date });
 }

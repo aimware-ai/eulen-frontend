@@ -35,7 +35,7 @@ import { refusalOf } from "./failures";
 import { leaveForCardSetup, useLeaveForPayment } from "./leave";
 import { SEAT_FALLBACK_KEY, useSeatFallback } from "./queries";
 import { standingOf } from "./standing";
-import { longDate, planName } from "./words";
+import { grantedLine, longDate, planName } from "./words";
 
 type Translate = (id: MessageId, values?: Record<string, string | number>) => string;
 
@@ -65,6 +65,8 @@ function statusLine(t: Translate, intl: ReturnType<typeof useIntl>, capabilities
         ? t("plan.institution", { plan, institution: isolate(institution) })
         : t("plan.institution.until", { plan, institution: isolate(institution), date });
     }
+    case "granted":
+      return grantedLine(intl, capabilities);
     case "paying": {
       if (capabilities.status === "past_due") return t("plan.pastDue", { plan });
       if (account === null) return null;
@@ -253,6 +255,7 @@ function Institution({
 /**
  * Plan and usage (22-plans-brief.md §4.2): the student's plan and its state with the view's one primary
  * action, the allowance, extra credits, billing settings, an institution's plan, and an activation key.
+ * A plan given free has no action of its own: there is nothing to pay, change or cancel.
  */
 export function PlanScreen() {
   return (
@@ -430,9 +433,11 @@ function Plan() {
             <p className="eulen-settings-note">
               {/* Until the texts are accepted, a plan that renews can be cancelled there, and not changed. */}
               {t(
-                consentAsked && standing === "paying" && !account.ends_at_period_end
-                  ? "plan.billing.line.consent"
-                  : "plan.billing.line",
+                standing === "granted"
+                  ? "plan.billing.line.granted"
+                  : consentAsked && standing === "paying" && !account.ends_at_period_end
+                    ? "plan.billing.line.consent"
+                    : "plan.billing.line",
               )}
             </p>
             {standing === "paying" && capabilities.status === "past_due" ? (
