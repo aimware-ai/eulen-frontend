@@ -1,0 +1,46 @@
+/* The door (docs/design/56-admin.md §2): one line across the page, Eulen on it, and one way in. */
+
+.admin-door {
+  display: grid;
+  gap: var(--space-4);
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  min-block-size: 100dvh;
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+  background: var(--color-background);
+}
+
+.admin-door-line {
+  display: grid;
+  justify-items: center;
+  inline-size: min(100%, 44rem);
+  border-block-end: 2px solid var(--color-text-primary);
+}
+
+.admin-door > h1 {
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.admin-door > p {
+  max-inline-size: 30rem;
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: balance;
+}
+
+.admin-door > .eulen-button {
+  margin-block-start: var(--space-4);
+}
+
+.admin-door > .admin-door-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin-block-start: var(--space-8);
+}

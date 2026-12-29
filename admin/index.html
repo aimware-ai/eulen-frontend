@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Eulen admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      Before anything loads, the appearance and contrast this browser stored
+      (src/lib/appearance/appearance.ts), so the first paint is already right. As in the app's page.
+    -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        function read(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return null;
+          }
+        }
+        var appearance = read("eulen.appearance");
+        if (appearance === "light" || appearance === "dark") {
+          root.setAttribute("data-appearance", appearance);
+        }
+        var contrast = read("eulen.contrast");
+        if (contrast === "standard" || contrast === "more") {
+          root.setAttribute("data-contrast", contrast);
+        }
+      })();
+    </script>
+    <style>
+      html {
+        font-size: 90%;
+        background: var(--color-background, Canvas);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

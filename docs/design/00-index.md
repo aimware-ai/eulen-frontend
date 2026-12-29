@@ -40,6 +40,7 @@ One line on what each document holds. Its status and decisions are at its own he
 | `46-courses.md` | Courses and the academic catalogue |
 | `47-setup.md` | the questions a new account is asked |
 | `55-consent.md` | accepting the texts, before setup |
+| `56-admin.md` | the staff's admin at admin.eulen.ai: accounts, institutions, announcements |
 
 **The marketing site**
 

@@ -1,0 +1,84 @@
+/* Every institution's hall (docs/design/56-admin.md §6): the drawing is the object, and nothing boxes it. */
+
+.admin-halls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+.admin-halls-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  align-items: flex-end;
+  border-block-end: 2px solid var(--color-text-primary);
+}
+
+.admin-halls-sum {
+  flex: 1 1 18rem;
+  margin: 0;
+  padding-block-end: var(--space-3);
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  text-wrap: balance;
+}
+
+.admin-halls-head > .eulen-button {
+  margin-block-end: var(--space-3);
+}
+
+.admin-halls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-12) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-halls-item {
+  display: grid;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-link);
+  outline: none;
+}
+
+.admin-halls-item .admin-hall-room {
+  border-block-end-width: 1px;
+  border-color: var(--color-border-control);
+  transition: border-color var(--motion-row) var(--ease-standard);
+}
+
+.admin-halls-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-halls-item:hover .admin-hall-room {
+    border-color: var(--color-text-primary);
+  }
+
+  .admin-halls-item:hover .admin-halls-name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.admin-halls-words {
+  display: grid;
+  color: var(--color-text-secondary);
+}
+
+.admin-halls-name {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}

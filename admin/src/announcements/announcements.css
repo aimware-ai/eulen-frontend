@@ -1,0 +1,219 @@
+/*
+ * The spread (docs/design/56-admin.md §7): two facing pages under one line, a fold between them and
+ * Eulen standing on it. The words are written at the size they are read.
+ */
+
+.admin-notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+
+.admin-notices > .admin-act {
+  max-inline-size: none;
+}
+
+.admin-notices > .admin-act > .admin-act-title {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+}
+
+/* The words before the spread stand on its line, beside Eulen. */
+.admin-notices > .admin-act > .admin-act-note {
+  max-inline-size: min(26rem, 50% - 4rem);
+}
+
+.admin-spread {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: 2px solid var(--color-text-primary);
+}
+
+.admin-spread-perch {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.admin-page {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+  min-block-size: 15rem;
+  padding-block: var(--space-8) var(--space-6);
+}
+
+/* Physical halves are the point of a spread: English is the page that opens it, Arabic faces it. */
+.admin-page:lang(en) {
+  padding-inline-end: var(--space-8);
+}
+
+.admin-page:lang(ar) {
+  padding-inline-end: var(--space-8);
+  border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+.admin-page-grow {
+  display: grid;
+}
+
+.admin-page-grow::after {
+  content: attr(data-words);
+  visibility: hidden;
+}
+
+.admin-page-grow::after,
+.admin-page-grow > textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  margin: 0;
+  padding: var(--space-1) 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-page-grow > textarea {
+  color: var(--color-text-primary);
+  resize: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-link);
+  outline: none;
+  overflow: hidden;
+}
+
+.admin-page-grow > textarea::placeholder {
+  color: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 35%);
+  opacity: 1;
+}
+
+.admin-page-grow > textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.admin-page-part {
+  min-inline-size: 0;
+}
+
+.admin-page-part[data-kind="title"] {
+  font-family: var(--font-ui);
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.admin-page-part[data-kind="body"] {
+  font-family: var(--font-ui);
+  font-size: var(--type-title-3-size);
+  line-height: 1.6;
+}
+
+.admin-page-note {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.admin-page-note[data-error] {
+  color: var(--color-status-failure);
+}
+
+/* ---------- What is showing ---------- */
+
+.admin-showing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.admin-showing > h2 {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  outline: none;
+}
+
+.admin-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.admin-live-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+
+.admin-live-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-live-foot[hidden] {
+  display: none;
+}
+
+.admin-live-foot > p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* Narrow: the pages follow each other, and the fold turns flat between them. */
+@container (inline-size < 38rem) {
+  .admin-page-part[data-kind="title"] {
+    font-size: var(--type-title-2-size);
+    line-height: var(--type-title-2-leading);
+  }
+
+  .admin-page-part[data-kind="body"] {
+    font-size: var(--type-body-size);
+  }
+}
+
+@media (width < 44rem) {
+  .admin-notices > .admin-act > .admin-act-note {
+    max-inline-size: none;
+  }
+
+  .admin-spread {
+    grid-template-columns: minmax(0, 1fr);
+    /* Eulen's own height, clear above the line it stands on. */
+    margin-block-start: 6rem;
+  }
+
+  .admin-page {
+    min-block-size: 10rem;
+  }
+
+  .admin-page:lang(en),
+  .admin-page:lang(ar) {
+    padding-inline-end: 0;
+    border-inline-end: 0;
+  }
+
+  .admin-page:lang(ar) {
+    border-block-start: 1px solid var(--color-border-hairline);
+  }
+}

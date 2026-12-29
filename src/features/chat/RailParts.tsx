@@ -1,8 +1,8 @@
-import { CircleHelp, CreditCard, LogOut, Moon, Settings, Sun } from "lucide-react";
+import { CircleHelp, CreditCard, LogOut, Settings } from "lucide-react";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "@tanstack/react-router";
-import { ButtonLink, IconButton } from "../../components/button";
+import { ButtonLink } from "../../components/button";
 import {
   Dropdown,
   DropdownContent,
@@ -12,9 +12,6 @@ import {
 } from "../../components/dropdown";
 import { RailAccount } from "../../components/rail";
 import { Tooltip } from "../../components/tooltip";
-import { setAppearance, useAppearanceSetting } from "../../lib/appearance/appearance";
-import { useMediaQuery } from "../../lib/layout/media";
-import { cue } from "../../lib/sound/sound";
 import { ThreadList, type ThreadListItem } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -22,6 +19,7 @@ import { useOnline } from "../../lib/network/online";
 import { useAnsweringThreads, useThreads } from "../conversation";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
+import { AppearanceShortcut } from "../shell/AppearanceShortcut";
 import { useRouterAnchor } from "./anchor";
 import type { WorkspacePlace } from "./routing";
 import { useThreadActions, useThreadHandOffs } from "./threadActions";
@@ -100,34 +98,6 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
       }
       offline={!online}
     />
-  );
-}
-
-/**
- * The appearance, a press away (components/Rail.md §Account): from what is on screen now, light or dark,
- * to the other, kept on this device as the choice in Settings is. "Match this device" stays in Settings.
- */
-function AppearanceShortcut() {
-  const intl = useIntl();
-  const { appearance } = useAppearanceSetting();
-  const deviceDark = useMediaQuery("(prefers-color-scheme: dark)", false);
-  const dark = appearance === "dark" || (appearance === "device" && deviceDark);
-  const label = intl.formatMessage({ id: dark ? "rail.appearance.light" : "rail.appearance.dark" });
-  return (
-    <Tooltip label={label}>
-      <IconButton
-        variant="ghost"
-        label={label}
-        onClick={(event) => {
-          // The press's own sound is the toggle's.
-          event.preventDefault();
-          cue("toggle", { direction: dark ? "back" : "forward" });
-          setAppearance(dark ? "light" : "dark");
-        }}
-      >
-        {dark ? <Sun strokeWidth={2} /> : <Moon strokeWidth={2} />}
-      </IconButton>
-    </Tooltip>
   );
 }
 

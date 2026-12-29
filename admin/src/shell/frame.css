@@ -1,0 +1,39 @@
+/* The admin's own part of the workspace (docs/design/56-admin.md §2): the scrolling page, and the name. */
+
+.admin-scroll {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding: var(--space-8) var(--space-6) var(--space-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--space-6);
+}
+
+/* A page that is one line, or one message, stands in the middle of the room it has. */
+.admin-scroll:has(> .admin-find, > .admin-loading, > .eulen-state-message) {
+  align-content: stretch;
+}
+
+@media (width < 40rem) {
+  .admin-scroll {
+    padding-inline: var(--space-4);
+  }
+}
+
+.admin-home-place {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+.admin-signout-failure {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-failure);
+}

@@ -1,0 +1,71 @@
+/* The lecture hall an institution's seats are drawn as (docs/design/56-admin.md §6). */
+
+.admin-hall {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.admin-hall-room {
+  position: relative;
+  border-block-end: 2px solid var(--color-text-primary);
+}
+
+.admin-hall-room > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.admin-hall-taken {
+  fill: var(--color-text-primary);
+}
+
+.admin-hall-open {
+  fill: none;
+  stroke: var(--color-border-control);
+  stroke-width: 0.09;
+}
+
+.admin-hall-planned {
+  fill: var(--color-brand);
+}
+
+.admin-hall[data-lapsed] .admin-hall-taken {
+  fill: var(--color-text-secondary);
+}
+
+.admin-hall[data-lapsed] .admin-hall-open {
+  stroke-dasharray: 0.2 0.2;
+}
+
+/* Eulen stands at the front, where the rows look. */
+.admin-hall-front {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.admin-hall > figcaption {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .admin-hall-taken {
+    fill: CanvasText;
+  }
+
+  .admin-hall-open {
+    stroke: CanvasText;
+  }
+
+  .admin-hall-planned {
+    fill: Highlight;
+  }
+}

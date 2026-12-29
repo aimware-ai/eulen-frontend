@@ -1,0 +1,145 @@
+/* One account (docs/design/56-admin.md §5): who it is, its plan on the line, what is true, what happened. */
+
+.admin-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+
+.admin-account-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.admin-account-name {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.admin-account-facts {
+  max-inline-size: var(--reading-measure);
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.admin-account-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.admin-account-answer {
+  margin: 0;
+  max-inline-size: 36rem;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.admin-account-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.admin-account-acts[hidden] {
+  display: none;
+}
+
+.admin-account-why {
+  display: grid;
+  flex: 1 1 22rem;
+  gap: var(--space-1);
+  max-inline-size: var(--reading-measure);
+  min-inline-size: 0;
+}
+
+.admin-account-why > * {
+  margin: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.admin-account-why > blockquote {
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+}
+
+.admin-lengths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+}
+
+.admin-both {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+/* ---------- What is left: lines that run out from the end ---------- */
+
+.admin-left {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-2) var(--space-8);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-left > li {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(3rem, 1fr) 3.5rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.admin-left-track {
+  position: relative;
+  block-size: 2px;
+  background: var(--color-border-hairline);
+}
+
+.admin-left-track::before {
+  content: "";
+  position: absolute;
+  inset-block: -1px;
+  inset-inline-start: 0;
+  inline-size: calc(100% * var(--left));
+  background: var(--color-text-primary);
+}
+
+.admin-left-share {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
+@media (forced-colors: active) {
+  .admin-left-track,
+  .admin-left-track::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .admin-left-track {
+    background: GrayText;
+  }
+}

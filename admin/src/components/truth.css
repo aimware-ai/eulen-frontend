@@ -1,0 +1,53 @@
+/* What is so, one sentence to a row, over a hairline (docs/design/56-admin.md §4). */
+
+.admin-truth {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.admin-truth-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.admin-truth-words {
+  display: grid;
+  flex: 1 1 22rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.admin-truth-words > h2 {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.admin-truth-more {
+  max-inline-size: var(--reading-measure);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.admin-truth-more > p {
+  margin: 0;
+}
+
+.admin-truth-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--target-gap);
+}
+
+.admin-truth-acts[hidden] {
+  display: none;
+}

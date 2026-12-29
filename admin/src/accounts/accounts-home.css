@@ -1,0 +1,213 @@
+/*
+ * One line across the page (docs/design/56-admin.md §5): what is written on it, and Eulen at its end.
+ * The line is the field's own edge, so it turns to full ink while it is written on.
+ */
+
+.admin-find {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-8);
+  align-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 52rem;
+  min-block-size: min(100%, 40rem);
+  margin: auto;
+}
+
+.admin-find-form {
+  display: grid;
+}
+
+.admin-find-write {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.admin-find-question {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  color: var(--color-text-secondary);
+}
+
+.admin-find-line {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  border-block-end: 2px solid var(--color-border-control);
+  transition: border-color var(--motion-feedback) var(--ease-standard);
+}
+
+.admin-find-line:focus-within {
+  border-color: var(--color-text-primary);
+}
+
+/* While the look-up runs, Eulen's light goes along the line, the way the reading goes. */
+.admin-find-line::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -2px;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-brand), transparent) no-repeat 0 0 /
+    30% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.admin-find-line[data-looking]::after {
+  opacity: 1;
+  animation: admin-line-light var(--motion-pending) var(--ease-sweep) infinite;
+}
+
+@keyframes admin-line-light {
+  from {
+    background-position: -45% 0;
+  }
+
+  to {
+    background-position: 145% 0;
+  }
+}
+
+.admin-find-field {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  margin: 0;
+  padding: var(--space-1) 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--type-display-size);
+  line-height: 1.25;
+  color: var(--color-text-primary);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  /* The line under it is where focus shows: thin and grey at rest, full ink while the caret is here. */
+  outline: none;
+}
+
+.admin-find-field::placeholder {
+  color: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 35%);
+  opacity: 1;
+}
+
+.admin-find-below {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-block-start: var(--space-4);
+}
+
+.admin-find-message {
+  flex: 1 1 18rem;
+  color: var(--color-text-secondary);
+}
+
+.admin-find-message > p {
+  margin: 0;
+  max-inline-size: 30rem;
+  text-wrap: pretty;
+}
+
+.admin-find-answer:empty {
+  display: none;
+}
+
+.admin-find-none {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.admin-find-options {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: var(--space-4);
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+.admin-find-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+.admin-find-options > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-find-option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-find-option > bdi {
+  font-weight: var(--weight-semibold);
+}
+
+.admin-find-option > span {
+  color: var(--color-text-secondary);
+}
+
+.admin-find-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Narrow: the address needs the width, so Eulen stands smaller at the line's end. */
+@container (inline-size < 34rem) {
+  .admin-find-field {
+    font-size: var(--type-title-2-size);
+  }
+
+  .admin-find-eulen > .eulen-character {
+    --character-size: 4.5rem;
+  }
+
+  .admin-find-below .eulen-button {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-find-line[data-looking]::after {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
+
+:root[data-reduce-motion] .admin-find-line[data-looking]::after {
+  animation: none;
+  background-size: 100% 100%;
+}
+
+@media (forced-colors: active) {
+  .admin-find-line:focus-within {
+    border-color: Highlight;
+  }
+
+  .admin-find-line::after {
+    display: none;
+  }
+}

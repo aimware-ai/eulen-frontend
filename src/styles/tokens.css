@@ -147,6 +147,8 @@
   /* A toast's check or cross drawing itself, after the badge settles; the cross's second stroke follows. */
   --motion-draw: 280ms;
   --motion-draw-stagger: 140ms;
+  /* The one drawing a page opens with: an account's plan line in the staff's admin (56-admin.md §8). */
+  --motion-line: 700ms;
   --motion-blur: 2px;
   --motion-reduced-fade: 150ms;
 
