@@ -528,6 +528,48 @@ describe("the contract of eulen-backend #152 and #154", () => {
     ).toMatchObject([{ id: QUEUED.id, content: "Next, reworded", position: 1 }]);
   });
 
+  it("ends a reworded waiting message with its new words, reworded here or elsewhere", async () => {
+    const reworded = { ...QUEUED, content: "Next, reworded" };
+    const { fake, view } = setup({
+      open: true,
+      handlers: { [`PATCH /v1/turn-requests/${QUEUED.id}`]: () => reworded },
+    });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    const ended: string[] = [];
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: QUEUED.content }, [], (turn) =>
+        ended.push(turn.content),
+      );
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+    emit(stream.options, "accepted", { request: QUEUED });
+    const waiting = () => view.result.current.turns.find((turn) => turn.requestId === QUEUED.id);
+
+    // Reworded in this tab: the answer to the rewording tells the turn that follows the message.
+    await act(() =>
+      view.result.current.reword.mutateAsync({ requestId: QUEUED.id, content: reworded.content }),
+    );
+    expect(waiting()).toMatchObject({ phase: "waiting", content: "Next, reworded" });
+
+    // Reworded elsewhere: the thread's activity names what waits, with its words.
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "turns",
+        data: JSON.stringify({
+          running: RUNNING,
+          queue: [{ ...QUEUED, content: "Next, from the phone" }],
+        }),
+      }),
+    );
+    expect(waiting()).toMatchObject({ phase: "waiting", content: "Next, from the phone" });
+
+    // Refused when its turn comes: it ends with the words it last had.
+    emit(stream.options, "error", { code: "free_allowance_exhausted" });
+    await settle();
+    expect(ended).toEqual(["Next, from the phone"]);
+  });
+
   it("takes an archived thread out of the list at once, and puts it back on undo", async () => {
     const listed = [threadRecord(THREAD, "Kept"), threadRecord(OTHER, "Archived")];
     let archived = false;

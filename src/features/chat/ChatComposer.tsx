@@ -109,6 +109,16 @@ const LIMITS: ReadonlySet<string> = new Set([
   "cost_ceiling_reached",
 ]);
 
+/**
+ * The limits the composer states from the allowance alone, wherever the student writes next
+ * (`usage.message_block`). The cost ceiling is not one: the allowance is read at the least room an
+ * answer needs, and a turn at a higher thinking level can be refused where that reading is not.
+ */
+const SAID_BY_THE_ALLOWANCE: ReadonlySet<string> = new Set([
+  "window_exhausted",
+  "free_allowance_exhausted",
+]);
+
 /** A submission refused with none of it sent, kept so its words can be put back. */
 interface Refusal {
   code: string | null;
@@ -328,16 +338,18 @@ export function ChatComposer({
    * behind a running answer and refused when its turn came (`endedUnsent`): `putBack` returns
    * its words to the composer, and why is said beside it.
    *
-   * A message that waited can be refused after the student has left its conversation. A limit is the
-   * account's, and the composer says it wherever they write next. Any other reason can only be said
-   * here, so that turn keeps its words and its notice in the conversation instead.
+   * A message that waited can be refused when the composer that sent it no longer shows its
+   * conversation: the student opened another, or left Chat, even if they have since come back. A
+   * limit the allowance states is said wherever they write next, so those words still go back. Any
+   * other reason could be said only by that composer, so the turn keeps its words and its notice in
+   * the conversation instead.
    */
   const onEnded =
     (key: string, putBack: (draft: Draft, turn: LiveTurn) => Draft) => (turn: LiveTurn) => {
       if (!endedUnsent(turn)) return;
       const refusedFor = turn.failure?.code ?? null;
       const away = turn.requestId !== null && shownKeyRef.current !== key;
-      if (away && (refusedFor === null || !LIMITS.has(refusedFor))) return;
+      if (away && (refusedFor === null || !SAID_BY_THE_ALLOWANCE.has(refusedFor))) return;
       actions.update(key, (current) => putBack(current, turn));
       const details = turn.failure?.details ?? null;
       const reset =

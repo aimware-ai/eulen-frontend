@@ -664,10 +664,13 @@ export function useThread(threadId: string, branch: string | null = null) {
           return;
         }
         updateReadings(queryClient, threadId, (detail) => ({ ...detail, turns: parsed.data }));
+        // What waits may have been reworded in another tab or on another device: the turn following
+        // it here learns its words now, since its own stream says them again only when it starts.
+        for (const waiting of parsed.data.queue) engine.reworded(waiting.id, waiting.content);
       },
     });
     return () => stream.close();
-  }, [client, queryClient, threadId]);
+  }, [client, queryClient, engine, threadId]);
 
   return query;
 }
