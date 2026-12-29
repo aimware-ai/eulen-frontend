@@ -230,7 +230,7 @@ export async function subscribe(
 }
 
 /**
- * Spends the student's 5-hour window of messages through the backend's own admission
+ * Spends the student's 5-hour window of messages as a finished action's charge does
  * (`e2e/backend-stack/drain.py`), so their next message is refused `window_exhausted` — when
  * `auto_resume` is off; on, the backend's default, it waits for the window instead.
  */
