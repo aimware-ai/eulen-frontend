@@ -6,7 +6,7 @@ import { ItemHighlight } from "../../../src/components/highlight/ItemHighlight";
 import { RouterAnchor } from "../../../src/features/chat/anchor";
 import { isComposing } from "../../../src/lib/composing";
 import { cue, soundInput, TYPING_FIELD_PROPS } from "../../../src/lib/sound/sound";
-import { Failure, failureText } from "../components/act-form";
+import { Failure, readFailureText } from "../components/act-form";
 import { PerchedEulen, useMood, useSetMood } from "../components/perch";
 import { isAddress } from "../lib/address";
 import { useDates } from "../lib/dates";
@@ -91,7 +91,7 @@ export function AccountsHome() {
       if (turn !== asked.current) return;
       cue("error");
       setMood("refused");
-      setProblem(failureText(t, error));
+      setProblem(readFailureText(t, error));
     }
   }
 
