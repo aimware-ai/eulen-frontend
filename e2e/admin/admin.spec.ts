@@ -606,6 +606,24 @@ test("an address that is not a page's shows one that is, and Back works", async 
   await expect(page.getByRole("textbox", { name: "The institution's name" })).toBeFocused();
 });
 
+test("what could not be read is not said to be a change that may have happened", async ({
+  page,
+  context,
+}) => {
+  await useConsole(context, {
+    "GET /institutions": NO_ANSWER,
+    "GET /accounts": NO_ANSWER,
+  });
+  await page.goto("/institutions");
+  await expect(page.getByText("No answer came back. Try again in a moment.")).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.goto("/accounts");
+  await page.getByRole("textbox").fill("sara@student.example");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("No answer came back. Try again in a moment.");
+});
+
 test("with no console behind it, the page says it did not open, and tries again", async ({
   page,
   request,
@@ -617,6 +635,7 @@ test("with no console behind it, the page says it did not open, and tries again"
   await expect(page.getByRole("heading", { name: "The admin did not open" })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByText("No answer came back. Try again in a moment.")).toBeVisible();
   const again = page.waitForRequest("**/api/session");
   await button(page, "Try again").click();
   await again;

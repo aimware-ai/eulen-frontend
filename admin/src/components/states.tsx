@@ -4,7 +4,7 @@ import { StateMessage } from "../../../src/components/state-message";
 import { AdminError } from "../lib/api";
 import type { AdminMessageId } from "../lib/messages";
 import { useT } from "../lib/t";
-import { failureText } from "./act-form";
+import { readFailureText } from "./act-form";
 import { toPageStart } from "./page-start";
 import { PerchedEulen, useSetMood } from "./perch";
 import "./states.css";
@@ -53,7 +53,7 @@ export function Problem({ error, onRetry }: { error: unknown; onRetry: () => voi
     <StateMessage
       tone={gone ? "unavailable" : "failure"}
       title={t(gone ? "problem.gone" : "problem.title")}
-      description={gone ? t("problem.goneNote") : failureText(t, error)}
+      description={gone ? t("problem.goneNote") : readFailureText(t, error)}
       character="failed"
       headingLevel={1}
       action={

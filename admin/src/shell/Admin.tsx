@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "../../../src/components/button";
 import { StateMessage } from "../../../src/components/state-message";
-import { failureText } from "../components/act-form";
+import { readFailureText } from "../components/act-form";
 import { mayLeave } from "../components/leaving";
 import { onSessionEnd } from "../lib/api";
 import { leaveSession, sessionQuery } from "../lib/queries";
@@ -56,7 +56,7 @@ export function Admin() {
           character="failed"
           headingLevel={1}
           title={t("app.unreachable")}
-          description={failureText(t, session.error)}
+          description={readFailureText(t, session.error)}
           action={
             <Button variant="primary" onClick={() => void session.refetch()}>
               {t("problem.retry")}

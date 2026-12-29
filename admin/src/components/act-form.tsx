@@ -42,6 +42,14 @@ export function failureText(t: Translate, error: unknown): string {
   }
 }
 
+/** What kept something from being read. Nothing was to change, so nothing is in doubt. */
+export function readFailureText(t: Translate, error: unknown): string {
+  const kind = error instanceof AdminError ? error.kind : "unexpected";
+  if (kind === "no_answer") return t("failed.read.noAnswer");
+  if (kind === "unexpected") return t("failed.read.unexpected");
+  return failureText(t, error);
+}
+
 /** A failure said in place, at once. */
 export function Failure({ children }: { children: ReactNode }) {
   return (

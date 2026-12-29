@@ -46,6 +46,8 @@ export const ADMIN_MESSAGES = {
   "failed.refused": "Eulen refused this, and nothing was changed.",
   "failed.signedOut": "Your session ended before this was done. Sign in and try again.",
   "failed.unexpected": "Something went wrong and this was not confirmed. Try again in a moment.",
+  "failed.read.noAnswer": "No answer came back. Try again in a moment.",
+  "failed.read.unexpected": "Something went wrong. Try again in a moment.",
   "refused.card_plan_in_force":
     "They are paying for a plan by card, so a free one can't be given. Stop its renewal first; once it ends, you can give one.",
   "refused.seat_in_force":
