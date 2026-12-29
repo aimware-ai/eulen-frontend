@@ -415,7 +415,7 @@ export function followTurn(
       return stopOnce();
     },
     reworded: (content) => {
-      if (!isFinished(turn.phase)) update({ ...turn, content });
+      if (!isFinished(turn.phase) && content !== turn.content) update({ ...turn, content });
     },
     close: () => stream.close(),
   };
