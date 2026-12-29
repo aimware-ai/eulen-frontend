@@ -371,6 +371,17 @@ export async function storedThread(session: Session, threadId: string) {
   return threadDetailSchema.parse(await apiGet(session, `/v1/threads/${threadId}`));
 }
 
+/**
+ * Waits until the backend has ended the thread's turn. An answer's last word is on screen a moment
+ * before its turn ends and its charge is taken, and a message sent in that moment waits behind the
+ * turn instead of meeting the limit the charge reaches.
+ */
+export async function turnEnded(session: Session, threadId: string): Promise<void> {
+  await expect
+    .poll(async () => (await storedThread(session, threadId)).turns.running, { timeout: 30_000 })
+    .toBeNull();
+}
+
 const scriptSchema = z.object({
   answer: z.string(),
   tokens: z.array(z.string()),
