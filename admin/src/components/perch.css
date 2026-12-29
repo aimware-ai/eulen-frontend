@@ -1,0 +1,15 @@
+/*
+ * Eulen's feet are on the line below it: its drawing's own room under the body is taken back, so the
+ * figure touches the line at every size. It grows and shrinks from its feet as it flies.
+ */
+.admin-perched {
+  display: block;
+  flex: none;
+  inline-size: fit-content;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+
+.admin-perched > .eulen-character {
+  margin-block-end: calc(-0.08 * var(--character-size));
+}

@@ -1,6 +1,7 @@
 # pnpm settings (FRONTEND_TECH_STACK.md §3.12).
-# The app is the workspace's root package; the marketing site is its one other package (§3.2).
+# The app is the workspace's root package; the staff's admin and the marketing site are its others (§3.2).
 packages:
+  - admin
   - site
 # Versions published less than three days ago are not installed.
 minimumReleaseAge: 4320

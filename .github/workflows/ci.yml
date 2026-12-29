@@ -54,6 +54,10 @@ jobs:
         run: pnpm --filter eulen-site build
       - name: The site's generated route tree is committed and current
         run: git diff --exit-code -- site/src/routeTree.gen.ts
+      - name: Build the admin
+        run: pnpm --filter eulen-admin build
+      - name: The admin's generated route tree is committed and current
+        run: git diff --exit-code -- admin/src/routeTree.gen.ts
       - name: Bundle budget
         run: pnpm size
       # Message rendering has no production consumer until the chat screens use it; the playground's
@@ -261,6 +265,61 @@ jobs:
         with:
           name: playwright-report-site-${{ matrix.browser }}
           path: playwright-report-site/
+          retention-days: 7
+
+  admin:
+    name: Staff admin's production image (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    # The admin's image as it is deployed (admin/Dockerfile), with no console behind it: its screens
+    # under the enforced policy, their accessibility, and the server's headers and failures (e2e/admin,
+    # docs/design/56-admin.md). With the real console, it is tested in real-backend.yml.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build and start the admin's image
+        timeout-minutes: 10
+        run: |
+          docker build -f admin/Dockerfile -t eulen-admin .
+          docker run -d --name eulen-admin -p 8082:8080 -e CONSOLE_URL=http://127.0.0.1:9 eulen-admin
+      # The browser's system packages are kept in the Actions cache, as in the e2e job above.
+      - name: Restore ${{ matrix.browser }} system packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/playwright-apt
+          key: playwright-apt-${{ matrix.browser }}
+          restore-keys: playwright-apt-${{ matrix.browser }}-
+      - name: Install ${{ matrix.browser }}
+        timeout-minutes: 15
+        run: |
+          if compgen -G "$HOME/.cache/playwright-apt/*.deb" > /dev/null; then
+            sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
+          fi
+          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Admin tests
+        timeout-minutes: 10
+        run: pnpm test:admin --project=${{ matrix.browser }}
+      - name: Server logs
+        if: failure()
+        run: docker logs eulen-admin
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-admin-${{ matrix.browser }}
+          path: playwright-report-admin/
           retention-days: 7
 
   lighthouse:

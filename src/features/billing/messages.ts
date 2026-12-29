@@ -19,6 +19,9 @@ const en = {
   "plans.lead.paying": "You’re on {plan}. To change your plan, open billing settings.",
   "plans.lead.institution":
     "You’re on {plan} through {institution}. A plan of your own replaces it while you pay for it, and your institution’s plan comes back when yours ends.",
+  "plans.lead.granted": "You’re on {plan}, free of charge. A plan you buy replaces it right away.",
+  "plans.lead.granted.until":
+    "You’re on {plan}, free of charge until {date}. A plan you buy replaces it right away.",
   "plans.interval.label": "Billing period",
   "plans.interval.year": "Yearly",
   "plans.interval.month": "Monthly",
@@ -86,11 +89,15 @@ const en = {
     "Your {plan} plan is paused. Everything you made is kept, and picks up where it left off when you resume.",
   "plan.institution": "{plan} through {institution}.",
   "plan.institution.until": "{plan} through {institution}. Paid through {date}.",
+  "plan.granted": "You have {plan} free of charge.",
+  "plan.granted.until":
+    "You have {plan} free of charge until {date}. Everything you made is kept after that.",
   "plan.seePlans": "See plans",
   "plan.credits": "Extra credits",
   "plan.credits.value": "{credits, plural, one {# credit} other {# credits}}",
   "plan.billing": "Billing settings",
   "plan.billing.line": "Change your plan, update your card, or cancel.",
+  "plan.billing.line.granted": "Update your saved card.",
   "plan.billing.line.consent":
     "Cancel your plan here. To change it, agree to the Terms and Privacy Policy first.",
   "plan.billing.cancel": "Cancel plan",
@@ -137,6 +144,9 @@ const ar: Record<BillingMessageId, string> = {
   "plans.lead.paying": "أنت على خطة {plan}. لتغيير خطتك، افتح إعدادات الفوترة.",
   "plans.lead.institution":
     "أنت على خطة {plan} عبر {institution}. إذا اشتركت في خطة خاصة بك، فإنها تحلّ محلها طوال مدة اشتراكك، وتعود خطة مؤسستك عند انتهاء خطتك.",
+  "plans.lead.granted": "أنت على خطة {plan} مجانًا. إذا اشتريت خطة، فإنها تحلّ محلها فورًا.",
+  "plans.lead.granted.until":
+    "أنت على خطة {plan} مجانًا حتى {date}. إذا اشتريت خطة، فإنها تحلّ محلها فورًا.",
   "plans.interval.label": "مدة الفوترة",
   "plans.interval.year": "سنويًا",
   "plans.interval.month": "شهريًا",
@@ -202,12 +212,15 @@ const ar: Record<BillingMessageId, string> = {
     "خطة {plan} متوقفة مؤقتًا. كل ما أنشأته محفوظ، ويُستأنف من حيث توقف عند استئناف الخطة.",
   "plan.institution": "خطة {plan} عبر {institution}.",
   "plan.institution.until": "خطة {plan} عبر {institution}. مدفوعة حتى {date}.",
+  "plan.granted": "لديك خطة {plan} مجانًا.",
+  "plan.granted.until": "لديك خطة {plan} مجانًا حتى {date}. يبقى كل ما أنجزته محفوظًا بعد ذلك.",
   "plan.seePlans": "عرض الخطط",
   "plan.credits": "الأرصدة الإضافية",
   "plan.credits.value":
     "{credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}",
   "plan.billing": "إعدادات الفوترة",
   "plan.billing.line": "غيّر خطتك، أو حدّث بطاقتك، أو ألغِ الاشتراك.",
+  "plan.billing.line.granted": "حدّث بطاقتك المحفوظة.",
   "plan.billing.line.consent":
     "يمكنك إلغاء خطتك هنا. لتغييرها، وافق على الشروط وسياسة الخصوصية أولًا.",
   "plan.billing.cancel": "إلغاء الخطة",

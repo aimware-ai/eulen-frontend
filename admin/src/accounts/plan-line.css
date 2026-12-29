@@ -1,0 +1,277 @@
+/*
+ * The plan line (docs/design/56-admin.md §5): ground under what has been, a line in ink over it, Eulen
+ * standing at today, and dashes for what has not happened. The rungs are hairlines; nothing is boxed.
+ */
+
+.admin-plan {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.admin-plan-line {
+  position: relative;
+  block-size: calc(4 * var(--rung));
+  min-inline-size: 0;
+}
+
+.admin-plan-name {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--y) - 1.75rem);
+  font-size: var(--type-subhead-size);
+  line-height: 1.75rem;
+  color: var(--color-text-secondary);
+}
+
+.admin-plan-name[data-current] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* ---------- What has been ---------- */
+
+.admin-period {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--x);
+  inline-size: var(--w);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+}
+
+.admin-period::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--rise);
+  background: var(--color-fill);
+  transition: background-color var(--motion-row) var(--ease-standard);
+}
+
+.admin-period[aria-pressed="true"]::before {
+  background: color-mix(in oklab, var(--color-fill), var(--color-text-primary) 9%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-period:hover::before {
+    background: color-mix(in oklab, var(--color-fill), var(--color-text-primary) 5%);
+  }
+
+  .admin-period[aria-pressed="true"]:hover::before {
+    background: color-mix(in oklab, var(--color-fill), var(--color-text-primary) 9%);
+  }
+}
+
+.admin-period:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-link);
+}
+
+/* ---------- The drawing ---------- */
+
+.admin-plan-drawing {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.admin-plan-rung {
+  stroke: var(--color-border-hairline);
+  stroke-width: 1px;
+}
+
+.admin-plan-walked,
+.admin-plan-ahead,
+.admin-plan-sketch {
+  fill: none;
+  stroke: var(--color-text-primary);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.admin-plan-walked {
+  stroke-width: 2.5px;
+  stroke-dasharray: 1;
+  animation: admin-line-drawn var(--motion-line) var(--ease-standard) both;
+}
+
+@keyframes admin-line-drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.admin-plan-ahead {
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+  transition: opacity var(--motion-feedback) var(--ease-standard);
+}
+
+.admin-plan-ahead[data-dim] {
+  opacity: 0.3;
+}
+
+/* What is being written, in the one color that is Eulen's. */
+.admin-plan-sketch {
+  stroke: var(--color-brand);
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+/* ---------- The rungs ahead: the choice of a plan ---------- */
+
+.admin-offer {
+  position: absolute;
+  inset-block-start: calc(var(--y) - var(--rung) + 4px);
+  inset-inline: calc(var(--today) + var(--gap)) 0;
+  block-size: calc(var(--rung) - 8px);
+  min-block-size: var(--target-min);
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+}
+
+/* The whole rung answers; what is drawn is the button the rest of the page draws. */
+.admin-offer > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  transition: background-color var(--motion-row) var(--ease-standard);
+}
+
+.admin-offer[aria-pressed="true"] > span {
+  color: var(--color-brand);
+  border-color: currentcolor;
+}
+
+.admin-offer:focus-visible > span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-offer:hover > span {
+    background: var(--color-fill);
+  }
+}
+
+/* ---------- Eulen, at today ---------- */
+
+.admin-plan-eulen {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--today);
+  z-index: 1;
+  translate: -50% calc(var(--y) - 100%);
+  pointer-events: none;
+  transition: translate var(--motion-outcome) var(--ease-out-strong);
+}
+
+/* ---------- The days under it, and what the pressed stretch says ---------- */
+
+.admin-plan-days {
+  position: relative;
+  block-size: var(--type-footnote-leading);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.admin-plan-days > span {
+  position: absolute;
+  inset-inline-start: var(--x);
+  white-space: nowrap;
+}
+
+.admin-plan-days > .admin-plan-today {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  translate: -50% 0;
+}
+
+/* Under its own day, and never past the line's end. */
+.admin-plan-days > .admin-plan-due {
+  inset-inline: auto max(0px, calc(100% - var(--x) - 2.8rem));
+}
+
+.admin-plan-reading {
+  min-block-size: var(--type-callout-leading);
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-plan-walked {
+    animation: none;
+  }
+
+  .admin-plan-eulen {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .admin-plan-walked {
+  animation: none;
+}
+
+:root[data-reduce-motion] .admin-plan-eulen {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .admin-period::before {
+    border-block-start: 1px solid CanvasText;
+    border-inline-end: 1px solid CanvasText;
+  }
+
+  .admin-period[aria-pressed="true"]::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .admin-plan-rung {
+    stroke: GrayText;
+  }
+
+  .admin-plan-walked,
+  .admin-plan-ahead {
+    stroke: CanvasText;
+  }
+
+  .admin-plan-sketch {
+    stroke: Highlight;
+  }
+
+  .admin-offer > span {
+    border-color: ButtonText;
+  }
+}

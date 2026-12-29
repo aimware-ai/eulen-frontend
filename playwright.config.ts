@@ -7,8 +7,9 @@ export default defineConfig({
   testDir: "./e2e",
   // The whole app against a real sign-in server runs on its own (playwright.app.config.ts), and the
   // conversation engine against a real backend on its own too (playwright.backend.config.ts), and the
-  // marketing site against its own image (playwright.site.config.ts).
-  testIgnore: ["app/**", "backend/**", "site/**"],
+  // marketing site and the staff's admin against their own images (playwright.site.config.ts,
+  // playwright.admin.config.ts). Written from e2e/, or a checkout inside a folder called "app" has none.
+  testIgnore: ["e2e/admin/**", "e2e/app/**", "e2e/backend/**", "e2e/site/**"],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

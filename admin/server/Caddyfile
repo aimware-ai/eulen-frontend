@@ -1,0 +1,77 @@
+# The web server of Eulen's admin at admin.eulen.ai (FRONTEND_TECH_STACK.md §8.3; docs/design/56-admin.md):
+# the staff's single-page app from /srv, precompressed, and `/api/*` passed on, unchanged, to the console
+# service (eulen-backend `eulen/console`) over the private network. One origin for both is what the
+# console's session cookie and its `Origin` check rest on. No access log: a sign-in returns with a
+# one-time code in its address.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Every response this server writes itself: the Content Security Policy for this build (generated:
+# admin/build-tools/server-artifacts.ts), under the header name the environment gives (`CSP_HEADER`, as the
+# app's), and the rest of §8.3's headers.
+(page_headers) {
+	import /etc/caddy/csp.caddy
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
+		Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), serial=(), usb=(), xr-spatial-tracking=()"
+		Cross-Origin-Opener-Policy "same-origin"
+	}
+}
+
+:{$PORT:8080} {
+	header -Server
+
+	handle /health {
+		respond 200
+	}
+
+	# The console's answers carry its own security headers and are never cached. `CONSOLE_URL` is its
+	# private address, as an origin. Browsers reach this server over TLS alone, which ends at the
+	# platform's edge: the console is told so, and answers with `Strict-Transport-Security`.
+	handle /api/* {
+		reverse_proxy {$CONSOLE_URL} {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Hashed files: served only if they exist (a missing chunk is a 404, never the app's HTML), and
+	# kept for a year.
+	handle /assets/* {
+		import page_headers
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Everything else: a root file if it exists, otherwise the app, revalidated on every load.
+	handle {
+		import page_headers
+		root * /srv
+		route {
+			try_files {path} /index.html
+			@html path /index.html
+			header @html Cache-Control "no-cache"
+			@root not path /index.html
+			header @root Cache-Control "public, max-age=3600"
+			file_server {
+				precompressed br gzip
+			}
+		}
+	}
+
+	# A missing file, or a console that did not answer (502): the status and its name, never cached.
+	handle_errors {
+		import page_headers
+		header -Server
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}"
+	}
+}

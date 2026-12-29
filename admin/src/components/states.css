@@ -1,0 +1,17 @@
+.admin-loading {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-block-size: 60%;
+  margin: auto;
+  color: var(--color-text-secondary);
+}
+
+.admin-loading-words {
+  display: block;
+  min-inline-size: 16rem;
+  margin: 0;
+  padding-block-start: var(--space-3);
+  text-align: center;
+  border-block-start: 2px solid var(--color-text-primary);
+}

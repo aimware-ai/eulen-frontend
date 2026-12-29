@@ -1,0 +1,60 @@
+/* Activation keys, shown once (docs/design/56-admin.md §6). */
+
+.admin-keys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+  border-block: 2px solid var(--color-brand);
+}
+
+.admin-keys-head > h2 {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  outline: none;
+}
+
+.admin-keys-head > p {
+  max-inline-size: var(--reading-measure);
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.admin-keys-list {
+  columns: 16rem;
+  column-gap: var(--space-8);
+  max-block-size: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.admin-keys-list:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-link);
+}
+
+.admin-keys-list code {
+  font-family: var(--font-code);
+  font-size: var(--type-callout-size);
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-keys-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--target-gap);
+}
+
+@media (forced-colors: active) {
+  .admin-keys {
+    border-color: CanvasText;
+  }
+}

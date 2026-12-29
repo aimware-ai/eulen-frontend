@@ -234,6 +234,55 @@ test("a paying student changes their plan in billing settings, not by buying aga
   await expect(page.getByText("Billed yearly. Renews on March 5, 2027.")).toBeVisible();
 });
 
+test("a plan given free is shown as held, with its last day, and only a higher one is sold", async ({
+  page,
+  context,
+}) => {
+  await useApi(
+    context,
+    {},
+    {
+      "GET /v1/capabilities": {
+        body: idleCapabilities({
+          tier: "pro",
+          held_tier: "pro",
+          status: "granted",
+          capabilities: idleCapabilities().tiers.pro,
+          account: {
+            interval: null,
+            current_period_end: "2027-01-29T12:00:00Z",
+            ends_at_period_end: false,
+            payer: "grant",
+            institution_name: null,
+            has_billing_account: false,
+          },
+        }),
+      },
+    },
+  );
+  await signIn(page, await confirmedAccount());
+
+  await page.goto("/plan");
+  await expect(
+    page.getByText(
+      "You have Pro free of charge until January 29, 2027. Everything you made is kept after that.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Allowance", exact: true })).toBeVisible();
+  await expect(page.getByText(/You’re on Idle/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open billing settings" })).toHaveCount(0);
+
+  await page.goto("/plans");
+  await expect(
+    page.getByText(
+      "You’re on Pro, free of charge until January 29, 2027. A plan you buy replaces it right away.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Your plan" })).toContainText("Pro");
+  await expect(page.getByRole("button", { name: /^Choose / })).toHaveText(["Choose Max"]);
+  await expect(page.getByText(/Idle includes one free answer/)).toHaveCount(0);
+});
+
 test("a locked control leads to the plans", async ({ page, context }) => {
   await useApi(context);
   await signIn(page, await confirmedAccount());

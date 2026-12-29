@@ -4,15 +4,15 @@
  *
  * 1. `../auth-server/keys.mjs`: a fresh signing key and admin secret for GoTrue.
  * 2. `.env` here: fresh keys for the scripted provider, the Stripe stand-in (a secret key and a webhook
- *    signing secret) and the backend's operator surface. The backend calls the scripted provider,
+ *    signing secret), the backend's operator surface and the staff's sessions. The backend calls the scripted provider,
  *    or a real one when `INFERENCE_API_KEY` is set in the environment (with `INFERENCE_BASE_URL`,
  *    `INFERENCE_MODEL` and `INFERENCE_PROVIDER`, which default to the served configuration of
  *    eulen-backend `eval/economics/calibration.env`); that key is never written anywhere.
  * 3. Names the eulen-backend commit being built (`EULEN_BACKEND_DIR`, default the sibling checkout
  *    `../eulen-backend`), against the one these tests are pinned to (`backend-commit.txt`).
  * 4. `docker compose up --build --wait` for the backend's API, its turn, Stripe-event and ingestion
- *    workers, the object storage (with its bucket and CORS rule), the provider, and the Stripe stand-in
- *    with its TLS edge, with what they depend on (the sign-in stack's web image is not started).
+ *    workers, the object storage (with its bucket and CORS rule), the provider, the Stripe stand-in
+ *    with its TLS edge, and the admin with the console behind it, with what they depend on (the sign-in stack's web image is not started).
  *
  * Usage: node e2e/backend-stack/up.mjs
  */
@@ -72,8 +72,9 @@ const keys = spawnSync(process.execPath, [resolve(here, "../auth-server/keys.mjs
 if (keys.status !== 0) fail("../auth-server/keys.mjs failed.");
 
 // 2. The stack's own keys, in `.env` here, which Compose reads for `compose.yaml`'s values: the scripted
-// provider's, the Stripe stand-in's secret key and webhook signing secret (in Stripe's formats), and the
-// operator surface's, which the tests sign institutions' provisioning with. A real provider's settings
+// provider's, the Stripe stand-in's secret key and webhook signing secret (in Stripe's formats), the
+// operator surface's, which the tests sign institutions' provisioning with, and the one the console
+// signs staff sessions with. A real provider's settings
 // stay in this process's environment, which Compose reads first: never on disk.
 const fresh = () => randomBytes(32).toString("base64url");
 writeFileSync(
@@ -83,6 +84,7 @@ writeFileSync(
     `STRIPE_SECRET_KEY=sk_test_e2e${randomBytes(24).toString("hex")}`,
     `STRIPE_WEBHOOK_SECRET=whsec_${randomBytes(24).toString("hex")}`,
     `ADMIN_API_SECRET=${fresh()}`,
+    `CONSOLE_SESSION_SECRET=${fresh()}`,
     "",
   ].join("\n"),
 );
@@ -124,6 +126,7 @@ const up = spawnSync(
     "provider",
     "stripe",
     "stripe-edge",
+    "admin",
   ],
   { stdio: "inherit", env: process.env },
 );
@@ -131,5 +134,5 @@ if (up.status !== 0) {
   fail(`docker compose up failed. Logs: docker compose -f ${compose} logs`);
 }
 say(
-  "Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025, storage http://127.0.0.1:7070, Stripe stand-in http://127.0.0.1:12111 (payment page https://localhost:12443).",
+  "Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025, storage http://127.0.0.1:7070, Stripe stand-in http://127.0.0.1:12111 (payment page https://localhost:12443), admin http://localhost:8083.",
 );

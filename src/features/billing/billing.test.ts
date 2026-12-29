@@ -28,6 +28,7 @@ import {
 import { planReturn } from "./routing";
 import { validatePlansSearch, validateReturnSearch } from "./search";
 import { standingOf } from "./standing";
+import { grantedLine } from "./words";
 import { resetTime } from "../chat/limits";
 
 const matrix = (overrides: Record<string, unknown> = {}) => ({
@@ -465,6 +466,22 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
 });
 
 describe("standing", () => {
+  it("reads a plan given free as held, neither Idle nor paid for", () => {
+    const granted = capabilities({ tier: "pro", held_tier: "pro", status: "granted" });
+    expect(standingOf(granted)).toBe("granted");
+    const until = capabilities({
+      tier: "pro",
+      held_tier: "pro",
+      status: "granted",
+      account: { ...granted.account, payer: "grant", current_period_end: "2027-01-29T12:00:00Z" },
+    });
+    expect(grantedLine(intlFor("en"), granted)).toBe("You have Pro free of charge.");
+    expect(grantedLine(intlFor("en"), until)).toBe(
+      "You have Pro free of charge until January 29, 2027. Everything you made is kept after that.",
+    );
+    expect(grantedLine(intlFor("ar"), until)).toMatch(/مجانًا حتى .*٢٠٢٧/u);
+  });
+
   it("reads idle, paused, paying and an institution's plan from what the backend reports", () => {
     expect(standingOf(capabilities())).toBe("idle");
     expect(standingOf(capabilities({ tier: "plus", held_tier: "plus" }))).toBe("paying");

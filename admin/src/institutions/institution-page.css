@@ -1,0 +1,57 @@
+/* One institution, and opening one (docs/design/56-admin.md §6): its hall first, then what is true of it. */
+
+.admin-institution {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+
+.admin-institution-head > h1 {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.admin-institution-head > p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* The hall's floor is the page's line; the rows stand in the middle of it. */
+.admin-institution-hall .admin-hall-room > svg {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+
+.admin-institution-truths > .admin-truth:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.admin-institution-truths[hidden] {
+  display: none;
+}
+
+.admin-institution > .admin-act {
+  margin-inline: auto;
+  inline-size: 100%;
+}
+
+.admin-institution-seats {
+  display: flex;
+  flex-wrap: wrap;
+  /* On a phone the plans go under the field: far enough that neither takes the other's presses. */
+  gap: var(--space-4) var(--space-3);
+  align-items: flex-start;
+}
+
+.admin-discount {
+  outline: none;
+}

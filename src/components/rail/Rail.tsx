@@ -40,8 +40,8 @@ export interface RailSurface {
 export interface RailProps {
   /** The mark leading home, drawn at the rail's top beside the content; the sheet has its own close. */
   home?: ReactNode;
-  /** New chat's address (`/`). */
-  newChatHref: string;
+  /** New chat's address (`/`). Without it there is no New chat: the staff's admin has no conversations. */
+  newChatHref?: string | undefined;
   /** New chat was pressed. When a new chat is already open, the screen moves focus to its composer. */
   onNewChat?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   /** The surfaces the student's plan has, in their groups' order (components/Rail.md, Order). */
@@ -50,8 +50,8 @@ export interface RailProps {
   renderLink?: useRender.RenderProp | undefined;
   /** A surface was chosen (after the link's own navigation): the rail's sheet closes on it. */
   onNavigate?: ((id: string) => void) | undefined;
-  /** The thread list (`ThreadList`). */
-  threads: ReactNode;
+  /** The thread list (`ThreadList`). Without it the rail holds only its surfaces and the account. */
+  threads?: ReactNode;
   /** The account control at the foot (the account menu). */
   account?: ReactNode;
 }
@@ -130,23 +130,25 @@ export function Rail({
   return (
     <nav className="eulen-rail" aria-label={intl.formatMessage({ id: "rail.label" })}>
       {home ? <div className="eulen-rail-home">{home}</div> : null}
-      <div className="eulen-rail-new">
-        <ButtonLink
-          href={newChatHref}
-          {...(renderLink === undefined ? {} : { render: renderLink })}
-          variant="ghost"
-          fullWidth
-          leadingIcon={<Plus strokeWidth={2} />}
-          className="eulen-rail-new-button"
-          onClick={(event) => {
-            if (!isPlainClick(event)) return;
-            onNewChat?.(event);
-            onNavigate?.("new");
-          }}
-        >
-          {intl.formatMessage({ id: "rail.newChat" })}
-        </ButtonLink>
-      </div>
+      {newChatHref === undefined ? null : (
+        <div className="eulen-rail-new">
+          <ButtonLink
+            href={newChatHref}
+            {...(renderLink === undefined ? {} : { render: renderLink })}
+            variant="ghost"
+            fullWidth
+            leadingIcon={<Plus strokeWidth={2} />}
+            className="eulen-rail-new-button"
+            onClick={(event) => {
+              if (!isPlainClick(event)) return;
+              onNewChat?.(event);
+              onNavigate?.("new");
+            }}
+          >
+            {intl.formatMessage({ id: "rail.newChat" })}
+          </ButtonLink>
+        </div>
+      )}
       {surfaces.length > 0 ? (
         <div className="eulen-rail-surfaces">
           <ItemHighlight items=".eulen-rail-item" className="eulen-rail-highlight" />
@@ -164,7 +166,9 @@ export function Rail({
           </ul>
         </div>
       ) : null}
-      <h2 className="eulen-visually-hidden">{intl.formatMessage({ id: "rail.threads" })}</h2>
+      {threads === undefined ? null : (
+        <h2 className="eulen-visually-hidden">{intl.formatMessage({ id: "rail.threads" })}</h2>
+      )}
       <div className="eulen-rail-threads">{threads}</div>
       {account ? <div className="eulen-rail-account">{account}</div> : null}
     </nav>

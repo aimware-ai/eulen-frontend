@@ -6,7 +6,7 @@ unknowns: none
 
 ## Purpose and admission
 
-**Used for:** the workspace's navigation: New chat, the surfaces, the threads, the account.
+**Used for:** the workspace's navigation: New chat, the surfaces, the threads, the account; and the staff admin's, which has no New chat and no threads (`56-admin.md` §2).
 **Not for:** navigation inside a surface (Tabs), a page's own menu.
 
 ## Anatomy
@@ -15,7 +15,7 @@ Top to bottom: the mark leading home with the name "Eulen" beside it (`16-brand.
 
 ## API
 
-`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current?, badge?, shortcut?, group? }[]` (`group`: the kind of place, "find", "chat", "material", "together", "updates"; a row whose group differs from the one before starts after `--space-3`, by proximity alone, in one list for assistive technology; added 2026-12-14, `20-chat.md` §5.1) (`badge`: `{ count, label }`, a count at the row's end, "99+" beyond 99, drawn only above zero and read with the row's name through `label`, as "Notifications 3 new notifications"; added 2026-12-09 for `27-notifications.md`), (`shortcut`: `{ shown, aria }`, a `Kbd` at the row's end while the row is pointed at or focused, and the link's `aria-keyshortcuts`; the app handles the key; added 2026-12-23, `20-chat.md` H8), (the workspace passes, in order: Search (current on the search and archive pages); Chat, the Dashboard; the Library, the Writer, Flashcards; Tasks, Study groups; Notifications, Institution, each where the plan or account has it, `20-chat.md` §5.1), `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
+`home?`, `newChatHref?` (without it there is no New chat), `onNewChat?`, `surfaces: { id, label, icon, href, current?, badge?, shortcut?, group? }[]` (`group`: the kind of place, "find", "chat", "material", "together", "updates"; a row whose group differs from the one before starts after `--space-3`, by proximity alone, in one list for assistive technology; added 2026-12-14, `20-chat.md` §5.1) (`badge`: `{ count, label }`, a count at the row's end, "99+" beyond 99, drawn only above zero and read with the row's name through `label`, as "Notifications 3 new notifications"; added 2026-12-09 for `27-notifications.md`), (`shortcut`: `{ shown, aria }`, a `Kbd` at the row's end while the row is pointed at or focused, and the link's `aria-keyshortcuts`; the app handles the key; added 2026-12-23, `20-chat.md` H8), (the workspace passes, in order: Search (current on the search and archive pages); Chat, the Dashboard; the Library, the Writer, Flashcards; Tasks, Study groups; Notifications, Institution, each where the plan or account has it, `20-chat.md` §5.1), `renderLink?` (the router's link), `onNavigate?(id)`, `threads?` (without them there is no Conversations heading), `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
 
 ## Account
 

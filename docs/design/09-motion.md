@@ -48,6 +48,7 @@ Values were derived from the measured references, moved toward calm, and confirm
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 0.75 rem; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 0.5 rem; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
+| `motion.line` | the admin's plan line drawing itself, once, when an account opens (`--motion-line`; `56-admin.md` §5) | 700 ms on `ease.standard`; drawn whole at once with reduced motion | none: Eulen's own |
 | `motion.pending` | the pending shimmer: a soft light across a status label while waiting (§4.5) | 2,400 ms loop: a 1,600 ms sweep on `ease.sweep`, then 800 ms of rest; band 5em; a label that starts on its own sweeps twice (4.8 s) | 2,000 ms, linear, no rest |
 | `motion.spinner` | the ring spinner turning (`src/components/spinner/`) | one turn every 800 ms, linear | — |
 | `motion.working` | the long-work border light (§4.6) | one lap of about 3 s, linear, fading in and out; at the start and on each real progress step, at most one lap every 15 s; a still working edge between laps; the edge fades out over 300 ms on settle | the `border-beam` package, circling continuously; fades on settle |
