@@ -43,6 +43,7 @@ import {
   useReturnNotice,
 } from "../billing/state";
 import {
+  endedUnsent,
   isFinished,
   type LiveTurn,
   type SentAttachment,
@@ -108,7 +109,7 @@ const LIMITS: ReadonlySet<string> = new Set([
   "cost_ceiling_reached",
 ]);
 
-/** A submission refused before the backend accepted it, kept so its words can be put back. */
+/** A submission refused with none of it sent, kept so its words can be put back. */
 interface Refusal {
   code: string | null;
   message: string;
@@ -314,11 +315,12 @@ export function ChatComposer({
   const [refusal, setRefusal] = useState<Refusal | null>(() => restoredRefusal(draftKey));
 
   /**
-   * A send the backend refused before accepting it (or could not be reached for): `putBack` returns
+   * A send the backend refused before accepting it (or could not be reached for), or accepted to wait
+   * behind a running answer and refused when its turn came (`endedUnsent`): `putBack` returns
    * its words to the composer, and why is said beside it.
    */
   const onEnded = (key: string, putBack: (draft: Draft) => Draft) => (turn: LiveTurn) => {
-    if (turn.phase !== "failed" || turn.requestId !== null) return;
+    if (!endedUnsent(turn)) return;
     actions.update(key, putBack);
     const details = turn.failure?.details ?? null;
     const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;

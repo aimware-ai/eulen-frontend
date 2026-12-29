@@ -9,7 +9,7 @@ import {
 } from "../../lib/api";
 import type { z } from "../../lib/api/zod";
 import { readTurnEvent, type TurnEvent, type TurnRequest } from "./api";
-import { applyTurnEvent, followTurn, type LiveTurn, newTurn, turnOf } from "./turn";
+import { applyTurnEvent, endedUnsent, followTurn, type LiveTurn, newTurn, turnOf } from "./turn";
 
 const THREAD = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const REQUEST = "1c9a8e2f-5c2b-4d4a-8b62-7e2a7a7a1b12";
@@ -257,6 +257,51 @@ describe("following a turn", () => {
     fake.options().onStatus?.("closed" satisfies StreamStatus, refusal);
     expect(latest()).toMatchObject({ phase: "failed", connection: "closed" });
     expect(latest().failure).toEqual({ code: "queue_full", details: null, error: refusal });
+  });
+
+  it("counts as unsent what was refused before it was accepted or when its turn came, and nothing the backend still holds or began", () => {
+    const refusal = new ApiError("refused", {
+      kind: "http",
+      status: 402,
+      code: "free_allowance_exhausted",
+      retryable: false,
+    });
+    const exhausted = read("error", { code: "free_allowance_exhausted", details: {} });
+    const waiting = read("accepted", {
+      request: request({ status: "pending", position: 1, generation_id: null }),
+    });
+
+    // Refused before the backend accepted it: the stream closes with the refusal.
+    const upFront = fakeClient({});
+    const sent = follow(upFront);
+    upFront.options().onStatus?.("closed" satisfies StreamStatus, refusal);
+    expect(endedUnsent(sent.latest())).toBe(true);
+
+    // Accepted to wait behind a running turn, and refused by the backend when its turn came.
+    const refusedLater = play(fresh(), waiting, exhausted);
+    expect(refusedLater).toMatchObject({ phase: "failed", requestId: REQUEST, generationId: null });
+    expect(endedUnsent(refusedLater)).toBe(true);
+
+    // Still waiting, with its connection lost for good: the backend holds it and may answer it.
+    const dropped = fakeClient({});
+    const held = follow(dropped);
+    emit(dropped.options(), "accepted", {
+      request: request({ status: "pending", position: 1, generation_id: null }),
+    });
+    dropped.options().onStatus?.("closed" satisfies StreamStatus, refusal);
+    expect(held.latest()).toMatchObject({ phase: "failed", requestId: REQUEST });
+    expect(endedUnsent(held.latest())).toBe(false);
+
+    // An answer that began and then failed has its message stored: it is asked again where it stands.
+    const began = play(fresh(), read("accepted", { request: request() }), exhausted);
+    expect(began).toMatchObject({ phase: "failed", generationId: GENERATION });
+    expect(endedUnsent(began)).toBe(false);
+
+    // Anything not failed is not a refusal at all.
+    expect(endedUnsent(play(fresh(), waiting))).toBe(false);
+    expect(
+      endedUnsent(play(fresh(), waiting, read("withdrawn", { code: "withdrawn_by_author" }))),
+    ).toBe(false);
   });
 
   it("cancels a started answer, and withdraws a submission that still waits", async () => {

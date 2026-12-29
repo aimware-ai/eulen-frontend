@@ -53,6 +53,18 @@ export function isFinished(phase: TurnPhase): boolean {
 }
 
 /**
+ * Whether a submission ended with none of it sent: refused, or not reached, before the backend
+ * accepted it; or accepted to wait behind a running turn and refused by the backend when its turn
+ * came. Nothing of it was stored, so its words are still its sender's to send. A waiting submission
+ * whose connection failed is not one: the backend holds it and may yet answer it.
+ */
+export function endedUnsent(turn: LiveTurn): boolean {
+  if (turn.phase !== "failed") return false;
+  if (turn.requestId === null) return true;
+  return turn.generationId === null && turn.failure?.error === null;
+}
+
+/**
  * Why a turn failed: a stream `error` event's `code` and `details` (the stream carries no copy), or the
  * `ApiError` that refused the submission or ended the stream. The words come from `turnFailure`.
  */

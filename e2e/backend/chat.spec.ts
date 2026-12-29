@@ -304,6 +304,41 @@ test("a message sent while an answer runs waits its turn, and can be reworded an
   }
 });
 
+test("a waiting message refused when its turn comes is put back in the composer, with why", async ({
+  page,
+}) => {
+  // Idle: the free session is one turn. A second message written while that turn is answered is
+  // accepted to wait behind it, and refused once the answer has used the allowance.
+  const student = await newStudent();
+  await openApp(page, student);
+  const first = `The free one (${randomUUID()})`;
+  const second = `One more, while it answers (${randomUUID()})`;
+  const release = await holdAnswers(first);
+  try {
+    await send(page, first);
+    await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await send(page, second);
+    // It waits behind the answer, shown in the conversation, and the composer is empty.
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+  } finally {
+    await release();
+  }
+
+  // Its turn came and the backend refused it: the words are back where the student typed them, why is
+  // said beside them, and nothing of it waits or was stored.
+  await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
+  await expect(page.locator(".eulen-banner, .eulen-composer-reason").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reword" })).toHaveCount(0);
+  const stored = await storedThread(student, threadIdOf(page));
+  expect(stored.messages).toHaveLength(2);
+  expect(stored.turns.queue).toHaveLength(0);
+
+  // As a draft, they are still there after the page is loaded again.
+  await page.reload();
+  await expect(composer(page)).toHaveValue(second);
+});
+
 test("an edit makes a new version, and the older one can be read and continued", async ({
   page,
 }) => {
