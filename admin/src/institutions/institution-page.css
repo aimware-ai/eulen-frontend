@@ -22,7 +22,6 @@
   margin: var(--space-1) 0 0;
   color: var(--color-text-secondary);
   text-wrap: pretty;
-  outline: none;
 }
 
 /* The hall's floor is the page's line; the rows stand in the middle of it. */
@@ -48,10 +47,11 @@
 .admin-institution-seats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  /* On a phone the plans go under the field: far enough that neither takes the other's presses. */
+  gap: var(--space-4) var(--space-3);
   align-items: flex-start;
 }
 
 .admin-discount {
-  margin: 0;
+  outline: none;
 }

@@ -8,6 +8,7 @@ export const ADMIN_MESSAGES = {
   "app.home": "Eulen admin, accounts",
   "app.place": "Admin",
   "app.signOut": "Sign out",
+  "app.signOut.noAnswer": "No answer came back. You may still be signed in: try again.",
   "app.opening": "Opening the admin",
   "app.unreachable": "The admin did not open",
 
@@ -24,7 +25,7 @@ export const ADMIN_MESSAGES = {
     "This is where Eulen's own team works. Sign in with your staff Google account.",
   "signIn.google": "Continue with Google",
   "signIn.ended": "You were signed out",
-  "signIn.endedNote": "Your session ended. Sign in again and this page comes back.",
+  "signIn.endedNote": "Your session ended. Sign in again, and you start from Accounts.",
   "signIn.notAllowed": "That account isn't on the staff list",
   "signIn.notAllowedNote": "Sign in with the Google account you were given access with.",
   "signIn.another": "Try another account",
@@ -67,7 +68,7 @@ export const ADMIN_MESSAGES = {
   "find.question": "Whose account?",
   "find.placeholder": "name@example.com",
   "find.hint": "Write the whole email address they sign in with.",
-  "find.wholeAddress": "Write the whole address, with its @.",
+  "find.wholeAddress": "Write the whole address, with its @ and no spaces.",
   "find.look": "Look up",
   "find.looking": "Looking",
   "find.none": "No account signs in with {email}.",
@@ -166,27 +167,38 @@ export const ADMIN_MESSAGES = {
   "standing.suspended": "Suspended since {day}",
   "standing.closed": "Closed on {day}",
   "standing.told":
-    "They were told: “{words}”{emailed, select, yes {} other { The email with it has not gone out.}}",
+    "{emailed, select, yes {They were told: “{words}”} other {They see “{words}” in Eulen. The email with it may not have gone out.}}",
+  "standing.untold": "The email telling them they are back in may not have gone out.",
+  "standing.resend": "Send the email again",
+  "standing.resend.pending": "Sending",
+  "standing.resend.done": "The email has gone out.",
+  "standing.resend.failed":
+    "Nobody can confirm that the email went out this time either. Try again in a few minutes.",
+  "standing.resend.changed":
+    "This changed while the page was open, so no email was sent. The page shows it as it is now.",
   "suspend.open": "Suspend",
   "suspend.title": "Suspend {name}",
   "suspend.note":
     "They can't use Eulen until someone lets them back in. Their plan and everything they made stay as they are.",
   "suspend.submit": "Suspend the account",
   "suspend.pending": "Suspending",
-  "suspend.done": "{name}'s account is suspended.",
+  "suspend.done":
+    "{name}'s account is suspended.{emailed, select, yes {} other { The email telling them may not have gone out.}}",
   "close.open": "Close",
   "close.title": "Close {name}'s account",
   "close.note":
     "They can't use Eulen, and a plan they pay for stops renewing. Nothing they made is deleted, and it can be opened again.",
   "close.submit": "Close the account",
   "close.pending": "Closing",
-  "close.done": "{name}'s account is closed.",
+  "close.done":
+    "{name}'s account is closed.{emailed, select, yes {} other { The email telling them may not have gone out.}}",
   "reopen.open": "Let them back in",
   "reopen.title": "Let {name} back in",
   "reopen.note": "They can use Eulen again at once. A renewal that was stopped stays stopped.",
   "reopen.submit": "Let them back in",
   "reopen.pending": "Opening",
-  "reopen.done": "{name} can use Eulen again.",
+  "reopen.done":
+    "{name} can use Eulen again.{emailed, select, yes {} other { The email telling them may not have gone out.}}",
   "shut.telling": "saying",
   "shut.english": "In English",
   "shut.arabic": "In Arabic",
@@ -257,6 +269,18 @@ export const ADMIN_MESSAGES = {
   "seats.add.submit": "{count, plural, =0 {Add seats} one {Add # seat} other {Add # seats}}",
   "seats.add.pending": "Adding",
   "seats.add.done": "{name} has more seats. Their keys are on the page.",
+  "seats.add.noAnswer":
+    "No answer came back, so they may or may not have been added. Send this again as it is: they can't be added twice.",
+  "seats.add.already":
+    "Nothing was added: {name} already has {count, number} seats. To add more on top of those, send this again.",
+  "seats.lost":
+    "{count, plural, one {# seat was added, but its key never arrived. Get a new one for it alone.} other {# seats were added, but their keys never arrived. Get new ones for them alone.}}",
+  "seats.lost.open": "Get their keys",
+  "seats.lost.title":
+    "Get {count, plural, one {a key for the seat} other {keys for the # seats}} just added",
+  "seats.lost.note":
+    "They take the place of the ones that never arrived. Keys you have given out keep working.",
+  "seats.lost.submit": "Get {count, plural, one {# key} other {# keys}}",
   "seats.keys.open": "Replace unused keys",
   "seats.keys.title": "Replace {count, plural, one {# unused key} other {# unused keys}}",
   "seats.keys.note":
@@ -264,6 +288,9 @@ export const ADMIN_MESSAGES = {
   "seats.keys.submit": "Replace {count, plural, one {# key} other {# keys}}",
   "seats.keys.pending": "Replacing",
   "seats.keys.done": "The new keys are on the page.",
+  "seats.keys.none": "Nothing was replaced: none of those keys is still unused.",
+  "seats.keys.noAnswer":
+    "No answer came back, so the old keys may have stopped working already. Send this again to get keys that work.",
 
   "term.until": "Paid until {day}",
   "term.none": "No end date is recorded",
@@ -322,14 +349,18 @@ export const ADMIN_MESSAGES = {
   "open.stripeCustomer": "Stripe customer",
   "open.stripeNote":
     "The customer whose invoice pays for the seats. Leave it empty if they pay another way.",
+  "open.stripeWrong": "Write the customer's id from Stripe: cus_, then letters and numbers.",
   "open.submit": "Open it and get the keys",
   "open.pending": "Opening",
+  "open.noAnswer":
+    "No answer came back, so this may or may not have happened. Send it again as it is: it can't be opened twice.",
   "open.lost": "{name} is open, but its keys never arrived",
   "open.lostNote":
     "The answer carrying them was lost, and they can't be read again. Replace the unused keys on its page to get new ones.",
   "open.lostGo": "Go to {name}",
 
   "discount.reading": "Reading the price list",
+  "discount.failed": "The price list didn't load.",
   "discount.none": "full price: this many seats carry no discount",
   "discount.schedule": "{share, number, ::percent .#} off, for this many seats",
   "discount.agreed": "Agreed discount",
@@ -411,10 +442,11 @@ export const ADMIN_MESSAGES = {
   "record.grant.replaced": "Their free {plan} was replaced.",
   "record.renewalStopped": "{who} stopped their plan renewing.",
   "record.standing.suspended":
-    "{who} suspended the account{emailed, select, yes { and they were emailed} other {. The email has not gone out}}.",
+    "{who} suspended the account{emailed, select, yes { and they were emailed} other {. The email may not have gone out}}.",
   "record.standing.closed":
-    "{who} closed the account{emailed, select, yes { and they were emailed} other {. The email has not gone out}}.",
-  "record.standing.reopened": "{who} let them back in.",
+    "{who} closed the account{emailed, select, yes { and they were emailed} other {. The email may not have gone out}}.",
+  "record.standing.reopened":
+    "{who} let them back in{emailed, select, yes { and they were emailed} other {. The email may not have gone out}}.",
   "record.standing.told": "They were told: “{words}”",
   "record.picture.removed": "{who} removed their picture.",
   "record.picture.suspended": "{who} stopped them having a picture.",

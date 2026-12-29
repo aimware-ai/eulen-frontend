@@ -137,8 +137,11 @@ export const addSeats = (
   body: { seats: number; discount: number | null; evidence: string },
 ) => change("PUT", `/institutions/${id(institutionId)}/seats`, body, issuedKeysSchema);
 
-export const replaceKeys = (institutionId: string, evidence: string) =>
-  change("POST", `/institutions/${id(institutionId)}/keys`, { evidence }, issuedKeysSchema);
+/** New keys for every unused seat, or only for those one entry of its record added (`event_id`). */
+export const replaceKeys = (
+  institutionId: string,
+  body: { event_id: string | null; evidence: string },
+) => change("POST", `/institutions/${id(institutionId)}/keys`, body, issuedKeysSchema);
 
 export const renewInstitution = (
   institutionId: string,

@@ -51,7 +51,7 @@ export function Announcements() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: announcementsQuery.queryKey });
   const settle = (words: string) => {
     announce(words);
-    requestAnimationFrame(() => showing.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => showing.current?.focus());
   };
 
   return (
@@ -68,7 +68,6 @@ export function Announcements() {
         onClose={() => {
           setTurn((now) => now + 1);
           settle(t("publish.done"));
-          showing.current?.scrollIntoView({ block: "nearest" });
         }}
       />
 
@@ -110,7 +109,6 @@ function Spread({
   const t = useT();
   const [words, setWords] = useState(BLANK);
   const [checked, setChecked] = useState(false);
-  const pages = useRef<HTMLDivElement>(null);
   const write = (language: Language, part: "title" | "body") => (value: string) =>
     setWords((now) => ({ ...now, [language]: { ...now[language], [part]: value } }));
 
@@ -133,16 +131,11 @@ function Spread({
       check={() => {
         setChecked(true);
         const { en, ar } = words;
-        const ready =
+        return (
           en.title.trim() !== "" &&
           ar.title.trim() !== "" &&
-          (en.body.trim() === "") === (ar.body.trim() === "");
-        if (!ready) {
-          requestAnimationFrame(() =>
-            pages.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
-          );
-        }
-        return ready;
+          (en.body.trim() === "") === (ar.body.trim() === "")
+        );
       }}
       act={async (evidence) => {
         const { en, ar } = words;
@@ -157,7 +150,7 @@ function Spread({
       }}
       onClose={onClose}
     >
-      <div ref={pages} className="admin-spread">
+      <div className="admin-spread">
         <div className="admin-spread-perch">
           <PerchedEulen size="medium" />
         </div>

@@ -1,6 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { ACCOUNTS, KEYS, NORTH, SIGNED_OUT, useConsole } from "./answers";
+import {
+  ACCOUNTS,
+  type Answer,
+  days,
+  KEYS,
+  NO_ANSWER,
+  NORTH,
+  NORTH_ADDED,
+  type Sent,
+  SIGNED_OUT,
+  STANDING,
+  useConsole,
+} from "./answers";
 
 declare global {
   interface Window {
@@ -140,9 +152,9 @@ test("a refusal and a lost answer are told apart, and what was written stays", a
   page,
   context,
 }) => {
-  let answer = {
+  let answer: Answer = {
     status: 409,
-    body: { detail: { code: "card_plan_in_force", message: "They pay by card." } } as unknown,
+    body: { detail: { code: "card_plan_in_force", message: "They pay by card." } },
   };
   const sent = await useConsole(context, { "POST /accounts/idle/plan/grant": () => answer });
   await page.goto("/accounts/idle");
@@ -153,7 +165,7 @@ test("a refusal and a lost answer are told apart, and what was written stays", a
   await expect(page.getByRole("alert")).toContainText("They are paying for a plan by card");
   await expect(reason(page)).toHaveValue("A thank-you.");
 
-  answer = { status: 502, body: { console_error: { code: "api_unreachable", message: "" } } };
+  answer = NO_ANSWER;
   const reads = () => sent.filter(({ path }) => path === "/accounts/idle").length;
   const before = reads();
   await submit.click();
@@ -188,16 +200,225 @@ test("keys are shown once, and are not left behind unsaved without asking", asyn
 
   const download = page.waitForEvent("download");
   await button(page, "Save as a file").click();
-  expect((await download).suggestedFilename()).toBe("North University keys.txt");
+  // WebKit on Linux writes a name's spaces as underscores.
+  expect((await download).suggestedFilename()).toMatch(/^North[ _]University[ _]keys\.txt$/);
   await button(page, "Done").click();
   await expect(page.getByText(KEYS[0] ?? "")).toHaveCount(0);
 });
 
-test("nobody signed in sees the door alone, and why, and comes back where they were", async ({
+/** The bodies of the changes sent, in order. */
+const changes = (sent: readonly Sent[]) =>
+  sent.filter(({ method }) => method !== "GET").map(({ body }) => body);
+
+test("an institution whose opening got no answer is never opened twice", async ({
   page,
   context,
-  browserName,
 }) => {
+  await page.addInitScript(() => {
+    const ids: ReturnType<Crypto["randomUUID"]>[] = ["one-0-0-0-0", "two-0-0-0-0"];
+    Crypto.prototype.randomUUID = () => ids.shift() ?? "more-0-0-0-0";
+  });
+  let answer = NO_ANSWER;
+  let there = false;
+  const sent = await useConsole(context, {
+    "POST /institutions": () => answer,
+    "GET /institutions/one-0-0-0-0": () =>
+      there ? { body: NORTH } : { status: 404, body: { detail: "Not Found" } },
+  });
+  await page.goto("/institutions/new");
+  await page.getByRole("textbox", { name: "The institution's name" }).fill("North University");
+  await reason(page).fill("Agreement N-14.");
+  await button(page, "Open it and get the keys").click();
+  await expect(page.getByRole("alert")).toContainText("it can't be opened twice");
+
+  // The first one was still on its way, and lands before the second is sent.
+  answer = { status: 422, body: { detail: "An institution with that id is already provisioned." } };
+  there = true;
+  await button(page, "Open it and get the keys").click();
+  await expect(
+    page.getByRole("heading", { name: "North University is open, but its keys never arrived" }),
+  ).toBeVisible();
+  expect(changes(sent)).toEqual([
+    expect.objectContaining({ institution_id: "one-0-0-0-0" }),
+    expect.objectContaining({ institution_id: "one-0-0-0-0" }),
+  ]);
+});
+
+async function addTwoSeats(page: Page) {
+  await page.goto("/institutions/north");
+  await button(page, "Add seats").click();
+  await page.getByRole("spinbutton", { name: "Seats to add" }).fill("2");
+  await page.keyboard.press("Tab");
+  await reason(page).fill("Two more joined.");
+  await button(page, "Add 2 seats").click();
+}
+
+test("seats whose adding got no answer are never added twice, and their lost keys are replaced alone", async ({
+  page,
+  context,
+}) => {
+  let answer = NO_ANSWER;
+  let now = NORTH;
+  const sent = await useConsole(context, {
+    "PUT /institutions/north/seats": () => answer,
+    "GET /institutions/north": () => ({ body: now }),
+    "POST /institutions/north/keys": {
+      body: { changed: true, institution: NORTH_ADDED, activation_keys: KEYS },
+    },
+  });
+  await addTwoSeats(page);
+  await expect(page.getByRole("alert")).toContainText("they can't be added twice");
+  // The first one landed meanwhile, so the same total changes nothing and carries no keys.
+  answer = { body: { changed: false, institution: NORTH_ADDED, activation_keys: [] } };
+  now = NORTH_ADDED;
+  await page.getByRole("form").locator('button[type="submit"]').click();
+  await expect(
+    page
+      .getByRole("paragraph")
+      .filter({ hasText: "2 seats were added, but their keys never arrived" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "17 of 42 seats are taken" })).toBeFocused();
+  await button(page, "Get their keys").click();
+  await reason(page).fill("The first list never arrived.");
+  await page.getByRole("form").locator('button[type="submit"]').click();
+  await expect(page.getByRole("heading", { name: "2 keys, shown only now" })).toBeFocused();
+  expect(changes(sent)).toEqual([
+    { seats: 42, discount: null, evidence: "Two more joined." },
+    { seats: 42, discount: null, evidence: "Two more joined." },
+    { event_id: "e3", evidence: "The first list never arrived." },
+  ]);
+});
+
+test("seats a colleague added first are not said to be this person's", async ({
+  page,
+  context,
+}) => {
+  await useConsole(context, {
+    "PUT /institutions/north/seats": {
+      body: { changed: false, institution: { ...NORTH, seats: 42 }, activation_keys: [] },
+    },
+    "GET /institutions/north": { body: NORTH },
+  });
+  await addTwoSeats(page);
+  await expect(page.getByRole("alert")).toContainText(
+    "Nothing was added: North University already has 42 seats.",
+  );
+  await expect(page.getByText("never arrived")).toHaveCount(0);
+});
+
+test("someone shut out is the sentence the keyboard goes to, and an email that did not go is sent again", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const act = {
+    action: "suspended",
+    reason_en: "Shared an account.",
+    reason_ar: "شارك حسابًا.",
+    operator: "nour@staff.example",
+    evidence: "Ticket 12.",
+    at: days(0),
+    emailed_at: null as string | null,
+  };
+  let standing = STANDING;
+  const sent = await useConsole(context, {
+    "GET /accounts/idle/standing": () => ({ body: standing }),
+    "POST /accounts/idle/standing/suspend": () => {
+      // Sent again, the same act only tries its email.
+      const again = standing.history.length > 0;
+      standing = {
+        suspended_at: act.at,
+        closed_at: null,
+        history: [{ ...act, emailed_at: again ? days(0) : null }],
+      };
+      return { body: { changed: !again, emailed: again, account: standing } };
+    },
+  });
+  await page.goto("/accounts/idle");
+  await button(page, "Suspend").click();
+  await page.getByRole("textbox", { name: "In English" }).fill(act.reason_en);
+  await page.getByRole("textbox", { name: "In Arabic" }).fill(act.reason_ar);
+  await reason(page).fill(act.evidence);
+  await button(page, "Suspend the account").click();
+  const now = page.getByRole("heading", { name: /^Suspended since / });
+  await expect(now).toBeFocused();
+  await expect(now).toBeInViewport();
+  await expect(page.getByText(/may not have gone out/).first()).toBeVisible();
+
+  await button(page, "Send the email again").click();
+  await expect(button(page, "Send the email again")).toHaveCount(0);
+  await expect(now).toBeFocused();
+  const body = {
+    reason: { en: act.reason_en, ar: act.reason_ar },
+    evidence: act.evidence,
+  };
+  expect(changes(sent)).toEqual([body, body]);
+});
+
+test("what the API could never take is caught beside its field, and a rejected form is said to have changed nothing", async ({
+  page,
+  context,
+}) => {
+  const sent = await useConsole(context, {
+    "PUT /institutions/north/admin": {
+      status: 422,
+      body: { detail: [{ type: "string_pattern_mismatch", loc: ["body", "email"], msg: "" }] },
+    },
+  });
+  await page.goto("/institutions/new");
+  await page.getByRole("textbox", { name: "The institution's name" }).fill("North University");
+  await page.getByRole("button", { name: "Invoiced through Stripe" }).click();
+  const customer = page.getByRole("textbox", { name: "Stripe customer" });
+  await customer.fill("North");
+  await page.getByRole("button", { name: "Invoiced through Stripe" }).click();
+  await expect(customer).toHaveCount(0);
+  await reason(page).fill("Agreement N-14.");
+  await button(page, "Open it and get the keys").click();
+  await expect(customer).toBeFocused();
+  await expect(customer).toHaveAttribute("aria-invalid", "true");
+
+  await page.goto("/institutions/north");
+  await button(page, "Name someone else").click();
+  const email = page.getByRole("textbox", { name: "The email address they sign in with" });
+  await email.fill("huda @north.example");
+  await reason(page).fill("Agreed by phone.");
+  await button(page, "Name them").click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(changes(sent)).toEqual([]);
+  await email.fill("huda@north.example");
+  await button(page, "Name them").click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Eulen refused this, and nothing was changed.",
+  );
+});
+
+test("a price list that did not load says so, and is read again", async ({ page, context }) => {
+  let answer: Answer = { status: 503, body: { detail: "No price is configured." } };
+  await useConsole(context, { "GET /institutions/quote": () => answer });
+  await page.goto("/institutions/new");
+  await expect(page.getByText("The price list didn't load.")).toBeVisible();
+  answer = { body: { discount: "0.1", negotiable: false, limited_by_cost_ceiling: false } };
+  await button(page, "Try again").click();
+  await expect(page.getByText("10% off, for this many seats")).toBeFocused();
+});
+
+test("a look-up left behind does not follow to the next page, or hold the next look-up up", async ({
+  page,
+  context,
+}) => {
+  await useConsole(context);
+  await context.route("**/api/accounts?*", () => undefined);
+  await page.goto("/accounts");
+  await page.getByRole("textbox").fill("sara@students.example");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Looking" })).toBeVisible();
+  await page.getByRole("link", { name: "Institutions" }).first().click();
+  await page.getByRole("link", { name: "Accounts" }).first().click();
+  await expect(button(page, "Look up")).toBeEnabled();
+});
+
+test("nobody signed in sees the door alone, and why", async ({ page, context, browserName }) => {
   const errors = await watch(page, browserName);
   let signedIn = false;
   const sent = await useConsole(context, {
@@ -248,6 +469,34 @@ test("signing out closes the door on whatever was on screen, and leaves nothing 
   expect(sent.filter(({ method }) => method === "POST")).toEqual([
     { method: "POST", path: "/auth/logout", body: null, csrf: "token" },
   ]);
+});
+
+test("signing out asks first while keys are unsaved, and says when it may not have worked", async ({
+  page,
+  context,
+}) => {
+  const sent = await useConsole(context, {
+    "PUT /institutions/north/seats": {
+      body: { changed: true, institution: NORTH_ADDED, activation_keys: KEYS },
+    },
+    "POST /auth/logout": NO_ANSWER,
+  });
+  await addTwoSeats(page);
+  await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
+  const signOut = async () => {
+    await button(page, "nour@staff.example").click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+  };
+  const asks = page.getByRole("alertdialog", { name: "Leave without the keys?" });
+  await signOut();
+  await asks.getByRole("button", { name: "Stay here" }).click();
+  await expect(asks).toHaveCount(0);
+  await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
+  expect(sent.filter(({ path }) => path === "/auth/logout")).toEqual([]);
+  await signOut();
+  await asks.getByRole("button", { name: "Leave them" }).click();
+  await expect(page.getByRole("alert")).toContainText("You may still be signed in");
+  await expect(page.getByText(KEYS[0] ?? "")).toBeVisible();
 });
 
 test("an address that is not a page's shows one that is, and Back works", async ({

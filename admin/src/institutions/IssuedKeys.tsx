@@ -6,6 +6,7 @@ import { ConfirmModal } from "../../../src/components/modal";
 import { saveBlob } from "../../../src/lib/save-blob";
 import { cue } from "../../../src/lib/sound/sound";
 import { Failure } from "../components/act-form";
+import { askBeforeLeaving } from "../components/leaving";
 import { useT } from "../lib/t";
 import "./issued-keys.css";
 
@@ -25,7 +26,8 @@ export function IssuedKeys({ institution, keys, onDone }: IssuedKeysProps) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [kept, setKept] = useState<"copied" | "saved" | null>(null);
-  const [asking, setAsking] = useState(false);
+  // Who is told whether to go on without the keys: "Done", or signing out.
+  const [asking, setAsking] = useState<{ answer: (leave: boolean) => void } | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const leaving = useBlocker({
     shouldBlockFn: () => kept === null,
@@ -36,6 +38,11 @@ export function IssuedKeys({ institution, keys, onDone }: IssuedKeysProps) {
   useEffect(() => {
     heading.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (kept !== null) return undefined;
+    return askBeforeLeaving(() => new Promise((answer) => setAsking({ answer })));
+  }, [kept]);
 
   async function copy() {
     setCopyFailed(false);
@@ -95,7 +102,7 @@ export function IssuedKeys({ institution, keys, onDone }: IssuedKeysProps) {
         <Button
           variant={kept === null ? "ghost" : "primary"}
           onClick={() => {
-            if (kept === null) setAsking(true);
+            if (kept === null) setAsking({ answer: (leave) => leave && onDone() });
             else onDone();
           }}
         >
@@ -106,10 +113,11 @@ export function IssuedKeys({ institution, keys, onDone }: IssuedKeysProps) {
         {kept === null ? null : t(kept === "copied" ? "keys.copied" : "keys.saved")}
       </output>
       <ConfirmModal
-        open={asking || leaving.status === "blocked"}
+        open={asking !== null || leaving.status === "blocked"}
         onOpenChange={(open) => {
           if (open) return;
-          setAsking(false);
+          asking?.answer(false);
+          setAsking(null);
           if (leaving.status === "blocked") leaving.reset();
         }}
         title={t("keys.leave.title")}
@@ -117,9 +125,8 @@ export function IssuedKeys({ institution, keys, onDone }: IssuedKeysProps) {
         confirmLabel={t("keys.leave.confirm")}
         cancelLabel={t("keys.leave.stay")}
         onConfirm={() => {
-          setAsking(false);
+          asking?.answer(true);
           if (leaving.status === "blocked") leaving.proceed();
-          else onDone();
         }}
       />
     </section>

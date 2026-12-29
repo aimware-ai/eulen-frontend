@@ -26,7 +26,7 @@ One Eulen to a page, feet on the line. Its state follows what is happening: wait
 ## 4. Truths, acts and the record
 
 - **A truth** is a line saying how something stands, with the acts that change it at its end.
-- **An act** opens in place under what it changes, never in a dialog. Its joining words ("lasting", "until", "because") run down the start and its fields stand beside them. The reason is required and is kept. A refusal shows in the act, with everything written still there. Cancelling returns the keyboard to the button that opened it; finishing moves it to the sentence that changed, which is also announced.
+- **An act** opens in place under what it changes, never in a dialog. Its joining words ("lasting", "until", "because") run down the start and its fields stand beside them. The reason is required and is kept. A field that cannot be right is marked and takes the keyboard before anything is sent. A refusal shows in the act, with everything written still there. Cancelling returns the keyboard to the button that opened it; finishing moves it to the sentence that changed, in view, and what was done is announced.
 - **The record**, "What happened", is the same on every page: dated sentences, each with the reason it was given.
 
 ## 5. Accounts
@@ -37,7 +37,7 @@ One Eulen to a page, feet on the line. Its state follows what is happening: wait
 
 Where a free plan may be given, the rungs ahead of today are the choice, and the plan being written is drawn there in Royal Blue before it is sent. Where it may not, the page says why and offers what there is: stopping a card's renewal, or going to the institution that pays. The API holds every rule; the page only shows them.
 
-Under it: whether they can use Eulen (suspend, close, let back in; what they are told is written in both languages), what is left of their use, and their picture.
+Under it: whether they can use Eulen (suspend, close, let back in; what they are told is written in both languages, and an email about it that may not have gone out can be sent again), what is left of their use, and their picture.
 
 ## 6. Institutions
 
@@ -45,7 +45,9 @@ Under it: whether they can use Eulen (suspend, close, let back in; what they are
 
 **Opening one** is a single sentence: for whom, with how many seats, until when, at what discount, because. The discount is the price list's own; one agreed above it can be written only where the API allows it.
 
-**Keys** are shown once, because Eulen keeps only what recognises them. Until they are copied or saved, leaving asks first. If the answer carrying them is lost, the page says so and leads to replacing them.
+**Keys** are shown once, because Eulen keeps only what recognises them. Until they are copied or saved, leaving asks first, and so does signing out. If the answer carrying them is lost, the page says so and leads to new ones: for a new institution all of them, for added seats those seats' alone, so keys already given out keep working.
+
+**Nothing is sold twice.** Sending either again after a lost answer is safe. An institution's id is chosen once, when the page to open it is, and the API opens one under it. Added seats are sent as the total they make, counted from the pool as it was when the act was opened. Where the pool turns out to hold that many already, the record says whose addition it was, and the page says either that the seats are there without their keys or that nothing was added.
 
 ## 7. Announcements
 
@@ -61,6 +63,6 @@ A spread of two facing pages, English and Arabic, with Eulen at the fold. The wo
 ## 9. How it is served and tested
 
 - **Its own image** (`admin/Dockerfile`) and its own Railway service at `admin.eulen.ai` (`FRONTEND_TECH_STACK.md` §8.3). Caddy serves the built pages and passes `/api` to the console over Railway's private network (`CONSOLE_URL`), so the browser talks to one origin and the console has no public address. The staff list, the session and every rule live in the console and the API; nothing in these pages is a secret or a decision.
-- **No answer is not a refusal.** When a change gets no answer (the network, or the web server's own `502`), the page says it may or may not have happened, reads itself again, and never sends it twice.
+- **No answer is not a refusal.** When a change gets no answer (the network, or the web server's own `502`), the page says it may or may not have happened, reads itself again, and never sends it twice by itself. A rejected form, and a console the API turns away, changed nothing, and the page says that instead.
 - **The keyboard's start.** Another page's heading takes the keyboard, at once or as soon as the page has loaded, unless the page starts at a field.
-- **Tested** against the production image in Chromium, Firefox and WebKit (`e2e/admin`: every screen under the enforced policy, axe in light, dark and more contrast, 320 px and large text, the acts by keyboard, a session ending, no console), and against the real console and API (`e2e/backend/admin.spec.ts`). Google's own page is the one part no test goes through.
+- **Tested** against the production image in Chromium, Firefox and WebKit (`e2e/admin`: every screen under the enforced policy, axe in light, dark and more contrast, 320 px and large text, the acts by keyboard, refusals and lost answers, a session ending, no console), and against the real console and API (`e2e/backend/admin.spec.ts`). Google's own page is the one part no test goes through.

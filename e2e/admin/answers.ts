@@ -168,6 +168,22 @@ export const NORTH: z.input<typeof institutionDetailSchema> = {
     },
   ],
 };
+/** The same, once two seats are added for "Two more joined.". */
+export const NORTH_ADDED: typeof NORTH = {
+  ...NORTH,
+  seats: 42,
+  events: [
+    ...NORTH.events,
+    {
+      ...event,
+      event_id: "e3",
+      kind: "seats_added",
+      seats: 2,
+      evidence: "Two more joined.",
+      at: days(0),
+    },
+  ],
+};
 const HARBOUR = {
   ...NORTH,
   institution_id: "harbour",
@@ -193,7 +209,7 @@ const NOTICES: z.input<typeof announcementSchema>[] = [
   },
 ];
 
-const STANDING: z.input<typeof standingSchema> = {
+export const STANDING: z.input<typeof standingSchema> = {
   suspended_at: null,
   closed_at: null,
   history: [],
@@ -210,6 +226,12 @@ export type Answer = { status?: number; body?: unknown };
 export const SIGNED_OUT: Answer = {
   status: 401,
   body: { console_error: { code: "not_signed_in", message: "Sign in to continue." } },
+};
+
+/** The console got no answer from the API: a change may have happened, or may yet. */
+export const NO_ANSWER: Answer = {
+  status: 502,
+  body: { console_error: { code: "api_unreachable", message: "" } },
 };
 
 export interface Sent {

@@ -116,11 +116,24 @@ describe("a change", () => {
     expect(await failure(act())).toMatchObject({ kind: "not_found", detail: "No such account." });
   });
 
+  it("turned away before anything was done is a refusal too", async () => {
+    // A rejected form lists its fields for a developer, not for staff.
+    send.mockResolvedValueOnce(answer(422, { detail: [{ loc: ["body", "evidence"] }] }));
+    expect(await failure(act())).toMatchObject({ kind: "refused", detail: null });
+    // The API turned the console itself away, or the console the request.
+    send.mockResolvedValueOnce(consoleError(502, "api_refused"));
+    expect(await failure(act())).toMatchObject({
+      kind: "refused",
+      detail: "Said by the console.",
+    });
+    send.mockResolvedValueOnce(consoleError(413, "invalid_request"));
+    expect((await failure(act())).kind).toBe("refused");
+    send.mockResolvedValueOnce(consoleError(404, "unknown_operation"));
+    expect(await failure(act())).toMatchObject({ kind: "not_found", detail: null });
+  });
+
   it("answered with something this page does not know is not taken for done", async () => {
     send.mockResolvedValueOnce(answer(200, { done: 1 }));
     expect((await failure(act())).kind).toBe("unexpected");
-    // A rejected form lists its fields for a developer, not for staff.
-    send.mockResolvedValueOnce(answer(422, { detail: [{ loc: ["body", "evidence"] }] }));
-    expect(await failure(act())).toMatchObject({ kind: "unexpected", detail: null });
   });
 });

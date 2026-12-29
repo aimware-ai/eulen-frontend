@@ -29,6 +29,7 @@
   font-weight: var(--weight-semibold);
   text-wrap: balance;
   overflow-wrap: anywhere;
+  outline: none;
 }
 
 .admin-truth-more {
@@ -40,6 +41,10 @@
 
 .admin-truth-more > p {
   margin: 0;
+}
+
+.admin-truth-more > p + .admin-failure {
+  margin-block-start: var(--space-2);
 }
 
 .admin-truth-acts {

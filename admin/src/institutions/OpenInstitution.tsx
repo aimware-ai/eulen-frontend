@@ -24,6 +24,8 @@ import "./institution-page.css";
 
 /** The API's bound on one institution's pool (`MAX_SEATS`, eulen-backend `eulen/billing/admin.py`). */
 export const MOST_SEATS = 10_000;
+/** A Stripe customer's id, by the API's own rule (the same file). */
+const STRIPE_CUSTOMER = /^cus_[A-Za-z0-9]+$/;
 
 /**
  * Opening an institution (docs/design/56-admin.md §6): one sentence, and its hall filling with seats as
@@ -35,21 +37,24 @@ export function OpenInstitution() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const renderLink = useRouterAnchor();
-  // Chosen here, so an answer that never arrives can still be looked for.
-  const [institutionId, setInstitutionId] = useState(() => crypto.randomUUID());
-  const nameField = useRef<HTMLInputElement>(null);
+  // Chosen here, once: an answer that never arrives can still be looked for, and the API opens one
+  // institution under it however often this is sent.
+  const [institutionId] = useState(() => crypto.randomUUID());
+  const unanswered = useRef(false);
   const [name, setName] = useState("");
   const [tier, setTier] = useState<PaidTier>("pro");
   const [seats, setSeats] = useState<number | null>(100);
   const [paidThrough, setPaidThrough] = useState<string | null>(() => monthsFromToday(12));
   const [discount, setDiscount] = useState<number | null>(null);
   const [customer, setCustomer] = useState("");
+  const [invoiced, setInvoiced] = useState(false);
   const [checked, setChecked] = useState(false);
   const [opened, setOpened] = useState<{ name: string; keys: readonly string[] | null } | null>(
     null,
   );
   const drawn = useDeferredValue(seats ?? 0);
-  const quote = useQuery({ ...quoteQuery(seats ?? 1, tier), enabled: seats !== null }).data;
+  const quote = useQuery({ ...quoteQuery(seats ?? 1, tier), enabled: seats !== null });
+  const customerWrong = customer.trim() !== "" && !STRIPE_CUSTOMER.test(customer.trim());
 
   const toPage = () =>
     void navigate({ to: "/institutions/$institutionId", params: { institutionId } });
@@ -105,10 +110,12 @@ export function OpenInstitution() {
         headingLevel={1}
         submitLabel={t("open.submit")}
         pendingLabel={t("open.pending")}
+        noAnswer={t("open.noAnswer")}
         check={() => {
           setChecked(true);
-          if (name.trim() === "") nameField.current?.focus();
-          return name.trim() !== "" && seats !== null && paidThrough !== null;
+          // A field put away is brought back to say what is wrong with it.
+          if (customerWrong) setInvoiced(true);
+          return name.trim() !== "" && seats !== null && paidThrough !== null && !customerWrong;
         }}
         act={async (evidence) => {
           const title = name.trim();
@@ -126,19 +133,17 @@ export function OpenInstitution() {
             const { activation_keys } = await openInstitution(body);
             setOpened({ name: title, keys: activation_keys });
           } catch (error) {
-            if (!(error instanceof AdminError) || error.kind !== "no_answer") throw error;
-            // No answer came. Looked for by the id chosen here, it is there or it is not.
+            if (!(error instanceof AdminError)) throw error;
+            if (error.kind === "no_answer") unanswered.current = true;
+            if (!unanswered.current) throw error;
+            // This one got no answer, or is refused after one that did not: that one may have been
+            // carried out. Looked for by the id chosen here, it is there or it is not.
             const there = await queryClient
               .fetchQuery({ ...institutionQuery(institutionId), staleTime: 0 })
-              .catch((lookup: unknown) => {
-                if (lookup instanceof AdminError && lookup.kind === "not_found") return null;
+              .catch(() => {
                 throw error;
               });
-            if (there === null) {
-              setInstitutionId(crypto.randomUUID());
-              throw error;
-            }
-            setOpened({ name: title, keys: null });
+            setOpened({ name: there.name, keys: null });
             // The form is gone, and the keyboard with it.
             requestAnimationFrame(toPageStart);
           }
@@ -150,7 +155,6 @@ export function OpenInstitution() {
       >
         <Clause word={t("open.for")}>
           <Input
-            ref={nameField}
             aria-label={t("open.name")}
             placeholder={t("open.namePlaceholder")}
             value={name}
@@ -203,10 +207,12 @@ export function OpenInstitution() {
             </p>
           )}
         </Clause>
-        <Clause word={t("open.at")}>
-          <Discount quote={quote} value={discount} onValueChange={setDiscount} />
-        </Clause>
-        <Disclosure label={t("open.stripe")}>
+        {seats === null ? null : (
+          <Clause word={t("open.at")}>
+            <Discount quote={quote} value={discount} onValueChange={setDiscount} />
+          </Clause>
+        )}
+        <Disclosure label={t("open.stripe")} open={invoiced} onOpenChange={setInvoiced}>
           <Input
             label={t("open.stripeCustomer")}
             description={t("open.stripeNote")}
@@ -218,6 +224,7 @@ export function OpenInstitution() {
             autoComplete="off"
             spellCheck={false}
             dir="ltr"
+            {...(checked && customerWrong ? { error: t("open.stripeWrong") } : {})}
           />
         </Disclosure>
       </ActForm>

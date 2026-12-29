@@ -184,6 +184,55 @@ test("an institution is opened, its keys opened by students, its seats added to,
   await expect(page.getByText("2 of 5 seats are taken")).toBeVisible();
 });
 
+test("answers lost on their way back open one institution and add its seats once, and their keys are replaced", async ({
+  page,
+}) => {
+  const name = `E2E College ${randomUUID().slice(0, 8)}`;
+  /** The backend does the next such change, and the page never hears of it. */
+  const loseNext = (method: string, address: string) =>
+    page.route(
+      address,
+      async (route) => {
+        if (route.request().method() !== method) return route.fallback();
+        expect((await route.fetch()).ok()).toBe(true);
+        return route.abort();
+      },
+      { times: 1 },
+    );
+
+  await page.goto(`${ADMIN}/institutions/new`);
+  await page.getByRole("textbox", { name: "The institution's name" }).fill(name);
+  await page.getByRole("spinbutton", { name: "Seats" }).fill("3");
+  await page.keyboard.press("Tab");
+  await loseNext("POST", "**/api/institutions");
+  await submit(page, "Open an institution", "Agreement signed.", "Open it and get the keys");
+  await expect(
+    page.getByRole("heading", { name: `${name} is open, but its keys never arrived` }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: `Go to ${name}` }).click();
+  await expect(page.getByText("0 of 3 seats are taken")).toBeVisible();
+
+  await button(page, "Add seats").click();
+  await page.getByRole("spinbutton", { name: "Seats to add" }).fill("2");
+  await page.keyboard.press("Tab");
+  await loseNext("PUT", "**/api/institutions/*/seats");
+  await submit(page, `Add seats to ${name}`, "Two more joined.", "Add 2 seats");
+  await expect(page.getByRole("heading", { name: "0 of 5 seats are taken" })).toBeFocused();
+  await button(page, "Get their keys").click();
+  await submit(page, /^Get keys for /, "The list never arrived.", "Get 2 keys");
+  const keys = page.getByRole("list", { name: "Activation keys" }).getByRole("listitem");
+  await expect(keys).toHaveCount(2);
+  const student = await newStudent();
+  await redeem(student, await keys.first().innerText());
+  expect(await storedPlan(student)).toMatchObject({ tier: "pro", status: "institutional" });
+
+  const download = page.waitForEvent("download");
+  await button(page, "Save as a file").click();
+  await download;
+  await page.goto(`${ADMIN}/institutions`);
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(1);
+});
+
 test("a suspended or closed account can't use Eulen until it is let back in, and pictures are stopped and allowed", async ({
   page,
 }) => {

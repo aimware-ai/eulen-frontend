@@ -8,6 +8,7 @@ import { isComposing } from "../../../src/lib/composing";
 import { cue, soundInput, TYPING_FIELD_PROPS } from "../../../src/lib/sound/sound";
 import { Failure, failureText } from "../components/act-form";
 import { PerchedEulen, useMood, useSetMood } from "../components/perch";
+import { isAddress } from "../lib/address";
 import { useDates } from "../lib/dates";
 import { accountQuery, findAccounts, pictureQuery, standingQuery } from "../lib/queries";
 import type { AccountSummary } from "../lib/schemas";
@@ -36,7 +37,7 @@ export function AccountsHome() {
   const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const mood = useMood();
+  const looking = useMood() === "looking";
   const setMood = useSetMood();
   const fate = useFate();
   const field = useRef<HTMLInputElement>(null);
@@ -45,21 +46,22 @@ export function AccountsHome() {
   const [email, setEmail] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const looking = mood === "looking";
 
-  // The page is this one field: it is ready to write in. A look-up under way when the page goes is dropped.
+  // The page is this one field: it is ready to write in. A look-up under way when the page goes is
+  // dropped, and Eulen stops looking.
   useEffect(() => {
     field.current?.focus({ preventScroll: true });
     return () => {
       asked.current += 1;
+      setMood((mood) => (mood === "looking" ? "still" : mood));
     };
-  }, []);
+  }, [setMood]);
 
   async function look() {
     const address = email.trim();
     if (looking) return;
     setFound(null);
-    if (address.length < 3 || !address.includes("@")) {
+    if (!isAddress(address)) {
       setProblem(t("find.wholeAddress"));
       field.current?.focus();
       return;

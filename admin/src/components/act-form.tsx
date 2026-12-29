@@ -80,7 +80,10 @@ export interface ActFormProps {
   headingLevel?: 1 | 2 | 3;
   /** Takes something away from someone. */
   destructive?: boolean;
-  /** Checks the act's own clauses and shows what is missing beside them; true when all is there. */
+  /**
+   * Checks the act's own clauses and shows what is wrong beside them; true when all is there. The
+   * keyboard then goes to the first field that is marked.
+   */
   check?: () => boolean;
   /**
    * The form is the page's own place to write, always there: it leaves the keyboard where it is until
@@ -89,6 +92,8 @@ export interface ActFormProps {
   resident?: boolean;
   /** Does it. The reason is trimmed and never empty. */
   act: (reason: string) => Promise<unknown>;
+  /** What to do when no answer came, where this act has more to say than "check, then try again". */
+  noAnswer?: string;
   /** After it is done, or when the staff member turns back. */
   onClose: (done: boolean) => void;
 }
@@ -109,6 +114,7 @@ export function ActForm({
   resident = false,
   check,
   act,
+  noAnswer,
   onClose,
 }: ActFormProps) {
   const t = useT();
@@ -117,7 +123,6 @@ export function ActForm({
   const Heading = `h${headingLevel}` as const;
   const headingId = useId();
   const form = useRef<HTMLFormElement>(null);
-  const reasonField = useRef<HTMLTextAreaElement>(null);
   const finished = useRef(false);
   const [reason, setReason] = useState("");
   const [reasonMissing, setReasonMissing] = useState(false);
@@ -155,7 +160,9 @@ export function ActForm({
     const ready = check?.() ?? true;
     setReasonMissing(words === "");
     if (!ready || words === "") {
-      if (ready) reasonField.current?.focus();
+      requestAnimationFrame(() =>
+        form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
+      );
       return;
     }
     setPending(true);
@@ -164,12 +171,13 @@ export function ActForm({
     try {
       await act(words);
     } catch (error) {
+      const unanswered = error instanceof AdminError && error.kind === "no_answer";
       setPending(false);
-      setFailure(failureText(t, error));
+      setFailure((unanswered ? noAnswer : undefined) ?? failureText(t, error));
       setMood("refused");
       cue("error");
       // Nobody can say whether it happened: what the page shows is read again.
-      if (error instanceof AdminError && error.kind === "no_answer") {
+      if (unanswered) {
         void queryClient.invalidateQueries({
           predicate: (query) => query.queryKey[0] !== "session",
         });
@@ -211,7 +219,6 @@ export function ActForm({
         {children}
         <Clause word={t("act.because")}>
           <Textarea
-            ref={reasonField}
             aria-label={t("act.reason")}
             placeholder={t("act.reason.placeholder")}
             value={reason}

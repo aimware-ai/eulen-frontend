@@ -90,7 +90,11 @@ function failureOf(status: number, body: unknown): AdminError {
     }
     // The API may have done it: only its answer is missing.
     if (code === "api_unreachable") return new AdminError("no_answer", { status, code });
-    return new AdminError("unexpected", { status, code, detail: message });
+    // Any other is the console's own refusal: what was asked for went no further, or no further than
+    // the API's door.
+    return status === 404
+      ? new AdminError("not_found", { status, code })
+      : new AdminError("refused", { status, code, detail: message });
   }
   const refusal = refusalSchema.safeParse(body);
   // A 503 whose words name what is missing ("Stripe did not answer") is worth showing as a refusal is.
@@ -100,6 +104,8 @@ function failureOf(status: number, body: unknown): AdminError {
       typeof detail === "string" ? { detail } : { code: detail.code, detail: detail.message };
     return new AdminError(status === 404 ? "not_found" : "refused", { status, ...words });
   }
+  // A rejected form: the API lists what was wrong with it, for programs, and does nothing.
+  if (status === 422) return new AdminError("refused", { status });
   // The web server in front of the console got no answer from it, which may have come after the change.
   if (status === 502 || status === 504) return new AdminError("no_answer", { status });
   return new AdminError(status === 404 ? "not_found" : "unexpected", { status });

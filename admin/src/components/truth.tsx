@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import "./truth.css";
 
 export interface TruthProps {
   /** What is so, as a sentence. */
   children: ReactNode;
+  /** The sentence itself, which takes the keyboard once an act has changed it. */
+  sentenceRef?: Ref<HTMLHeadingElement>;
   /** More about it, quieter. */
   more?: ReactNode;
   /** What can be done about it. Not shown while one of them is being written below. */
@@ -13,12 +15,14 @@ export interface TruthProps {
 }
 
 /** Something that is true now, said in a sentence, with what can be done about it at its end. */
-export function Truth({ children, more, acts, writing }: TruthProps) {
+export function Truth({ children, sentenceRef, more, acts, writing }: TruthProps) {
   return (
     <section className="admin-truth">
       <div className="admin-truth-row">
         <div className="admin-truth-words">
-          <h2>{children}</h2>
+          <h2 ref={sentenceRef} tabIndex={sentenceRef === undefined ? undefined : -1}>
+            {children}
+          </h2>
           {more ? <div className="admin-truth-more">{more}</div> : null}
         </div>
         {/* Kept while one is written, so the keyboard can come back to the button that opened it. */}

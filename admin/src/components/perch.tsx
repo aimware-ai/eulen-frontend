@@ -1,7 +1,9 @@
 import { animate } from "motion";
 import {
   createContext,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
   use,
   useCallback,
   useEffect,
@@ -37,7 +39,7 @@ const STATES: Record<Mood, CharacterState> = {
 const PLEASED_MS = 4000;
 
 const MoodContext = createContext<Mood>("still");
-const SetMoodContext = createContext<(mood: Mood) => void>(() => undefined);
+const SetMoodContext = createContext<Dispatch<SetStateAction<Mood>>>(() => undefined);
 
 export function MoodProvider({ children }: { children: ReactNode }) {
   const [mood, setMood] = useState<Mood>("still");
@@ -57,7 +59,7 @@ export function useMood(): Mood {
   return use(MoodContext);
 }
 
-export function useSetMood(): (mood: Mood) => void {
+export function useSetMood(): Dispatch<SetStateAction<Mood>> {
   return use(SetMoodContext);
 }
 

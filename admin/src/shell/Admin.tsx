@@ -18,7 +18,7 @@ function readRefusal(): SignInReason {
 
 /**
  * Nothing of the admin is on screen until the console has said who is signed in. Without a session every
- * address is the door, and the page comes back at the same address once someone is let in.
+ * address is the door, and the console sends whoever it lets in to the start.
  */
 export function Admin() {
   const t = useT();

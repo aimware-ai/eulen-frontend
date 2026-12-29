@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { Button } from "../../../src/components/button";
 import { DatePicker } from "../../../src/components/date-picker";
 import {
@@ -15,6 +15,8 @@ import { PerchedEulen } from "../components/perch";
 import { Record, type RecordEntry } from "../components/record";
 import { Loading, Problem } from "../components/states";
 import { Truth } from "../components/truth";
+import { isAddress } from "../lib/address";
+import { AdminError } from "../lib/api";
 import { calendarDay, endOfDay, monthsFromToday, tomorrow, useDates } from "../lib/dates";
 import type { AdminMessageId } from "../lib/messages";
 import {
@@ -26,6 +28,7 @@ import {
   quoteQuery,
   renewInstitution,
   replaceKeys,
+  sessionQuery,
 } from "../lib/queries";
 import type { InstitutionDetail, InstitutionEvent, PaidTier } from "../lib/schemas";
 import { type Translate, useT } from "../lib/t";
@@ -53,9 +56,17 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
   const dates = useDates();
   const queryClient = useQueryClient();
   const announce = useAnnounce();
-  const answer = useRef<HTMLParagraphElement>(null);
+  const staff = useQuery(sessionQuery).data?.email;
+  const seatsSentence = useRef<HTMLHeadingElement>(null);
+  const termSentence = useRef<HTMLHeadingElement>(null);
+  const adminSentence = useRef<HTMLHeadingElement>(null);
   const [act, setAct] = useState<Act | null>(null);
   const [keys, setKeys] = useState<readonly string[] | null>(null);
+  // Seats added from this page whose keys were lost with the answer, by their entry in the record.
+  const [lost, setLost] = useState<readonly InstitutionEvent[]>([]);
+  // The institution as it was when seats began to be added. The total is counted from it, never from
+  // what the page shows now, so sending it again after a lost answer adds nothing twice.
+  const [before, setBefore] = useState(data);
   const [adding, setAdding] = useState<number | null>(null);
   const [discount, setDiscount] = useState<number | null>(null);
   const [until, setUntil] = useState<string | null>(null);
@@ -68,17 +79,71 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
   const plan = t(`tier.${data.tier}`);
   // Seats are sold on a paid plan only, so this never stands in for anything.
   const tier: PaidTier = data.tier === "idle" ? "plus" : data.tier;
+  const total = before.seats + (adding ?? 0);
   const quote = useQuery({
-    ...quoteQuery(seats + (adding ?? 0), tier),
+    ...quoteQuery(total, tier),
     enabled: act === "seats" && adding !== null,
-  }).data;
+  });
+  const [lostNow] = lost;
+  const lostCount = lostNow?.seats ?? 0;
 
   const store = (next: InstitutionDetail) => {
     queryClient.setQueryData(institutionQuery(id).queryKey, next);
     return queryClient.invalidateQueries({ queryKey: institutionsQuery.queryKey });
   };
 
+  async function add(evidence: string) {
+    const answer = await addSeats(id, { seats: total, discount, evidence }).catch(
+      async (error: unknown) => {
+        // No answer came, or the pool is not what the page showed: the institution says how it stands.
+        const failed = error instanceof AdminError ? error.kind : null;
+        if (failed !== "no_answer" && failed !== "refused") throw error;
+        const there = await queryClient
+          .fetchQuery({ ...institutionQuery(id), staleTime: 0 })
+          .catch(() => {
+            throw error;
+          });
+        if (there.seats < total) throw error;
+        return { institution: there, activation_keys: [] };
+      },
+    );
+    const { institution: next, activation_keys: given } = answer;
+    await store(next);
+    const known = new Set(before.events.map(({ event_id }) => event_id));
+    const added = next.events.filter(
+      ({ event_id, kind, actor }) =>
+        kind === "seats_added" && actor === staff && !known.has(event_id),
+    );
+    // The latest is the one just answered. Any other was carried out without an answer.
+    const unanswered = given.length > 0 ? added.slice(0, -1) : added;
+    if (given.length === 0 && unanswered.length === 0) {
+      setBefore(next);
+      throw new AdminError("refused", {
+        detail: t("seats.add.already", { name, count: next.seats }),
+      });
+    }
+    setLost((earlier) => [...earlier, ...unanswered]);
+    if (given.length > 0) setKeys(given);
+    announce(
+      given.length > 0
+        ? t("seats.add.done", { name })
+        : t("seats.lost", { count: unanswered[0]?.seats ?? 0 }),
+    );
+  }
+
+  async function replace(evidence: string) {
+    const answer = await replaceKeys(id, { event_id: lostNow?.event_id ?? null, evidence });
+    await store(answer.institution);
+    if (answer.activation_keys.length === 0) {
+      throw new AdminError("refused", { detail: t("seats.keys.none") });
+    }
+    setLost(lost.slice(1));
+    setKeys(answer.activation_keys);
+    announce(t("seats.keys.done"));
+  }
+
   function start(next: Act) {
+    setBefore(data);
     setAdding(null);
     setDiscount(null);
     setEmail("");
@@ -92,12 +157,15 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
     setAct(next);
   }
 
-  /** An act is over. Where it gave out keys, they have taken the keyboard already. */
-  function close(done: boolean, words: string, toKeys = false) {
+  /**
+   * An act is over: the keyboard goes to the sentence it changed. Where it gave out keys the sentences
+   * are out of sight, and the keys have taken the keyboard already.
+   */
+  function close(done: boolean, sentenceRef: RefObject<HTMLElement | null>, said?: string) {
     setAct(null);
     if (!done) return;
-    announce(words);
-    if (!toKeys) requestAnimationFrame(() => answer.current?.focus({ preventScroll: true }));
+    if (said !== undefined) announce(said);
+    requestAnimationFrame(() => sentenceRef.current?.focus());
   }
 
   return (
@@ -106,7 +174,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
         <h1 tabIndex={-1}>
           <bdi>{name}</bdi>
         </h1>
-        <p ref={answer} tabIndex={-1}>
+        <p>
           {lapsed
             ? t("institution.lapsed", { plan, seats })
             : data.paid_through === null
@@ -119,7 +187,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
         <SeatHall
           seats={seats}
           taken={taken}
-          planned={act === "seats" ? (adding ?? 0) : 0}
+          planned={act === "seats" ? Math.max(0, total - seats) : 0}
           lapsed={lapsed}
         >
           <PerchedEulen asleep={lapsed} />
@@ -132,7 +200,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
           keys={keys}
           onDone={() => {
             setKeys(null);
-            requestAnimationFrame(() => answer.current?.focus({ preventScroll: true }));
+            requestAnimationFrame(() => seatsSentence.current?.focus());
           }}
         />
       )}
@@ -140,7 +208,14 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
       {/* While keys are on the page, putting them away is the one thing to do. */}
       <div className="admin-institution-truths" hidden={keys !== null}>
         <Truth
-          more={open === 0 ? undefined : <p>{t("seats.openNote", { count: open })}</p>}
+          sentenceRef={seatsSentence}
+          more={
+            lostNow !== undefined ? (
+              <p>{t("seats.lost", { count: lostCount })}</p>
+            ) : open === 0 ? undefined : (
+              <p>{t("seats.openNote", { count: open })}</p>
+            )
+          }
           acts={
             <>
               {seats >= MOST_SEATS || lapsed ? null : (
@@ -150,7 +225,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
               )}
               {open === 0 ? null : (
                 <Button variant="outline" onClick={() => start("keys")}>
-                  {t("seats.keys.open")}
+                  {t(lostNow === undefined ? "seats.keys.open" : "seats.lost.open")}
                 </Button>
               )}
             </>
@@ -162,20 +237,13 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                 title={t("seats.add.title", { name })}
                 submitLabel={t("seats.add.submit", { count: adding ?? 0 })}
                 pendingLabel={t("seats.add.pending")}
+                noAnswer={t("seats.add.noAnswer")}
                 check={() => {
                   setChecked(true);
                   return adding !== null;
                 }}
-                act={async (evidence) => {
-                  const next = await addSeats(id, {
-                    seats: seats + (adding ?? 0),
-                    discount,
-                    evidence,
-                  });
-                  if (next.activation_keys.length > 0) setKeys(next.activation_keys);
-                  await store(next.institution);
-                }}
-                onClose={(done) => close(done, t("seats.add.done", { name }), true)}
+                act={add}
+                onClose={(done) => close(done, seatsSentence)}
               >
                 <Clause word={t("seats.add.word")}>
                   <div className="admin-institution-seats">
@@ -184,7 +252,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                       value={adding}
                       onValueChange={setAdding}
                       min={1}
-                      max={MOST_SEATS - seats}
+                      max={MOST_SEATS - before.seats}
                       {...(checked && adding === null ? { error: t("open.seatsMissing") } : {})}
                     />
                     <span className="admin-clause-unit" aria-hidden="true">
@@ -192,9 +260,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                     </span>
                   </div>
                   {adding === null ? null : (
-                    <p className="admin-clause-note">
-                      {t("seats.add.total", { count: seats + adding })}
-                    </p>
+                    <p className="admin-clause-note">{t("seats.add.total", { count: total })}</p>
                   )}
                 </Clause>
                 {adding === null ? null : (
@@ -206,17 +272,22 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
             ) : act === "keys" ? (
               <ActForm
                 headingLevel={2}
-                title={t("seats.keys.title", { count: open })}
-                note={t("seats.keys.note", { count: open })}
-                submitLabel={t("seats.keys.submit", { count: open })}
                 pendingLabel={t("seats.keys.pending")}
-                destructive
-                act={async (evidence) => {
-                  const next = await replaceKeys(id, evidence);
-                  if (next.activation_keys.length > 0) setKeys(next.activation_keys);
-                  await store(next.institution);
-                }}
-                onClose={(done) => close(done, t("seats.keys.done"), true)}
+                noAnswer={t("seats.keys.noAnswer")}
+                act={replace}
+                onClose={(done) => close(done, seatsSentence)}
+                {...(lostNow === undefined
+                  ? {
+                      title: t("seats.keys.title", { count: open }),
+                      note: t("seats.keys.note", { count: open }),
+                      submitLabel: t("seats.keys.submit", { count: open }),
+                      destructive: true,
+                    }
+                  : {
+                      title: t("seats.lost.title", { count: lostCount }),
+                      note: t("seats.lost.note"),
+                      submitLabel: t("seats.lost.submit", { count: lostCount }),
+                    })}
               />
             ) : null
           }
@@ -225,6 +296,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
         </Truth>
 
         <Truth
+          sentenceRef={termSentence}
           more={lapsed ? <p>{t("term.lapsedNote")}</p> : undefined}
           acts={
             <>
@@ -257,7 +329,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                   });
                   await store(next.institution);
                 }}
-                onClose={(done) => close(done, t("term.renew.done", { name }))}
+                onClose={(done) => close(done, termSentence, t("term.renew.done", { name }))}
               >
                 <Clause word={t("open.until")}>
                   <DatePicker
@@ -285,7 +357,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                 act={async (evidence) => {
                   await store((await lapseInstitution(id, evidence)).institution);
                 }}
-                onClose={(done) => close(done, t("term.lapse.done", { name }))}
+                onClose={(done) => close(done, termSentence, t("term.lapse.done", { name }))}
               />
             ) : null
           }
@@ -298,6 +370,7 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
         </Truth>
 
         <Truth
+          sentenceRef={adminSentence}
           more={<p>{t("admin.note")}</p>}
           acts={
             <Button variant="outline" onClick={() => start("admin")}>
@@ -314,12 +387,12 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                 pendingLabel={t("admin.name.pending")}
                 check={() => {
                   setChecked(true);
-                  return email.includes("@");
+                  return isAddress(email.trim());
                 }}
                 act={async (evidence) => {
                   await store((await nameAdmin(id, { email: email.trim(), evidence })).institution);
                 }}
-                onClose={(done) => close(done, t("admin.name.done", { name }))}
+                onClose={(done) => close(done, adminSentence, t("admin.name.done", { name }))}
               >
                 <Clause word={t("admin.name.word")}>
                   <Input
@@ -333,7 +406,9 @@ function InstitutionView({ data }: { data: InstitutionDetail }) {
                     autoComplete="off"
                     spellCheck={false}
                     dir="ltr"
-                    {...(checked && !email.includes("@") ? { error: t("find.wholeAddress") } : {})}
+                    {...(checked && !isAddress(email.trim())
+                      ? { error: t("find.wholeAddress") }
+                      : {})}
                   />
                 </Clause>
               </ActForm>

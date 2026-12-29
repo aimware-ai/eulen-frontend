@@ -25,10 +25,11 @@ import { AppearanceShortcut } from "../../../src/features/shell/AppearanceShortc
 import { SkipLink } from "../../../src/features/shell/FrameParts";
 import { setRailChoice, useRailChoice } from "../../../src/lib/layout/rail";
 import { AnnounceProvider } from "../components/announce";
+import { mayLeave } from "../components/leaving";
 import { MoodProvider } from "../components/perch";
 import { failureText } from "../components/act-form";
 import { toPageStart } from "../components/page-start";
-import { type Session, signOut } from "../lib/api";
+import { AdminError, type Session, signOut } from "../lib/api";
 import type { AdminMessageId } from "../lib/messages";
 import { leaveSession } from "../lib/queries";
 import { useT } from "../lib/t";
@@ -147,10 +148,12 @@ function StaffAccount({ session }: { session: Session }) {
   const [failure, setFailure] = useState<string | null>(null);
   async function leave() {
     setFailure(null);
+    if (!(await mayLeave())) return;
     try {
       await signOut();
     } catch (error) {
-      setFailure(failureText(t, error));
+      const unanswered = error instanceof AdminError && error.kind === "no_answer";
+      setFailure(unanswered ? t("app.signOut.noAnswer") : failureText(t, error));
       return;
     }
     leaveSession(queryClient);

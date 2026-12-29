@@ -1,16 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { Button, LinkButton } from "../../../src/components/button";
 import { Chip } from "../../../src/components/chip";
 import { DatePicker } from "../../../src/components/date-picker";
 import { Textarea } from "../../../src/components/textarea";
 import { useRouterAnchor } from "../../../src/features/chat/anchor";
 import { cssVariables } from "../../../src/lib/layout/css-variables";
-import { ActForm, Clause } from "../components/act-form";
+import { cue } from "../../../src/lib/sound/sound";
+import { ActForm, Clause, Failure, failureText } from "../components/act-form";
 import { useAnnounce } from "../components/announce";
 import { Record } from "../components/record";
 import { Loading, Problem } from "../components/states";
 import { Truth } from "../components/truth";
+import { AdminError } from "../lib/api";
 import { endOfDay, monthsFromToday, tomorrow, useDates } from "../lib/dates";
 import type { AdminMessageId } from "../lib/messages";
 import {
@@ -43,6 +45,9 @@ const LENGTHS = [
   { id: "date", label: "give.date" },
 ] as const satisfies readonly { id: string; label: AdminMessageId }[];
 type Length = (typeof LENGTHS)[number]["id"];
+
+type Sentence = RefObject<HTMLHeadingElement | null>;
+type StandingAct = Standing["history"][number];
 
 export function AccountPage({ userId }: { userId: string }) {
   const overview = useQuery(accountQuery(userId));
@@ -108,12 +113,12 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
       ? null
       : endOfDay(length === "date" ? (date ?? "") : monthsFromToday(Number(length)));
 
-  /** An act is over: said to those who cannot see it, and the keyboard goes to what it changed. */
-  function close(done: boolean, said?: string) {
+  /** An act is over: said to those who cannot see it, and the keyboard goes to the sentence it changed. */
+  function close(done: boolean, said?: string, sentenceRef: Sentence = answer) {
     setAct(null);
     if (!done) return;
     if (said !== undefined) announce(said);
-    requestAnimationFrame(() => answer.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => sentenceRef.current?.focus());
   }
 
   const storePlan = (next: Account) => {
@@ -124,6 +129,29 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
     // The account's own card says where it stands too, and closing it stops a paid plan renewing.
     return queryClient.invalidateQueries({ queryKey: accountQuery(userId).queryKey });
   };
+
+  /** Tries the last act's email once more, which is the same act sent again. True once it has gone. */
+  async function sendEmailAgain(shown: StandingAct): Promise<boolean> {
+    // Read first: after a colleague has let them back in, the same act would shut them out again.
+    const { history } = await queryClient.fetchQuery({ ...standingQuery(userId), staleTime: 0 });
+    const [last] = history;
+    if (last === undefined || last.at !== shown.at) {
+      throw new AdminError("refused", { detail: t("standing.resend.changed") });
+    }
+    if (last.emailed_at !== null) return true;
+    const { action, evidence } = last;
+    const reason = { en: last.reason_en ?? "", ar: last.reason_ar ?? "" };
+    const { emailed, account: next } = await (
+      action === "reopened"
+        ? reopen(userId, evidence)
+        : shutOut(userId, action === "closed" ? "close" : "suspend", { evidence, reason })
+    ).catch((error: unknown) => {
+      void queryClient.invalidateQueries({ queryKey: standingQuery(userId).queryKey });
+      throw error;
+    });
+    await storeStanding(next);
+    return emailed;
+  }
 
   function open(next: Act) {
     setLength("open");
@@ -293,12 +321,17 @@ function AccountView({ userId, data }: { userId: string; data: Account }) {
             onAct={open}
             onClose={close}
             onShut={async (kind, reason, evidence) => {
-              const { account: next } = await shutOut(userId, kind, { evidence, reason });
+              const { account: next, emailed } = await shutOut(userId, kind, { evidence, reason });
               await storeStanding(next);
+              const told = { name, emailed: emailed ? "yes" : "no" };
+              announce(t(kind === "suspend" ? "suspend.done" : "close.done", told));
             }}
             onReopen={async (evidence) => {
-              await storeStanding((await reopen(userId, evidence)).account);
+              const { account: next, emailed } = await reopen(userId, evidence);
+              await storeStanding(next);
+              announce(t("reopen.done", { name, emailed: emailed ? "yes" : "no" }));
             }}
+            onSendAgain={sendEmailAgain}
           />
         )}
         <UsageTruth data={data} />
@@ -388,25 +421,31 @@ function StandingTruth({
   onClose,
   onShut,
   onReopen,
+  onSendAgain,
 }: {
   name: string;
   data: Account;
   standing: Standing | undefined;
   act: Act | null;
   onAct: (act: Act) => void;
-  onClose: (done: boolean, said?: string) => void;
+  onClose: (done: boolean, said: string | undefined, sentenceRef: Sentence) => void;
   onShut: (
     kind: "suspend" | "close",
     reason: { en: string; ar: string },
     evidence: string,
   ) => Promise<void>;
   onReopen: (evidence: string) => Promise<void>;
+  onSendAgain: (act: StandingAct) => Promise<boolean>;
 }) {
   const t = useT();
   const dates = useDates();
   const [en, setEn] = useState("");
   const [ar, setAr] = useState("");
   const [checked, setChecked] = useState(false);
+  const sentence = useRef<HTMLHeadingElement>(null);
+  const announce = useAnnounce();
+  const [sending, setSending] = useState(false);
+  const [unsent, setUnsent] = useState<string | null>(null);
   const suspended = standing?.suspended_at ?? account.suspended_at;
   const closed = standing?.closed_at ?? account.closed_at;
   const kind = act?.kind === "suspend" || act?.kind === "close" ? act.kind : null;
@@ -416,7 +455,28 @@ function StandingTruth({
     setEn("");
     setAr("");
     setChecked(false);
+    setUnsent(null);
     onAct({ kind: next });
+  }
+
+  async function sendAgain(told: StandingAct) {
+    setSending(true);
+    setUnsent(null);
+    let problem: string | null = null;
+    try {
+      if (!(await onSendAgain(told))) problem = t("standing.resend.failed");
+    } catch (error) {
+      problem = failureText(t, error);
+    }
+    setSending(false);
+    setUnsent(problem);
+    if (problem !== null) {
+      cue("error");
+      return;
+    }
+    cue("success", { emphasis: "subtle" });
+    announce(t("standing.resend.done"));
+    requestAnimationFrame(() => sentence.current?.focus());
   }
 
   const writing =
@@ -433,9 +493,7 @@ function StandingTruth({
           return en.trim() !== "" && ar.trim() !== "";
         }}
         act={(evidence) => onShut(kind, { en: en.trim(), ar: ar.trim() }, evidence)}
-        onClose={(done) =>
-          onClose(done, t(kind === "suspend" ? "suspend.done" : "close.done", { name }))
-        }
+        onClose={(done) => onClose(done, undefined, sentence)}
       >
         <Clause word={t("shut.telling")}>
           <div className="admin-both">
@@ -476,26 +534,43 @@ function StandingTruth({
         submitLabel={t("reopen.submit")}
         pendingLabel={t("reopen.pending")}
         act={onReopen}
-        onClose={(done) => onClose(done, t("reopen.done", { name }))}
+        onClose={(done) => onClose(done, undefined, sentence)}
       />
     ) : null;
 
   const shut = closed ?? suspended;
+  // Nobody can say it arrived: it was not sent, or the answer saying so was lost.
+  const untold = last !== undefined && last.emailed_at === null ? last : null;
+  const told =
+    shut !== null && last?.reason_en
+      ? t("standing.told", { words: last.reason_en, emailed: untold === null ? "yes" : "no" })
+      : untold === null
+        ? null
+        : t("standing.untold");
   return (
     <Truth
+      sentenceRef={sentence}
       writing={writing}
       more={
-        shut === null ? undefined : last?.reason_en ? (
-          <p>
-            {t("standing.told", {
-              words: last.reason_en,
-              emailed: last.emailed_at === null ? "no" : "yes",
-            })}
-          </p>
-        ) : undefined
+        told === null && unsent === null ? undefined : (
+          <>
+            {told === null ? null : <p>{told}</p>}
+            {unsent === null ? null : <Failure>{unsent}</Failure>}
+          </>
+        )
       }
       acts={
         <>
+          {untold === null ? null : (
+            <Button
+              variant="outline"
+              loading={sending}
+              loadingLabel={t("standing.resend.pending")}
+              onClick={() => void sendAgain(untold)}
+            >
+              {t("standing.resend")}
+            </Button>
+          )}
           {shut === null ? null : (
             <Button variant="outline" onClick={() => open("reopen")}>
               {t("reopen.open")}
@@ -601,10 +676,11 @@ function PictureTruth({
   onRetry: () => void;
   act: Act | null;
   onAct: (act: Act) => void;
-  onClose: (done: boolean, said?: string) => void;
+  onClose: (done: boolean, said: string | undefined, sentenceRef: Sentence) => void;
   onChange: (kind: "remove" | "suspend" | "restore", evidence: string) => Promise<void>;
 }) {
   const t = useT();
+  const sentence = useRef<HTMLHeadingElement>(null);
   if (picture === undefined) {
     return failed ? (
       <Truth
@@ -623,6 +699,7 @@ function PictureTruth({
   const [shown] = picture.pictures;
   return (
     <Truth
+      sentenceRef={sentence}
       acts={
         stopped ? (
           <Button variant="outline" onClick={() => onAct({ kind: "picture", act: "restore" })}>
@@ -651,7 +728,7 @@ function PictureTruth({
             pendingLabel={t("picture.pending")}
             destructive={kind !== "restore"}
             act={(evidence) => onChange(kind, evidence)}
-            onClose={(done) => onClose(done, t(`picture.${kind}.done`, { name }))}
+            onClose={(done) => onClose(done, t(`picture.${kind}.done`, { name }), sentence)}
           />
         )
       }
