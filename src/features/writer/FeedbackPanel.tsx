@@ -21,7 +21,8 @@ import {
   giveFeedback,
   type WriterDocument,
 } from "./api";
-import { type AskFailure, askFailureOf, AskFailureMessage } from "./failures";
+import { useAsking } from "./asking";
+import { type AskFailure, AskFailureMessage } from "./failures";
 import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
 import { feedbackKey, useFeedback } from "./queries";
 import { quoteWords } from "./quotes";
@@ -44,44 +45,29 @@ const LEVELS = {
 export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<AskFailure | null>(null);
-  // An answer lost on its way is asked for again under the same key, so it is never paid for twice.
-  const pending = useRef<{ asked: string; key: string } | null>(null);
+  const { busy, waiting, failure, run } = useAsking();
 
   const ask = async (wanted: FeedbackAsk): Promise<string | null> => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      if (!(await flush())) {
-        setFailure({ kind: "unsaved" });
-        return null;
-      }
-      const asked = JSON.stringify(wanted);
-      if (pending.current?.asked !== asked) pending.current = { asked, key: crypto.randomUUID() };
-      const given = await giveFeedback(client, documentId, wanted, pending.current.key);
-      pending.current = null;
-      queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
-        given,
-        ...before.filter((each) => each.id !== given.id),
-      ]);
-      return given.id;
-    } catch (error) {
-      const why = askFailureOf(error);
-      if (why.kind !== "failed") pending.current = null;
-      setFailure(why);
-      return null;
-    } finally {
-      setBusy(false);
-    }
+    const given = await run({
+      flush,
+      asked: () => JSON.stringify(wanted),
+      send: (key) => giveFeedback(client, documentId, wanted, key),
+    });
+    if (given === null) return null;
+    queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
+      given,
+      ...before.filter((each) => each.id !== given.id),
+    ]);
+    return given.id;
   };
-  return { busy, failure, ask };
+  return { busy, waiting, failure, ask };
 }
 
 /** What the feedback should go by: the work's instructions and its rubric, both optional. */
 function AskForm({
   last,
   busy,
+  waiting,
   failure,
   onAsk,
   onBack,
@@ -89,6 +75,7 @@ function AskForm({
   /** The latest feedback, whose instructions and rubric are offered again; null before the first. */
   last: Feedback | null;
   busy: boolean;
+  waiting: boolean;
   failure: AskFailure | null;
   onAsk: (wanted: FeedbackAsk) => void;
   onBack: (() => void) | null;
@@ -175,7 +162,7 @@ function AskForm({
       {busy ? (
         <output className="eulen-writer-drafting">
           <Spinner />
-          <span>{t("writer.feedback.reading")}</span>
+          <span>{t(waiting ? "writer.feedback.waiting" : "writer.feedback.reading")}</span>
         </output>
       ) : null}
       {failure === null || busy ? null : (
@@ -188,6 +175,7 @@ function AskForm({
             ),
             tooLong: t("writer.feedback.tooLong"),
             gone: t(rubric === null ? "writer.refused.gone" : "writer.feedback.gone"),
+            notReady: t("writer.feedback.notReady"),
             failed: t("writer.feedback.failed"),
           }}
         />
@@ -331,6 +319,7 @@ export function FeedbackPanel({
       <AskForm
         last={all[0] ?? null}
         busy={asking.busy}
+        waiting={asking.waiting}
         failure={asking.failure}
         onAsk={(wanted) =>
           void asking.ask(wanted).then((given) => {

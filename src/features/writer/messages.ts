@@ -164,6 +164,11 @@ const en = {
   "writer.ask.sending": "Drafting…",
   "writer.ask.drafting":
     "Eulen is drafting a suggestion. Editing is paused so the suggestion fits what you wrote.",
+  "writer.ask.waiting":
+    "Your suggestion isn’t ready yet. It will appear by itself. Editing stays paused so it fits what you wrote.",
+  "writer.ask.stop": "Stop waiting",
+  "writer.ask.notReady":
+    "Your suggestion still isn’t ready. Ask again in a few minutes. Asking for the same change again doesn’t use more of your plan.",
   "writer.ask.needInstruction": "Say what should change.",
   "writer.ask.locked.title": "Not in your plan",
   "writer.ask.locked.body":
@@ -403,6 +408,11 @@ const ar: Record<OwnMessageId, string> = {
   "writer.ask.send": "اطلب",
   "writer.ask.sending": "جارٍ الصياغة…",
   "writer.ask.drafting": "يصوغ Eulen اقتراحًا. التحرير متوقف مؤقتًا ليتوافق الاقتراح مع ما كتبت.",
+  "writer.ask.waiting":
+    "اقتراحك ليس جاهزًا بعد. سيظهر من تلقاء نفسه، ويبقى التحرير متوقفًا مؤقتًا ليتوافق مع ما كتبت.",
+  "writer.ask.stop": "توقّف عن الانتظار",
+  "writer.ask.notReady":
+    "ما زال اقتراحك غير جاهز. اطلبه مجددًا بعد بضع دقائق. طلب التعديل نفسه من جديد لا يستهلك المزيد من خطتك.",
   "writer.ask.needInstruction": "اكتب ما الذي ينبغي تغييره.",
   "writer.ask.locked.title": "ليس ضمن خطتك",
   "writer.ask.locked.body":

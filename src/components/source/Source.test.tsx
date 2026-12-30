@@ -72,6 +72,15 @@ describe("SourceList", () => {
     expect(document.querySelectorAll(".eulen-highlight")).toHaveLength(1);
   });
 
+  it("carries the one highlight on to the list's foot, so it never goes out beside it", async () => {
+    renderIn(<Listing expanded onOpen={() => undefined} />);
+    const highlight = document.querySelector(".eulen-highlight");
+    await userEvent.hover(screen.getByRole("button", { name: "Cell Biology, 3rd edition" }));
+    expect(highlight).toHaveAttribute("data-visible");
+    await userEvent.hover(screen.getByRole("button", { name: "Hide sources" }));
+    expect(highlight).toHaveAttribute("data-visible");
+  });
+
   it("draws nothing for an answer with no sources", () => {
     const { container } = renderIn(<Listing sources={[]} />);
     expect(container).toBeEmptyDOMElement();

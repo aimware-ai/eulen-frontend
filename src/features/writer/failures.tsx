@@ -1,6 +1,6 @@
 import { ButtonLink } from "../../components/button";
 import { ReferenceId } from "../../components/reference-id";
-import { ApiError } from "../../lib/api";
+import { ApiError, isStillAtWork } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
 import { useT } from "./words";
 
@@ -15,6 +15,8 @@ export type AskFailure =
   | { kind: "tooLong" }
   /** Something it was asked to use is gone. */
   | { kind: "gone" }
+  /** Still being made, or still waiting its turn, after as long as the app waits. */
+  | { kind: "notReady" }
   | { kind: "failed"; reference: string | null };
 
 /** The refusals that are about the plan or the usage window, with the backend's own words. */
@@ -24,10 +26,10 @@ const LIMIT_CODES = new Set([
   "cost_ceiling_reached",
   "free_allowance_exhausted",
   "rate_limited",
-  "too_many_actions",
 ]);
 
 export function askFailureOf(error: unknown): AskFailure {
+  if (isStillAtWork(error)) return { kind: "notReady" };
   if (!(error instanceof ApiError)) return { kind: "failed", reference: null };
   if (error.code !== null && LIMIT_CODES.has(error.code)) {
     return {

@@ -471,6 +471,48 @@ describe("a document", () => {
     expect(calls("PATCH", `/v1/documents/${DOC}`)).toHaveLength(0);
   });
 
+  it("waits for a suggestion still being drafted, can stop waiting, and asks again under the same key", async () => {
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document()));
+    on("GET", `/v1/documents/${DOC}/proposals`, () => json(200, []));
+    let drafted = false;
+    on("POST", `/v1/documents/${DOC}/proposals`, () =>
+      drafted
+        ? json(201, {
+            id: PROPOSAL,
+            document_id: DOC,
+            status: "proposed",
+            instruction: "Make it clearer",
+            target: null,
+            base_version: 3,
+            content: { blocks: [{ type: "paragraph", runs: [{ text: "Clearer words." }] }] },
+            created_at: "2026-12-10T09:05:00Z",
+          })
+        : json(429, { error: { code: "too_many_actions", message: "Things are running." } }),
+    );
+    serveCapabilities(true);
+    setup(Open, `/writer/${DOC}`);
+    await screen.findByRole("textbox", { name: "Document text" });
+    await userEvent.click(screen.getByRole("button", { name: "Ask Eulen" }));
+    const panel = await screen.findByRole("region", { name: "Ask Eulen for a change" });
+    await userEvent.type(within(panel).getByRole("textbox"), "Make it clearer");
+    await userEvent.click(within(panel).getByRole("button", { name: "Ask" }));
+    expect(
+      await within(panel).findByText(/^Your suggestion isn’t ready yet\./),
+    ).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Stop waiting" }));
+    expect(await within(panel).findByRole("button", { name: "Close" })).toBeEnabled();
+    expect(within(panel).queryByRole("alert")).toBeNull();
+
+    drafted = true;
+    await userEvent.click(within(panel).getByRole("button", { name: "Ask" }));
+    expect(await screen.findByRole("region", { name: "Eulen’s suggestion" })).toBeInTheDocument();
+    const keys = calls("POST", `/v1/documents/${DOC}/proposals`).map(([, init]) =>
+      new Headers(init?.headers).get("Idempotency-Key"),
+    );
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+  });
+
   it("offers a spreadsheet's waiting suggestion only to discard, once the plan cannot edit spreadsheets", async () => {
     const sheet = { sheets: [{ name: "Data", cells: { A1: { value: "Mass" } } }] };
     on("GET", `/v1/documents/${DOC}`, () => json(200, document({ kind: "sheet", content: sheet })));

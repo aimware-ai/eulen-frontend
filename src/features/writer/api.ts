@@ -282,6 +282,12 @@ export function revertTo(
 // ------------------------------------------------------------------------ Suggestions ---
 
 /**
+ * How long one attempt at a suggestion or at feedback may take: Eulen reads the document and writes
+ * while the student waits, commonly for half a minute and longer for a long document.
+ */
+const ANSWER_TIMEOUT_MS = 180_000;
+
+/**
  * Asks Eulen to suggest a change. One model call, charged once: the key is kept for every retry of
  * this ask, so a lost answer is fetched again rather than paid for twice.
  */
@@ -290,6 +296,7 @@ export function askForChange(
   documentId: string,
   ask: { instruction: string; target: EditTarget; sources: readonly string[] },
   idempotencyKey: string,
+  signal: AbortSignal,
 ): Promise<Proposal> {
   return client.request({
     method: "POST",
@@ -300,7 +307,9 @@ export function askForChange(
       ...(ask.sources.length === 0 ? {} : { source_ids: ask.sources }),
     },
     idempotencyKey,
+    timeoutMs: ANSWER_TIMEOUT_MS,
     schema: proposalSchema,
+    signal,
   });
 }
 
@@ -403,6 +412,7 @@ export function giveFeedback(
     path: `/v1/documents/${encodeURIComponent(documentId)}/feedback`,
     body: ask,
     idempotencyKey,
+    timeoutMs: ANSWER_TIMEOUT_MS,
     schema: feedbackSchema,
   });
 }

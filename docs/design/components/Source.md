@@ -14,7 +14,7 @@ unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `2
 | Part | What it is |
 |---|---|
 | Passage | the title (SemiBold) and "Page 14" (secondary) on one line; the quote beneath, at reading-quote size, beside a 0.1875 rem Royal Blue rule |
-| List | one line that counts the sources ("14 sources", a `Disclosure`), closed; opened, the rows, then **Hide sources** at the foot. Rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 0.625 rem corners |
+| List | one line that counts the sources ("14 sources", a `Disclosure`), closed; opened, the rows, then **Hide sources** as the last row, as wide as a source, its chevron under the numbers. Rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 0.625 rem corners |
 | Chip | a pill: the number, the title cut short at 14 rem, the page; a hairline edge |
 
 ## API
@@ -35,7 +35,7 @@ unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `2
 ## Behavior
 
 - **Opening** calls `onOpen`; where it leads is the caller's. A row's button is its title; its reach covers the row (as a card's title does), so nothing is nested inside it.
-- **The sliding highlight (D31):** one surface slides between the rows under the pointer and the keyboard (`ItemHighlight`); rows paint no fill of their own. Reduced motion places it at once.
+- **The sliding highlight (D31):** one surface slides between the rows under the pointer and the keyboard (`ItemHighlight`); rows paint no fill of their own. **Hide sources** is one of them (2026-12-31), so moving on to it from the last source carries the highlight along instead of putting it out and lighting another beside it. The surface keeps its own layer while the list is open: made only while it moved, it had the words over it drawn again at every arrival and leaving. Reduced motion places it at once.
 - **Closed until asked for** (founders, 2026-12-30): an answer can cite many sources, and its own markers already lead to each. The screen holds what the student opened, since an answer can be drawn again as its conversation scrolls.
 - **Hide sources**, at the list's foot, closes it without scrolling back: focus goes to the line that opens it, and that line is brought into view.
 - **Order** is the answer's own.
@@ -57,7 +57,7 @@ Opening a source, from the list or a chip: `open`, subtle. Opening and closing t
 
 - **List:** a `section` named "Sources", its line a button with `aria-expanded`, an ordered list, each openable row one button named by the source's title.
 - **Chip:** one button whose name is what it shows: "2 Cell Biology Page 41" (spaces between its parts, so it reads as words).
-- **Focus:** a row's focus ring covers the row, drawn inside it; the chip's sits 2 px out.
+- **Focus:** a row's focus ring covers the row, drawn inside it, **Hide sources** included; the chip's sits 2 px out.
 - **Evidence is never color alone:** the number has its pill, the quote its rule and its words.
 - **Forced colors:** numbers and chips in `LinkText`; the highlight is not drawn and the focus ring is `Highlight`.
 

@@ -31,10 +31,10 @@ import {
   revertTo,
   type WriterDocument,
 } from "./api";
+import { useAsking } from "./asking";
 import { AskPanel, type AskScope } from "./AskPanel";
 import type { Autosave, SaveState } from "./autosave";
 import { compareContent } from "./diff";
-import { type AskFailure, askFailureOf } from "./failures";
 import { FeedbackPanel, useAskingFeedback } from "./FeedbackPanel";
 import { HistoryList, HistoryPreview, useHistory } from "./HistoryPanel";
 import type { HistoryEntry } from "./history";
@@ -117,8 +117,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   const client = useApiClient();
   const queryClient = useQueryClient();
   const capabilities = useCapabilities().data;
-  const [askBusy, setAskBusy] = useState(false);
-  const [askFailure, setAskFailure] = useState<AskFailure | null>(null);
+  const asking = useAsking();
   const [reviewBusy, setReviewBusy] = useState(false);
   // The chosen entry, by its latest revision: entries are rebuilt as pages load, so an object would go stale.
   const [selected, setSelected] = useState<string | null>(null);
@@ -130,7 +129,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
 
   const readOnly =
     locked ||
-    askBusy ||
+    asking.busy ||
     undoing ||
     settling ||
     restoring ||
@@ -143,32 +142,21 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   );
 
   const ask = async (instruction: string, target: EditTarget, sources: readonly string[]) => {
-    setAskBusy(true);
     onAsking(true);
-    setAskFailure(null);
-    try {
-      if (!(await autosave.flush())) {
-        setAskFailure({ kind: "unsaved" });
-        return;
-      }
-      const made = await askForChange(
-        client,
-        document.id,
-        { instruction, target, sources },
-        crypto.randomUUID(),
-      );
-      if (kind.parse(made.content) === null) {
-        setAskFailure({ kind: "failed", reference: null });
-        return;
-      }
-      onProposal({ kind: "made", proposal: made });
-      setPanel(null);
-    } catch (error) {
-      setAskFailure(askFailureOf(error));
-    } finally {
-      setAskBusy(false);
-      onAsking(false);
+    const made = await asking.run({
+      flush: () => autosave.flush(),
+      asked: () => JSON.stringify([autosave.currentVersion(), instruction, target, sources]),
+      send: (key, signal) =>
+        askForChange(client, document.id, { instruction, target, sources }, key, signal),
+    });
+    onAsking(false);
+    if (made === null) return;
+    if (kind.parse(made.content) === null) {
+      asking.setFailure({ kind: "failed", reference: null });
+      return;
     }
+    onProposal({ kind: "made", proposal: made });
+    setPanel(null);
   };
 
   /**
@@ -338,8 +326,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
     readOnly,
     entitled,
     ask,
-    askBusy,
-    askFailure,
+    asking,
     feedback,
     stretches,
     finishReview,
@@ -540,8 +527,7 @@ export function Workspace<C, U>({
         <AskPanel
           entitled={work.entitled}
           scope={scope}
-          busy={work.askBusy}
-          failure={work.askFailure}
+          asking={work.asking}
           onAsk={(instruction, target, sources) => void work.ask(instruction, target, sources)}
           onClose={() => {
             setPanel(null);

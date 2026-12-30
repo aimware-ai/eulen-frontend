@@ -268,6 +268,48 @@ describe("feedback on a document", () => {
     expect(key(tried + 1)).not.toBe(key(0));
   });
 
+  it("waits for feedback still being written, under the same key, and shows it when it is there", async () => {
+    answer = () =>
+      json(429, {
+        error: { code: "too_many_actions", message: "You already have things running." },
+      });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    expect(await screen.findByText(/^Your feedback isn’t ready yet\./)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    answer = () => json(201, feedback());
+    expect(await screen.findByText("A clear start.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    const keys = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("gives one reading minutes rather than the usual 15 seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTimeAsync(ms) });
+      const reading = Promise.withResolvers<Response>();
+      const usual = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation((input, init) =>
+        init?.method === "POST"
+          ? new Promise((resolve, reject) => {
+              reading.promise.then(resolve, reject);
+              init.signal?.addEventListener("abort", () => reject(new Error("given up on")));
+            })
+          : (usual?.(input, init) ?? Promise.reject(new Error("no answer"))),
+      );
+      setup();
+      await user.click(await screen.findByRole("button", { name: "Get feedback" }));
+      await waitFor(() => expect(posts()).toHaveLength(1));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(posts()).toHaveLength(1);
+      reading.resolve(json(201, feedback()));
+      expect(await screen.findByText("A clear start.")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads in Arabic", async () => {
     given = [feedback()];
     setup({ locale: "ar" });

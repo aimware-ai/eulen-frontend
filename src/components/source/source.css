@@ -69,10 +69,54 @@
   color: var(--color-text-primary);
 }
 
-/* Closing from the list's foot: in line with the line that opens it. */
+/*
+ * Closing from the list's foot: the list's last row, as wide as a source and lit by the same highlight,
+ * its chevron under the numbers and its words under the titles.
+ */
 .eulen-source-list-close {
-  margin-block-start: var(--space-2);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  margin: 2px 0 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  font-family: inherit;
+  font-size: var(--type-footnote-size);
+  font-weight: var(--weight-semibold);
+  line-height: var(--type-footnote-leading);
+  text-align: start;
   color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eulen-source-list-close > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  justify-self: center;
+}
+
+.eulen-source-list-close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  /* Inside the row, as a source's. */
+  outline-offset: -2px;
+}
+
+/* A list that is only read has no highlight: its one control is lit by itself. */
+@media (hover: hover) {
+  .eulen-source-rows-frame:not([data-openable]) .eulen-source-list-close:hover {
+    background-color: var(--color-fill);
+  }
 }
 
 .eulen-source-rows-frame {
@@ -121,6 +165,11 @@
 /* The sliding highlight (09-motion.md §4.10, D31) under the row the pointer or keyboard is on. */
 .eulen-source-highlight {
   z-index: -1;
+  /*
+   * On a layer of its own for as long as the list is open. Made only while it moves, the layer came and
+   * went each time the pointer reached or left the rows, and the words over it were drawn again each time.
+   */
+  will-change: translate, opacity;
   border-radius: var(--radius-menu-item);
   corner-shape: var(--corner-shape);
 }
