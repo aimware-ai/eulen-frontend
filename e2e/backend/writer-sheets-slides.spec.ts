@@ -483,6 +483,7 @@ for (const width of [1280, 420]) {
         selected: field.value.slice(field.selectionStart, field.selectionEnd),
         // The words are the 41st line of the notes.
         from: 40 * line - field.scrollTop,
+        top: field.getBoundingClientRect().top,
         room: field.clientHeight,
         line,
       };
@@ -490,5 +491,7 @@ for (const width of [1280, 420]) {
     expect(shown.selected).toBe(words.slice(0, -1));
     expect(shown.from).toBeGreaterThanOrEqual(0);
     expect(shown.from + shown.line).toBeLessThanOrEqual(shown.room);
+    expect(shown.top + shown.from).toBeGreaterThanOrEqual(0);
+    expect(shown.top + shown.from + shown.line).toBeLessThanOrEqual(800);
   });
 }

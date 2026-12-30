@@ -87,15 +87,21 @@ function focusAt(field: HTMLInputElement | HTMLTextAreaElement | null | undefine
 }
 
 /**
- * Selects words in a field and brings them into sight. Focus brings the field itself; a long field
- * scrolls inside itself, which a selection does not, so where its words stand is measured on a copy
- * that ends with them.
+ * Selects words in a field and brings them into sight: the words to the middle of the field, then the
+ * field to the middle of the view, which focus alone does not do in every browser. A selection does not
+ * scroll a long field, so where its words stand is measured on a copy that ends with them.
  */
 function selectIn(field: HTMLTextAreaElement | null | undefined, start: number, end: number) {
   if (!field) return;
   field.focus();
   field.setSelectionRange(start, end);
-  if (field.scrollHeight <= field.clientHeight) return;
+  if (field.scrollHeight > field.clientHeight) scrollTo(field, end);
+  // Not every environment lays out (jsdom has no scrolling).
+  if (typeof field.scrollIntoView === "function") field.scrollIntoView({ block: "center" });
+}
+
+/** Scrolls a field inside itself to the text that ends at `end`. */
+function scrollTo(field: HTMLTextAreaElement, end: number) {
   const copy = document.createElement("textarea");
   copy.className = field.className;
   copy.dir = field.dir;
