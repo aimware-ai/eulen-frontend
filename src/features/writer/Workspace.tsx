@@ -158,7 +158,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   };
 
   // A suggestion is for the text it was asked about, on this screen: once that is gone nothing waits
-  // for it, and it is found among those still waiting for a decision.
+  // for it. Finished, it is found among those waiting for a decision when the document is next opened.
   useEffect(
     () => () => {
       stopAsking();

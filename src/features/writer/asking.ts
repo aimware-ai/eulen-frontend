@@ -4,15 +4,26 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { isAbortError, isStillAtWork, untilAnswered } from "../../lib/api";
 import { type Auth, useAuth } from "../../lib/auth";
 import { type AskFailure, askFailureOf } from "./failures";
+import type { LibraryChoice } from "./LibraryPicker";
 
 /** How long the app keeps asking for one answer before it says there is none yet. */
 const PATIENCE_MS = 10 * 60_000;
+
+/** Feedback as it was asked for, so its form shows it again wherever the student comes back to it. */
+export interface FeedbackForm {
+  instructions: string;
+  rubric: LibraryChoice | null;
+  /** The newest feedback there was then: once there is a newer one, how this ask went is old news. */
+  newest: string | null;
+}
 
 interface AskState {
   busy: boolean;
   /** The answer has already been asked for again: it is taking longer, or waiting its turn. */
   waiting: boolean;
   failure: AskFailure | null;
+  /** The feedback asked for, until it is there. */
+  form: FeedbackForm | null;
 }
 
 interface Ask<T> {
@@ -22,6 +33,7 @@ interface Ask<T> {
   send: (key: string, signal: AbortSignal) => Promise<T>;
   /** Whether an answer kept from an earlier ask is used up, so asking again means a new one. */
   spent?: (answer: T) => boolean;
+  form?: FeedbackForm;
 }
 
 /** One thing asked of Eulen about one document, one request at a time. */
@@ -30,6 +42,7 @@ class Asking {
     busy: false,
     waiting: false,
     failure: null,
+    form: null,
   }));
   #pending: { asked: string; key: string } | null = null;
   #stopping: AbortController | null = null;
@@ -38,12 +51,12 @@ class Asking {
    * Resolves with the answer, or with null where there is none: `failure` says why, unless it was
    * stopped or one is already being asked for.
    */
-  run = async <T>({ flush, asked, send, spent }: Ask<T>): Promise<T | null> => {
+  run = async <T>({ flush, asked, send, spent, form }: Ask<T>): Promise<T | null> => {
     if (this.store.getState().busy) return null;
     const controller = new AbortController();
     const { signal } = controller;
     this.#stopping = controller;
-    this.store.setState({ busy: true, waiting: false, failure: null });
+    this.store.setState({ busy: true, waiting: false, failure: null, form: form ?? null });
     const answered = (key: string) =>
       untilAnswered(() => send(key, signal), {
         patienceMs: PATIENCE_MS,
@@ -59,18 +72,26 @@ class Asking {
       signal.throwIfAborted();
       const what = asked();
       const again = this.#pending?.asked === what;
-      let answer = await answered(this.#keyFor(what));
-      if (again && spent?.(answer) === true) {
+      const anew = () => {
         this.#pending = null;
-        answer = await answered(this.#keyFor(what));
-      }
+        return answered(this.#keyFor(what));
+      };
+      const answer = await answered(this.#keyFor(what)).then(
+        (kept) => (again && spent?.(kept) === true ? anew() : kept),
+        (error: unknown) => {
+          // What an earlier ask came to, handed back: asked for again, it is tried again.
+          if (again && isRefusal(error)) return anew();
+          throw error;
+        },
+      );
       this.#pending = null;
+      this.store.setState({ form: null });
       return answer;
     } catch (error) {
       if (isAbortError(error)) return null;
-      const why = askFailureOf(error);
-      if (why.kind !== "failed" && !isStillAtWork(error)) this.#pending = null;
-      this.fail(why);
+      // A refusal while the first request is still being answered is not that request's: its key stays.
+      if (isRefusal(error) && !this.store.getState().waiting) this.#pending = null;
+      this.fail(askFailureOf(error));
       return null;
     } finally {
       this.store.setState({ busy: false });
@@ -83,13 +104,18 @@ class Asking {
   fail = (failure: AskFailure) => this.store.setState({ failure });
 
   /** The student has moved on from the failure. */
-  clear = () => this.store.setState({ failure: null });
+  clear = () => this.store.setState({ failure: null, form: null });
 
   /** The key is kept while the answer may still be coming or was lost on its way. */
   #keyFor(asked: string): string {
     if (this.#pending?.asked !== asked) this.#pending = { asked, key: crypto.randomUUID() };
     return this.#pending.key;
   }
+}
+
+/** Whether the backend answered, and with a no: neither lost on its way nor still being made. */
+function isRefusal(error: unknown): boolean {
+  return !isAbortError(error) && !isStillAtWork(error) && askFailureOf(error).kind !== "failed";
 }
 
 function orStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -130,5 +156,13 @@ function askingFor(queryClient: QueryClient, auth: Auth, subject: string): Askin
 export function useAsking(what: "suggestion" | "feedback", documentId: string) {
   const asking = askingFor(useQueryClient(), useAuth(), `${what}:${documentId}`);
   const { run, stop, fail, clear } = asking;
-  return { ...useStore(asking.store), run, stop, fail, clear };
+  return {
+    ...useStore(asking.store),
+    /** Whether one is being asked for at this moment, for work that has waited since it was drawn. */
+    isBusy: () => asking.store.getState().busy,
+    run,
+    stop,
+    fail,
+    clear,
+  };
 }

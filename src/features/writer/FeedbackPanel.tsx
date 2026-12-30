@@ -21,7 +21,7 @@ import {
   giveFeedback,
   type WriterDocument,
 } from "./api";
-import { useAsking } from "./asking";
+import { type FeedbackForm, useAsking } from "./asking";
 import { type AskFailure, AskFailureMessage } from "./failures";
 import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
 import { feedbackKey, useFeedback } from "./queries";
@@ -45,27 +45,42 @@ const LEVELS = {
 export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { busy, waiting, failure, run, clear } = useAsking("feedback", documentId);
+  const { busy, waiting, failure, form, run, clear } = useAsking("feedback", documentId);
 
-  const ask = async (wanted: FeedbackAsk): Promise<string | null> => {
+  const ask = async (
+    instructions: string,
+    rubric: LibraryChoice | null,
+  ): Promise<string | null> => {
+    const trimmed = instructions.trim();
+    const wanted: FeedbackAsk = {
+      instructions: trimmed === "" ? null : trimmed,
+      rubric_item_id: rubric?.id ?? null,
+    };
+    const known = queryClient.getQueryData<Feedback[]>(feedbackKey(documentId));
     const given = await run({
+      form: { instructions, rubric, newest: known?.[0]?.id ?? null },
       flush,
       asked: () => JSON.stringify(wanted),
       send: (key) => giveFeedback(client, documentId, wanted, key),
     });
-    if (given === null) return null;
+    if (given === null) {
+      // It may have been finished all the same.
+      void queryClient.invalidateQueries({ queryKey: feedbackKey(documentId) });
+      return null;
+    }
     queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
       given,
       ...before.filter((each) => each.id !== given.id),
     ]);
     return given.id;
   };
-  return { busy, waiting, failure, ask, clear };
+  return { busy, waiting, failure, form, ask, clear };
 }
 
 /** What the feedback should go by: the work's instructions and its rubric, both optional. */
 function AskForm({
   last,
+  form,
   busy,
   waiting,
   failure,
@@ -74,18 +89,22 @@ function AskForm({
 }: {
   /** The latest feedback, whose instructions and rubric are offered again; null before the first. */
   last: Feedback | null;
+  /** What is being asked for, or was last asked for without an answer: offered first. */
+  form: FeedbackForm | null;
   busy: boolean;
   waiting: boolean;
   failure: AskFailure | null;
-  onAsk: (wanted: FeedbackAsk) => void;
+  onAsk: (instructions: string, rubric: LibraryChoice | null) => void;
   onBack: (() => void) | null;
 }) {
   const t = useT();
-  const [instructions, setInstructions] = useState(last?.instructions ?? "");
+  const [instructions, setInstructions] = useState(form?.instructions ?? last?.instructions ?? "");
   const [rubric, setRubric] = useState<LibraryChoice | null>(
-    last?.rubric_item_id == null
-      ? null
-      : { id: last.rubric_item_id, title: last.rubric_title ?? "" },
+    form !== null
+      ? form.rubric
+      : last?.rubric_item_id == null
+        ? null
+        : { id: last.rubric_item_id, title: last.rubric_title ?? "" },
   );
   const [choosing, setChoosing] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -95,11 +114,7 @@ function AskForm({
       className="eulen-writer-ask"
       onSubmit={(event) => {
         event.preventDefault();
-        const trimmed = instructions.trim();
-        onAsk({
-          instructions: trimmed === "" ? null : trimmed,
-          rubric_item_id: rubric?.id ?? null,
-        });
+        onAsk(instructions, rubric);
       }}
     >
       <p className="eulen-writer-muted">
@@ -294,6 +309,8 @@ export function FeedbackPanel({
   const [again, setAgain] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = all.find((each) => each.id === chosen) ?? all[0] ?? null;
+  // Feedback that came after all says more than that it did not come.
+  const failure = (all[0]?.id ?? null) === asking.form?.newest ? asking.failure : null;
   const when = (feedback: Feedback) =>
     intl.formatDate(feedback.created_at, { dateStyle: "medium", timeStyle: "short" });
 
@@ -314,15 +331,16 @@ export function FeedbackPanel({
         </Button>
       </div>
     );
-  } else if (shown === null || again || asking.busy || asking.failure !== null) {
+  } else if (shown === null || again || asking.busy || failure !== null) {
     body = (
       <AskForm
         last={all[0] ?? null}
+        form={asking.form}
         busy={asking.busy}
         waiting={asking.waiting}
-        failure={asking.failure}
-        onAsk={(wanted) =>
-          void asking.ask(wanted).then((given) => {
+        failure={failure}
+        onAsk={(instructions, rubric) =>
+          void asking.ask(instructions, rubric).then((given) => {
             if (given === null) return;
             setChosen(given);
             setAgain(false);

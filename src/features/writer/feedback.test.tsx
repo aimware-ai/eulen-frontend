@@ -315,6 +315,28 @@ describe("feedback on a document", () => {
     expect(new Set(keys).size).toBe(1);
   });
 
+  it("shows feedback that came after all rather than that it did not, and offers a failed ask as it was", async () => {
+    answer = () => json(500, { error: { code: "internal", message: null } });
+    given = [feedback({ version: 3 })];
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback again" }));
+    const field = screen.getByRole("textbox", { name: "Instructions (optional)" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Judge the sources.");
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
+    await screen.findByRole("alert", {}, { timeout: 5_000 });
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    expect(await screen.findByRole("textbox", { name: "Instructions (optional)" })).toHaveValue(
+      "Judge the sources.",
+    );
+    given = [feedback({ id: SECOND, summary: "Sources are used well." }), ...given];
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
+    expect(
+      await screen.findByText("Sources are used well.", {}, { timeout: 5_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  }, 15_000);
+
   it("gives one reading minutes rather than the usual 15 seconds", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
