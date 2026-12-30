@@ -329,12 +329,17 @@ describe("feedback on a document", () => {
     expect(await screen.findByRole("textbox", { name: "Instructions (optional)" })).toHaveValue(
       "Judge the sources.",
     );
+    await userEvent.click(screen.getByRole("button", { name: "Back to feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
     given = [feedback({ id: SECOND, summary: "Sources are used well." }), ...given];
     await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
     expect(
       await screen.findByText("Sources are used well.", {}, { timeout: 5_000 }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+    // Another can still be asked for.
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    expect(screen.getByRole("button", { name: "Get feedback" })).toBeEnabled();
   }, 15_000);
 
   it("gives one reading minutes rather than the usual 15 seconds", async () => {

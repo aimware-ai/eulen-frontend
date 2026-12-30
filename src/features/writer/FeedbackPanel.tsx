@@ -310,7 +310,9 @@ export function FeedbackPanel({
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = all.find((each) => each.id === chosen) ?? all[0] ?? null;
   // Feedback that came after all says more than that it did not come.
-  const failure = (all[0]?.id ?? null) === asking.form?.newest ? asking.failure : null;
+  const cameAfterAll =
+    asking.failure !== null && (all[0]?.id ?? null) !== (asking.form?.newest ?? null);
+  const failure = cameAfterAll ? null : asking.failure;
   const when = (feedback: Feedback) =>
     intl.formatDate(feedback.created_at, { dateStyle: "medium", timeStyle: "short" });
 
@@ -331,7 +333,7 @@ export function FeedbackPanel({
         </Button>
       </div>
     );
-  } else if (shown === null || again || asking.busy || failure !== null) {
+  } else if (shown === null || (again && !cameAfterAll) || asking.busy || failure !== null) {
     body = (
       <AskForm
         last={all[0] ?? null}
@@ -339,15 +341,17 @@ export function FeedbackPanel({
         busy={asking.busy}
         waiting={asking.waiting}
         failure={failure}
-        onAsk={(instructions, rubric) =>
+        onAsk={(instructions, rubric) => {
+          // Whatever comes next is the newest, and is what is read then.
+          setChosen(null);
           void asking.ask(instructions, rubric).then((given) => {
             if (given === null) return;
             setChosen(given);
             setAgain(false);
             // The form is gone with the button that had focus: reading starts at the panel's heading.
             requestAnimationFrame(() => heading.current?.focus());
-          })
-        }
+          });
+        }}
         onBack={
           shown === null || asking.busy
             ? null
@@ -409,7 +413,13 @@ export function FeedbackPanel({
           </Disclosure>
         )}
         <div className="eulen-writer-panel-actions">
-          <Button variant="outline" onClick={() => setAgain(true)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              asking.clear();
+              setAgain(true);
+            }}
+          >
             {t("writer.feedback.again")}
           </Button>
         </div>
