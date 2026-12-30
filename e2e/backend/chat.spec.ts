@@ -304,6 +304,126 @@ test("a message sent while an answer runs waits its turn, and can be reworded an
   }
 });
 
+test("a waiting message refused when its turn comes is put back in the composer, with why", async ({
+  page,
+}) => {
+  // Idle: the free session is one turn. A second message written while that turn is answered is
+  // accepted to wait behind it, and refused once the answer has used the allowance.
+  const student = await newStudent();
+  await openApp(page, student);
+  const first = `The free one (${randomUUID()})`;
+  const second = `One more, while it answers (${randomUUID()})`;
+  const release = await holdAnswers(first);
+  try {
+    await send(page, first);
+    await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await send(page, `Draft of it (${randomUUID()})`);
+    // It waits behind the answer, shown in the conversation, and the composer is empty. The student
+    // rewords it while it waits.
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    await page.getByRole("button", { name: "Reword" }).click();
+    const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+    await reword.fill(second);
+    await reword.press("Enter");
+    const threadId = threadIdOf(page);
+    await expect
+      .poll(async () =>
+        z
+          .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+          .parse(await apiGet(student, `/v1/threads/${threadId}`))
+          .turns.queue.map((request) => request.content),
+      )
+      .toEqual([second]);
+  } finally {
+    await release();
+  }
+
+  // Its turn came and the backend refused it: the words, as reworded, are back where the student
+  // writes, the composer says Idle's limit beside them, and nothing of it waits or was stored.
+  await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
+  await expect(page.locator(".eulen-composer-reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: "See plans" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reword" })).toHaveCount(0);
+  const stored = await storedThread(student, threadIdOf(page));
+  expect(stored.messages).toHaveLength(2);
+  expect(stored.turns.queue).toHaveLength(0);
+
+  // As a draft, they are still there after the page is loaded again.
+  await page.reload();
+  await expect(composer(page)).toHaveValue(second);
+});
+
+/** The backend's ids of the sends this tab remembers as waiting (`sessionStorage`, with its drafts). */
+async function rememberedWaiting(page: Page): Promise<string[]> {
+  const stored = await page.evaluate(() =>
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith("eulen.drafts."))
+      .map((key) => sessionStorage.getItem(key) ?? ""),
+  );
+  const kept = z.object({ state: z.object({ waiting: z.record(z.string(), z.unknown()) }) });
+  return stored.flatMap((value) => Object.keys(kept.parse(JSON.parse(value)).state.waiting));
+}
+
+test("a waiting message refused after the page was loaded again is still put back, with why", async ({
+  page,
+}) => {
+  // As above, but the page is loaded again while the message waits: nothing in the page follows it
+  // any more, so what became of it is read from its record once the thread stops listing it.
+  const student = await newStudent();
+  await openApp(page, student);
+  const first = `The free one (${randomUUID()})`;
+  const second = `Reworded after the reload (${randomUUID()})`;
+  const release = await holdAnswers(first);
+  try {
+    await send(page, first);
+    await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await send(page, `Draft of it (${randomUUID()})`);
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    // The tab remembers it once the backend has named it on the message's own stream.
+    await expect.poll(() => rememberedWaiting(page)).toHaveLength(1);
+
+    await page.reload();
+    // It still waits, and is reworded now: the words that come back are the record's, not the ones
+    // the tab kept when it was sent.
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible({ timeout: 30_000 });
+    await expect(composer(page)).toHaveValue("");
+    await page.getByRole("button", { name: "Reword" }).click();
+    const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+    await reword.fill(second);
+    await reword.press("Enter");
+    const threadId = threadIdOf(page);
+    await expect
+      .poll(async () =>
+        z
+          .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+          .parse(await apiGet(student, `/v1/threads/${threadId}`))
+          .turns.queue.map((request) => request.content),
+      )
+      .toEqual([second]);
+  } finally {
+    await release();
+  }
+
+  // The words are the record's. The limit beside them is the allowance's own, read again: a limit is
+  // not said from a record read some time after the refusal.
+  await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
+  await expect(page.locator(".eulen-composer-reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: "See plans" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reword" })).toHaveCount(0);
+  const stored = await storedThread(student, threadIdOf(page));
+  expect(stored.messages).toHaveLength(2);
+  expect(stored.turns.queue).toHaveLength(0);
+
+  // Put back once: the tab remembers nothing of it any more, so the page loaded again has nothing to
+  // read and the words are there as they were.
+  expect(await rememberedWaiting(page)).toHaveLength(0);
+  await page.reload();
+  await expect(page.getByText(first).first()).toBeVisible({ timeout: 30_000 });
+  await expect(composer(page)).toHaveValue(second);
+});
+
 test("an edit makes a new version, and the older one can be read and continued", async ({
   page,
 }) => {

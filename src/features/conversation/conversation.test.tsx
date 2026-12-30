@@ -23,6 +23,7 @@ import {
   useLiveTurns,
   useRestoreThread,
   useRewordTurn,
+  useSubmissionFate,
   useThread,
   useThreads,
 } from "./conversation";
@@ -161,6 +162,7 @@ function setup({
         archive: useArchiveThread(),
         restore: useRestoreThread(),
         reword: useRewordTurn(),
+        fate: useSubmissionFate(),
         threads: useThreads(),
         signals: useAnswerSignals(),
         feedback: useAnswerFeedback(THREAD),
@@ -526,6 +528,96 @@ describe("the contract of eulen-backend #152 and #154", () => {
     expect(
       queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, null))?.turns.queue,
     ).toMatchObject([{ id: QUEUED.id, content: "Next, reworded", position: 1 }]);
+  });
+
+  it("tells a submission's sender once that it waits, named, and never for one that starts at once", async () => {
+    const { fake, view } = setup({ open: true });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    const waits: (string | null)[] = [];
+    const send = (content: string) =>
+      act(() => {
+        view.result.current.conversation.send(THREAD, { content }, [], undefined, (turn) =>
+          waits.push(turn.requestId),
+        );
+      });
+
+    send(QUEUED.content);
+    const [waiting] = fake.streams;
+    if (waiting === undefined) throw new Error("No stream was opened.");
+    // Said to wait before the backend names it: there is nothing to remember it by yet.
+    emit(waiting.options, "waiting", { position: 1 });
+    expect(waits).toEqual([]);
+    emit(waiting.options, "accepted", { request: QUEUED });
+    expect(waits).toEqual([QUEUED.id]);
+    // Its place in the queue changing is not a second wait.
+    emit(waiting.options, "accepted", { request: { ...QUEUED, position: 2 } });
+    expect(waits).toEqual([QUEUED.id]);
+
+    send("Hi");
+    const started = fake.streams[1];
+    if (started === undefined) throw new Error("No second stream was opened.");
+    emit(started.options, "accepted", { request: RUNNING });
+    expect(waits).toEqual([QUEUED.id]);
+  });
+
+  it("reads what became of a submission from its record", async () => {
+    const refused = {
+      ...QUEUED,
+      status: "refused",
+      position: null,
+      refusal: { code: "free_allowance_exhausted", details: {} },
+    };
+    const { view } = setup({
+      handlers: { [`GET /v1/turn-requests/${QUEUED.id}`]: () => refused },
+    });
+    await expect(view.result.current.fate(QUEUED.id)).resolves.toMatchObject({
+      phase: "failed",
+      requestId: QUEUED.id,
+      content: "Next",
+      failure: { code: "free_allowance_exhausted" },
+    });
+  });
+
+  it("ends a reworded waiting message with its new words, reworded here or elsewhere", async () => {
+    const reworded = { ...QUEUED, content: "Next, reworded" };
+    const { fake, view } = setup({
+      open: true,
+      handlers: { [`PATCH /v1/turn-requests/${QUEUED.id}`]: () => reworded },
+    });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    const ended: string[] = [];
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: QUEUED.content }, [], (turn) =>
+        ended.push(turn.content),
+      );
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+    emit(stream.options, "accepted", { request: QUEUED });
+    const waiting = () => view.result.current.turns.find((turn) => turn.requestId === QUEUED.id);
+
+    // Reworded in this tab: the answer to the rewording tells the turn that follows the message.
+    await act(() =>
+      view.result.current.reword.mutateAsync({ requestId: QUEUED.id, content: reworded.content }),
+    );
+    expect(waiting()).toMatchObject({ phase: "waiting", content: "Next, reworded" });
+
+    // Reworded elsewhere: the thread's activity names what waits, with its words.
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "turns",
+        data: JSON.stringify({
+          running: RUNNING,
+          queue: [{ ...QUEUED, content: "Next, from the phone" }],
+        }),
+      }),
+    );
+    expect(waiting()).toMatchObject({ phase: "waiting", content: "Next, from the phone" });
+
+    // Refused when its turn comes: it ends with the words it last had.
+    emit(stream.options, "error", { code: "free_allowance_exhausted" });
+    await settle();
+    expect(ended).toEqual(["Next, from the phone"]);
   });
 
   it("takes an archived thread out of the list at once, and puts it back on undo", async () => {

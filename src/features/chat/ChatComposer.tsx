@@ -1,6 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import type { AttachmentItem } from "../../components/attachment";
 import { Banner } from "../../components/banner";
@@ -43,6 +52,7 @@ import {
   useReturnNotice,
 } from "../billing/state";
 import {
+  endedUnsent,
   isFinished,
   type LiveTurn,
   type SentAttachment,
@@ -54,6 +64,7 @@ import {
   useCreateThread,
   useFileThread,
   useLiveTurns,
+  useSubmissionFate,
 } from "../conversation";
 import {
   type Draft,
@@ -68,6 +79,7 @@ import {
   useDraftActions,
   useDraftsStore,
   useUploads,
+  useWaitingSends,
   withQuestion,
   withRefused,
 } from "../drafts";
@@ -108,7 +120,18 @@ const LIMITS: ReadonlySet<string> = new Set([
   "cost_ceiling_reached",
 ]);
 
-/** A submission refused before the backend accepted it, kept so its words can be put back. */
+/**
+ * The limits the composer states from the allowance alone, wherever the student writes next
+ * (`usage.message_block`): a spent window always, Idle's used allowance in all but two narrow cases
+ * (purchased credits, or Idle's cost limit, that cover the least an answer needs but not the turn's
+ * thinking level). The cost ceiling is left out because it turns on that level as a rule.
+ */
+const SAID_BY_THE_ALLOWANCE: ReadonlySet<string> = new Set([
+  "window_exhausted",
+  "free_allowance_exhausted",
+]);
+
+/** A submission refused with none of it sent, kept so its words can be put back. */
 interface Refusal {
   code: string | null;
   message: string;
@@ -313,32 +336,112 @@ export function ChatComposer({
   // away) and starts from the block the student left, exactly as it was (doc 21 §8.3).
   const [refusal, setRefusal] = useState<Refusal | null>(() => restoredRefusal(draftKey));
 
+  /** The draft this composer shows, or null once it is gone: where a refusal can be said. */
+  const shownKeyRef = useRef<string | null>(draftKey);
+  useEffect(() => {
+    shownKeyRef.current = draftKey;
+    return () => {
+      shownKeyRef.current = null;
+    };
+  }, [draftKey]);
+
   /**
-   * A send the backend refused before accepting it (or could not be reached for): `putBack` returns
+   * A send the backend refused before accepting it (or could not be reached for), or accepted to wait
+   * behind a running answer and refused when its turn came (`endedUnsent`): `putBack` returns
    * its words to the composer, and why is said beside it.
+   *
+   * A message that waited can be refused when the composer that sent it does not show its
+   * conversation: the student is in another one, or has left Chat since, which ends that composer
+   * even if they come back. A limit the allowance states is said wherever they write next, so those
+   * words still go back. Any other reason could be said only by that composer, so the turn keeps its
+   * words and its notice in the conversation instead.
    */
-  const onEnded = (key: string, putBack: (draft: Draft) => Draft) => (turn: LiveTurn) => {
-    if (turn.phase !== "failed" || turn.requestId !== null) return;
-    actions.update(key, putBack);
-    const details = turn.failure?.details ?? null;
-    const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
-    const pool = details?.["pool"];
-    setReturnNotice(null);
-    setRefusal({
-      code: turn.failure?.code ?? null,
-      message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
-      resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
-      pool: pool === "web_search" || pool === "general" ? pool : null,
-      at: Date.now(),
-      draftKey: key,
-      overage: details?.["overage_available"] === true,
-      overageBaseline: null,
-    });
-    if (turn.failure?.code === "email_unverified") {
-      void queryClient.invalidateQueries({ queryKey: ME_KEY });
-    }
-    conversation.dismiss(turn.key);
+  const onEnded =
+    (key: string, putBack: (draft: Draft, turn: LiveTurn) => Draft) => (turn: LiveTurn) => {
+      const unsent = endedUnsent(turn);
+      // Its end is known here, so a page loaded again has nothing to ask about it. One that only lost
+      // its connection while it waited is still the backend's to start or refuse: it stays remembered.
+      const stillWaits = turn.phase === "failed" && turn.generationId === null && !unsent;
+      if (turn.requestId !== null && !stillWaits) actions.forgetWaiting(turn.requestId);
+      if (!unsent) return;
+      const refusedFor = turn.failure?.code ?? null;
+      const away = turn.requestId !== null && shownKeyRef.current !== key;
+      if (away && (refusedFor === null || !SAID_BY_THE_ALLOWANCE.has(refusedFor))) return;
+      actions.update(key, (current) => putBack(current, turn));
+      const details = turn.failure?.details ?? null;
+      const reset =
+        typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
+      const pool = details?.["pool"];
+      setReturnNotice(null);
+      setRefusal({
+        code: turn.failure?.code ?? null,
+        message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
+        resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
+        pool: pool === "web_search" || pool === "general" ? pool : null,
+        at: Date.now(),
+        draftKey: key,
+        overage: details?.["overage_available"] === true,
+        overageBaseline: null,
+      });
+      if (turn.failure?.code === "email_unverified") {
+        void queryClient.invalidateQueries({ queryKey: ME_KEY });
+      }
+      conversation.dismiss(turn.key);
+    };
+
+  /**
+   * A message accepted to wait is remembered with the tab's drafts, so that a page loaded again while
+   * it waits still puts it back if it is refused when its turn comes.
+   */
+  const onWaits = (key: string, taken: Draft | null) => (turn: LiveTurn) => {
+    if (turn.requestId !== null) actions.keepWaiting(turn.requestId, key, taken);
   };
+
+  // The page was loaded again while a message of this conversation waited: nothing here follows it, so
+  // once the thread no longer lists it as waiting, its record says what became of it. Refused before it
+  // started, its words go back as they would have (as reworded, if they were); started or taken back,
+  // it is forgotten. A read that fails is made again when the thread next changes.
+  const waitingSends = useWaitingSends(draftKey);
+  const submissionFate = useSubmissionFate();
+  const asking = useRef(new Set<string>());
+  const recover = useEffectEvent(async (requestId: string) => {
+    const fate = await submissionFate(requestId)
+      .catch(() => "waiting" as const)
+      .finally(() => asking.current.delete(requestId));
+    const kept = store.getState().waiting[requestId];
+    if (fate === "waiting" || kept === undefined) return;
+    if (fate === null) {
+      actions.forgetWaiting(requestId);
+      return;
+    }
+    // Why is said by the composer showing its conversation: it waits until this one shows it again.
+    if (shownKeyRef.current !== kept.key) return;
+    const { draft: taken } = kept;
+    const putBack = (current: Draft, turn: LiveTurn) =>
+      taken === null
+        ? withQuestion(current, turn.content)
+        : withRefused(current, { ...taken, text: turn.content });
+    if (LIMITS.has(fate.failure?.code ?? "")) {
+      // A limit met when it was refused, which may be long before this read (a plan bought since): the
+      // composer does not say it from the record. The allowance, read again now, states it where it
+      // still stands, and sending says any it does not state.
+      actions.forgetWaiting(requestId);
+      actions.update(kept.key, (current) => putBack(current, fate));
+      void usageQuery.refetch();
+      return;
+    }
+    onEnded(kept.key, putBack)(fate);
+  });
+  useEffect(() => {
+    if (detail === undefined) return;
+    for (const requestId of waitingSends) {
+      if (asking.current.has(requestId)) continue;
+      if (turns.some((turn) => turn.requestId === requestId)) continue;
+      if (detail.turns.queue.some((waiting) => waiting.id === requestId)) continue;
+      asking.current.add(requestId);
+      void recover(requestId);
+    }
+  }, [waitingSends, detail, turns]);
 
   // A limit lifts at its reset; one whose reset the backend did not give lifts once the allowance,
   // read after the refusal, says there is some again. A block the student bought credits for lifts once
@@ -481,7 +584,11 @@ export function ChatComposer({
       id,
       input,
       sent,
-      onEnded(id, (current) => withRefused(current, taken)),
+      // A message reworded while it waited comes back as it was reworded.
+      onEnded(id, (current, turn) =>
+        withRefused(current, turn.requestId === null ? taken : { ...taken, text: turn.content }),
+      ),
+      onWaits(id, taken),
     );
     if (threadId === null) {
       // The new chat becomes its thread, without a step Back would return to (doc 19 §3).
@@ -1043,7 +1150,8 @@ export function ChatComposer({
         threadId,
         { content: question, ...(branch === null ? {} : { through_message_id: branch }) },
         [],
-        onEnded(threadId, (current) => withQuestion(current, question)),
+        onEnded(threadId, (current, turn) => withQuestion(current, turn.content)),
+        onWaits(threadId, null),
       );
     };
     return () => {

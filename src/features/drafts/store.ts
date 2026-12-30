@@ -9,7 +9,8 @@ import type { TurnMode } from "../conversation";
  * §7, W4): its words, its files (names, types, sizes and where each upload stands, never the bytes), its
  * narrowing, the skills chosen and the queue or steer choice. Kept for the tab's life in
  * `sessionStorage`, so a reload keeps the words; closing the tab, signing out or another account
- * signing in removes it (`DraftsProvider`).
+ * signing in removes it (`DraftsProvider`). Beside the drafts it keeps what was sent and accepted to
+ * wait (`WaitingSend`), which is unsent work too until its turn starts.
  */
 
 /** The new chat's draft, before its thread exists. */
@@ -122,8 +123,20 @@ export function withQuestion(draft: Draft, question: string): Draft {
   return draft.text.trim() === "" ? { ...draft, text: question } : draft;
 }
 
+/**
+ * A message this tab sent that the backend accepted to wait for its turn: the key of the
+ * draft it goes back to, and what was taken from that draft (`null` for a question asked from outside
+ * the field, which took nothing). Kept by the backend's id for the submission, so that a page loaded
+ * again can ask what became of it and put it back if it was refused when its turn came (doc 19 §7).
+ */
+export interface WaitingSend {
+  key: string;
+  draft: Draft | null;
+}
+
 interface DraftsState {
   drafts: Readonly<Record<string, Draft>>;
+  waiting: Readonly<Record<string, WaitingSend>>;
 }
 
 export interface DraftsActions {
@@ -136,7 +149,11 @@ export interface DraftsActions {
    * the address changes, so nothing is lost if that send is refused (doc 19 §7).
    */
   move(from: string, to: string): void;
-  /** Forgets every draft: the account signed out. */
+  /** Remembers a sent message that waits, by the backend's id for it. */
+  keepWaiting(requestId: string, key: string, draft: Draft | null): void;
+  /** Forgets a waiting message: its turn started or ended, or its words were put back. */
+  forgetWaiting(requestId: string): void;
+  /** Forgets every draft and everything waiting: the account signed out. */
   clear(): void;
 }
 
@@ -207,6 +224,14 @@ function afterReload(attachment: DraftAttachment): DraftAttachment {
   return { ...attachment, stage: "failed", progress: null, failure: { kind: "interrupted" } };
 }
 
+/** A stored draft as it is restored, or `null` where it is not one. */
+function restored(value: unknown): Draft | null {
+  const draft = storedDraftSchema.safeParse(value);
+  return draft.success
+    ? { ...draft.data, attachments: draft.data.attachments.map(afterReload) }
+    : null;
+}
+
 function withoutEmpty(drafts: Readonly<Record<string, Draft>>, key: string, draft: Draft) {
   if (!isEmptyDraft(draft)) return { ...drafts, [key]: draft };
   const { [key]: _forgotten, ...rest } = drafts;
@@ -218,6 +243,7 @@ export function createDraftsStore(userId: string, storage: Storage): DraftsStore
     persist(
       (set) => ({
         drafts: {},
+        waiting: {},
         update: (key, change) =>
           set(({ drafts }) => ({
             drafts: withoutEmpty(drafts, key, change(drafts[key] ?? EMPTY_DRAFT)),
@@ -248,24 +274,45 @@ export function createDraftsStore(userId: string, storage: Storage): DraftsStore
             const { [from]: _moved, ...rest } = drafts;
             return { drafts: { ...rest, [to]: draft } };
           }),
-        clear: () => set({ drafts: {} }),
+        keepWaiting: (requestId, key, draft) =>
+          set(({ waiting }) => ({ waiting: { ...waiting, [requestId]: { key, draft } } })),
+        forgetWaiting: (requestId) =>
+          set(({ waiting }) => {
+            if (!(requestId in waiting)) return {};
+            const { [requestId]: _forgotten, ...rest } = waiting;
+            return { waiting: rest };
+          }),
+        clear: () => set({ drafts: {}, waiting: {} }),
       }),
       {
         name: draftsStorageKey(userId),
         storage: createJSONStorage(() => storage),
-        partialize: ({ drafts }) => ({ drafts }),
+        partialize: ({ drafts, waiting }) => ({ drafts, waiting }),
         merge: (persisted, current) => {
           const saved = z
-            .object({ drafts: z.record(z.string(), z.unknown()) })
+            .object({
+              drafts: z.record(z.string(), z.unknown()),
+              // Absent from what an older version of the app stored.
+              waiting: z.record(z.string(), z.unknown()).default({}),
+            })
             .safeParse(persisted);
           const drafts: Record<string, Draft> = {};
           for (const [key, value] of Object.entries(saved.success ? saved.data.drafts : {})) {
-            const draft = storedDraftSchema.safeParse(value);
-            if (draft.success) {
-              drafts[key] = { ...draft.data, attachments: draft.data.attachments.map(afterReload) };
+            const draft = restored(value);
+            if (draft !== null) drafts[key] = draft;
+          }
+          const waiting: Record<string, WaitingSend> = {};
+          for (const [requestId, value] of Object.entries(
+            saved.success ? saved.data.waiting : {},
+          )) {
+            const kept = z.object({ key: z.string(), draft: z.unknown() }).safeParse(value);
+            if (!kept.success) continue;
+            const draft = kept.data.draft === null ? null : restored(kept.data.draft);
+            if (kept.data.draft === null || draft !== null) {
+              waiting[requestId] = { key: kept.data.key, draft };
             }
           }
-          return { ...current, drafts };
+          return { ...current, drafts, waiting };
         },
       },
     ),

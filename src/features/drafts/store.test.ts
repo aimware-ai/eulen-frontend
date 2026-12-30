@@ -189,6 +189,66 @@ const file = (localId: string): DraftAttachment => ({
   failure: null,
 });
 
+describe("what was sent and waits", () => {
+  const taken: Draft = { ...EMPTY_DRAFT, text: "Next", skills: { study_method: "teach-back" } };
+
+  it("is remembered across a reload in the tab by the backend's id, until forgotten", () => {
+    const storage = memoryStorage();
+    const first = createDraftsStore(USER, storage);
+    first.getState().keepWaiting("r1", "t1", taken);
+    // A question asked from outside the field took nothing from the draft.
+    first.getState().keepWaiting("r2", "t1", null);
+
+    const reloaded = createDraftsStore(USER, storage);
+    expect(reloaded.getState().waiting).toEqual({
+      r1: { key: "t1", draft: taken },
+      r2: { key: "t1", draft: null },
+    });
+
+    reloaded.getState().forgetWaiting("r1");
+    reloaded.getState().forgetWaiting("unknown");
+    expect(createDraftsStore(USER, storage).getState().waiting).toEqual({
+      r2: { key: "t1", draft: null },
+    });
+  });
+
+  it("goes with the drafts on sign-out", () => {
+    const store = createDraftsStore(USER, memoryStorage());
+    store.getState().keepWaiting("r1", "t1", taken);
+    store.getState().clear();
+    expect(store.getState().waiting).toEqual({});
+  });
+
+  it("is empty for what an older version stored, and drops one not in its shape", () => {
+    const older = memoryStorage({
+      [draftsStorageKey(USER)]: JSON.stringify({
+        state: { drafts: { t1: { ...EMPTY_DRAFT, text: "Kept" } } },
+        version: 0,
+      }),
+    });
+    const fromOlder = createDraftsStore(USER, older).getState();
+    expect(fromOlder.waiting).toEqual({});
+    expect(fromOlder.drafts["t1"]?.text).toBe("Kept");
+
+    const damaged = memoryStorage({
+      [draftsStorageKey(USER)]: JSON.stringify({
+        state: {
+          drafts: {},
+          waiting: {
+            r1: { key: "t1", draft: { text: 3 } },
+            r2: { draft: null },
+            r3: { key: "t1", draft: taken },
+          },
+        },
+        version: 0,
+      }),
+    });
+    expect(createDraftsStore(USER, damaged).getState().waiting).toEqual({
+      r3: { key: "t1", draft: taken },
+    });
+  });
+});
+
 describe("what a send takes, and what stays", () => {
   const sent: Draft = {
     text: "What moves water?",

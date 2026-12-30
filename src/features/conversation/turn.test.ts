@@ -9,7 +9,15 @@ import {
 } from "../../lib/api";
 import type { z } from "../../lib/api/zod";
 import { readTurnEvent, type TurnEvent, type TurnRequest } from "./api";
-import { applyTurnEvent, followTurn, type LiveTurn, newTurn, turnOf } from "./turn";
+import {
+  applyTurnEvent,
+  endedUnsent,
+  fateOf,
+  followTurn,
+  type LiveTurn,
+  newTurn,
+  turnOf,
+} from "./turn";
 
 const THREAD = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const REQUEST = "1c9a8e2f-5c2b-4d4a-8b62-7e2a7a7a1b12";
@@ -257,6 +265,104 @@ describe("following a turn", () => {
     fake.options().onStatus?.("closed" satisfies StreamStatus, refusal);
     expect(latest()).toMatchObject({ phase: "failed", connection: "closed" });
     expect(latest().failure).toEqual({ code: "queue_full", details: null, error: refusal });
+  });
+
+  it("reads from a submission's record whether it still waits, was refused before it started, or ended another way", () => {
+    const waiting = request({ status: "pending", position: 1, generation_id: null });
+    expect(fateOf(waiting)).toBe("waiting");
+
+    // Refused when its turn came: the turn as following it would have ended, with the record's words.
+    const refused = fateOf(
+      request({
+        status: "refused",
+        generation_id: null,
+        content: "Reworded while it waited",
+        refusal: { code: "free_allowance_exhausted", details: { pool: "general" } },
+      }),
+    );
+    expect(refused).toMatchObject({
+      phase: "failed",
+      requestId: REQUEST,
+      generationId: null,
+      content: "Reworded while it waited",
+      failure: { code: "free_allowance_exhausted", details: { pool: "general" }, error: null },
+    });
+    expect(refused !== null && refused !== "waiting" && endedUnsent(refused)).toBe(true);
+    // Details are its author's alone: another reader's record has none.
+    expect(
+      fateOf(request({ status: "refused", generation_id: null, refusal: { code: "queue_full" } })),
+    ).toMatchObject({ failure: { code: "queue_full", details: null, error: null } });
+
+    // Started, finished or taken back: nothing to put back.
+    expect(fateOf(request({ status: "running" }))).toBeNull();
+    expect(fateOf(request({ status: "done" }))).toBeNull();
+    expect(fateOf(request({ status: "withdrawn", generation_id: null }))).toBeNull();
+    // A refusal recorded on a turn that had started is that turn's failure, not unsent words.
+    expect(fateOf(request({ status: "refused", refusal: { code: "queue_full" } }))).toBeNull();
+  });
+
+  it("counts as unsent what was refused before it was accepted or when its turn came, and nothing the backend still holds or began", () => {
+    const refusal = new ApiError("refused", {
+      kind: "http",
+      status: 402,
+      code: "free_allowance_exhausted",
+      retryable: false,
+    });
+    const exhausted = read("error", { code: "free_allowance_exhausted", details: {} });
+    const waiting = read("accepted", {
+      request: request({ status: "pending", position: 1, generation_id: null }),
+    });
+
+    // Refused before the backend accepted it: the stream closes with the refusal.
+    const upFront = fakeClient({});
+    const sent = follow(upFront);
+    upFront.options().onStatus?.("closed" satisfies StreamStatus, refusal);
+    expect(endedUnsent(sent.latest())).toBe(true);
+
+    // Accepted to wait behind a running turn, and refused by the backend when its turn came.
+    const refusedLater = play(fresh(), waiting, exhausted);
+    expect(refusedLater).toMatchObject({ phase: "failed", requestId: REQUEST, generationId: null });
+    expect(endedUnsent(refusedLater)).toBe(true);
+
+    // Still waiting, with its connection lost for good: the backend holds it and may answer it.
+    const dropped = fakeClient({});
+    const held = follow(dropped);
+    emit(dropped.options(), "accepted", {
+      request: request({ status: "pending", position: 1, generation_id: null }),
+    });
+    dropped.options().onStatus?.("closed" satisfies StreamStatus, refusal);
+    expect(held.latest()).toMatchObject({ phase: "failed", requestId: REQUEST });
+    expect(endedUnsent(held.latest())).toBe(false);
+
+    // An answer that began and then failed has its message stored: it is asked again where it stands.
+    const began = play(fresh(), read("accepted", { request: request() }), exhausted);
+    expect(began).toMatchObject({ phase: "failed", generationId: GENERATION });
+    expect(endedUnsent(began)).toBe(false);
+
+    // Anything not failed is not a refusal at all, named by the backend or not.
+    expect(endedUnsent(play(fresh(), read("done", { message_id: MESSAGE })))).toBe(false);
+    expect(endedUnsent(play(fresh(), waiting))).toBe(false);
+    expect(
+      endedUnsent(play(fresh(), waiting, read("withdrawn", { code: "withdrawn_by_author" }))),
+    ).toBe(false);
+  });
+
+  it("ends a reworded waiting submission with the words it was reworded to", () => {
+    const pending = request({ status: "pending", position: 1, generation_id: null });
+    const fake = fakeClient({});
+    const { handle, latest } = follow(fake);
+    emit(fake.options(), "accepted", { request: pending });
+    expect(latest().content).toBe(pending.content);
+
+    handle.reworded("What is enthalpy?");
+    expect(latest()).toMatchObject({ phase: "waiting", content: "What is enthalpy?" });
+    emit(fake.options(), "error", { code: "free_allowance_exhausted", details: {} });
+    expect(latest()).toMatchObject({ phase: "failed", content: "What is enthalpy?" });
+    expect(endedUnsent(latest())).toBe(true);
+
+    // Once it has ended, its words are what it ended with.
+    handle.reworded("Too late");
+    expect(latest().content).toBe("What is enthalpy?");
   });
 
   it("cancels a started answer, and withdraws a submission that still waits", async () => {

@@ -32,10 +32,11 @@ export {
   useRenameThread,
   useRestoreThread,
   useRewordTurn,
+  useSubmissionFate,
   useThread,
   useThreadDetail,
   useWithdrawTurn,
   useThreads,
 } from "./conversation";
 export { type TurnNotice, turnNotice } from "./failures";
-export { isFinished, type LiveTurn, type SentAttachment } from "./turn";
+export { endedUnsent, isFinished, type LiveTurn, type SentAttachment } from "./turn";

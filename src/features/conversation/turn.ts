@@ -53,6 +53,18 @@ export function isFinished(phase: TurnPhase): boolean {
 }
 
 /**
+ * Whether a submission ended with none of it sent: refused, or not reached, before the backend
+ * accepted it; or accepted to wait behind a running turn and refused by the backend when its turn
+ * came. Nothing of it was stored, so its words are still its sender's to send. A waiting submission
+ * whose connection failed is not one: the backend holds it and may yet answer it.
+ */
+export function endedUnsent(turn: LiveTurn): boolean {
+  if (turn.phase !== "failed") return false;
+  if (turn.requestId === null) return true;
+  return turn.generationId === null && turn.failure?.error === null;
+}
+
+/**
  * Why a turn failed: a stream `error` event's `code` and `details` (the stream carries no copy), or the
  * `ApiError` that refused the submission or ended the stream. The words come from `turnFailure`.
  */
@@ -165,6 +177,22 @@ export function turnOf(request: TurnRequest): LiveTurn {
   );
 }
 
+/**
+ * What became of a submission nobody here is following, read from its record: the turn as it would
+ * have ended where the backend refused it before it started, `"waiting"` while it still waits, and
+ * `null` for any other end (it started, or was withdrawn).
+ */
+export function fateOf(request: TurnRequest): LiveTurn | "waiting" | null {
+  if (request.status === "pending") return "waiting";
+  if (request.status !== "refused" || request.refusal === null) return null;
+  if (request.generation_id !== null) return null;
+  return {
+    ...turnOf(request),
+    phase: "failed",
+    failure: { code: request.refusal.code, details: request.refusal.details ?? null, error: null },
+  };
+}
+
 /** What a submission's record says: its id, its answer once started, and its place while waiting. */
 export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
   const next: LiveTurn = {
@@ -271,6 +299,12 @@ export interface TurnHandle {
    * waits. Rejects with the `ApiError` when the backend could not be told; the stream reports the result.
    */
   stop(): Promise<void>;
+  /**
+   * Takes the words a waiting submission was reworded to. The backend says them again only when the
+   * turn starts (`accepted`), so one refused when its turn comes would end with the words it was
+   * first sent with.
+   */
+  reworded(content: string): void;
   /** Stops following the turn, for good. The turn itself goes on. */
   close(): void;
 }
@@ -395,6 +429,9 @@ export function followTurn(
       // carried out the moment it does (`onEvent`).
       if (turn.requestId === null && turn.generationId === null) return Promise.resolve();
       return stopOnce();
+    },
+    reworded: (content) => {
+      if (!isFinished(turn.phase) && content !== turn.content) update({ ...turn, content });
     },
     close: () => stream.close(),
   };

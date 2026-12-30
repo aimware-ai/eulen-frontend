@@ -34,6 +34,7 @@ import {
   deleteFeedback,
   deleteMessage,
   fetchThread,
+  fetchTurnRequest,
   fileThread,
   listThreads,
   type Message,
@@ -52,6 +53,7 @@ import {
   turnsSnapshotSchema,
 } from "./api";
 import {
+  fateOf,
   followTurn,
   isFinished,
   type LiveTurn,
@@ -347,14 +349,27 @@ export interface AnswerSignals {
 /** Told once, with the turn as it ended, when a submission of this tab finishes. */
 export type TurnEnded = (turn: LiveTurn) => void;
 
+/**
+ * Told once, with the turn as the backend named it, when a submission of this tab is accepted to wait
+ * for its turn.
+ */
+export type TurnWaits = (turn: LiveTurn) => void;
+
 interface Engine {
   store: StoreApi<TurnStore>;
   /** Follows a turn this tab submits, with the request that submits it. */
-  start(turn: LiveTurn, submission: StreamTarget, onEnded?: TurnEnded): void;
+  start(turn: LiveTurn, submission: StreamTarget, onEnded?: TurnEnded, onWaits?: TurnWaits): void;
   /** Follows a thread's running turn, unless it is already followed or has finished here. */
   follow(request: TurnRequest): void;
   stop(key: string): Promise<void>;
+  /** Tells the turn following a waiting submission, if this tab has one, its reworded words. */
+  reworded(requestId: string, content: string): void;
   dismiss(key: string): void;
+}
+
+/** Whether a turn waits for its turn and the backend has named it. */
+function waitsNamed(turn: LiveTurn | undefined): boolean {
+  return turn?.phase === "waiting" && turn.requestId !== null;
 }
 
 /** Whether a finished turn has something to tell the student, so it stays until dismissed. */
@@ -444,7 +459,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     }
   }
 
-  function begin(turn: LiveTurn, submission: StreamTarget | null, onEnded?: TurnEnded) {
+  function begin(
+    turn: LiveTurn,
+    submission: StreamTarget | null,
+    onEnded?: TurnEnded,
+    onWaits?: TurnWaits,
+  ) {
     store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
     live.add(turn.key);
     if (submission !== null) unnamed.set(turn.key, turn.threadId);
@@ -463,6 +483,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
         held.delete(next.requestId);
         if (unnamed.delete(next.key)) release();
       }
+      if (waitsNamed(next) && !waitsNamed(before)) onWaits?.(next);
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
         const answerId = next.messageId;
@@ -491,6 +512,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     follow,
     stop(key) {
       return handles.get(key)?.stop() ?? Promise.resolve();
+    },
+    reworded(requestId, content) {
+      const turn = Object.values(store.getState().turns).find(
+        (each) => each.requestId === requestId,
+      );
+      if (turn !== undefined) handles.get(turn.key)?.reworded(content);
     },
     dismiss: remove,
     closeAll() {
@@ -656,10 +683,13 @@ export function useThread(threadId: string, branch: string | null = null) {
           return;
         }
         updateReadings(queryClient, threadId, (detail) => ({ ...detail, turns: parsed.data }));
+        // What waits may have been reworded in another tab or on another device: the turn following
+        // it here learns its words now, since its own stream says them again only when it starts.
+        for (const waiting of parsed.data.queue) engine.reworded(waiting.id, waiting.content);
       },
     });
     return () => stream.close();
-  }, [client, queryClient, threadId]);
+  }, [client, queryClient, engine, threadId]);
 
   return query;
 }
@@ -809,17 +839,20 @@ export function useRestoreMessage() {
 export function useRewordTurn() {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const engine = useEngine();
   return useMutation({
     mutationFn: ({ requestId, content }: { requestId: string; content: string }) =>
       rewordTurnRequest(client, requestId, content),
-    onSuccess: (request: TurnRequest) =>
+    onSuccess: (request: TurnRequest) => {
+      engine.reworded(request.id, request.content);
       updateReadings(queryClient, request.thread_id, (detail) => ({
         ...detail,
         turns: {
           ...detail.turns,
           queue: detail.turns.queue.map((each) => (each.id === request.id ? request : each)),
         },
-      })),
+      }));
+    },
   });
 }
 
@@ -893,6 +926,7 @@ export interface Conversation {
     input: TurnInput,
     sent?: readonly SentAttachment[],
     onEnded?: TurnEnded,
+    onWaits?: TurnWaits,
   ): string;
   /** Edits one of the student's own messages: the thread forks, and a new answer follows. */
   edit(threadId: string, messageId: string, content: string, mode?: TurnMode): string;
@@ -902,6 +936,15 @@ export interface Conversation {
   stop(key: string): Promise<void>;
   /** Forgets a finished turn whose notice the student has seen. */
   dismiss(key: string): void;
+}
+
+/**
+ * Reads what became of a submission this tab sent and is no longer following, as after the page was
+ * loaded again (`GET /v1/turn-requests/{id}`, `fateOf`).
+ */
+export function useSubmissionFate(): (requestId: string) => Promise<LiveTurn | "waiting" | null> {
+  const client = useApiClient();
+  return async (requestId) => fateOf(await fetchTurnRequest(client, requestId));
 }
 
 /** Sending, editing, regenerating and stopping turns. */
@@ -915,6 +958,7 @@ export function useConversation(): Conversation {
       target: Omit<StreamTarget, "idempotencyKey">,
       known: Partial<Pick<LiveTurn, "attachments" | "questionId">> = {},
       onEnded?: TurnEnded,
+      onWaits?: TurnWaits,
     ): string {
       // One key per submission, kept for every reconnection of it and never used again (§4.2).
       const key = crypto.randomUUID();
@@ -922,11 +966,12 @@ export function useConversation(): Conversation {
         newTurn({ key, threadId, kind, content, ...known }),
         { ...target, idempotencyKey: key },
         onEnded,
+        onWaits,
       );
       return key;
     }
     return {
-      send: (threadId, input, sent, onEnded) =>
+      send: (threadId, input, sent, onEnded, onWaits) =>
         submit(
           threadId,
           "send",
@@ -938,6 +983,7 @@ export function useConversation(): Conversation {
           },
           sent === undefined ? {} : { attachments: sent },
           onEnded,
+          onWaits,
         ),
       edit: (threadId, messageId, content, mode) =>
         submit(threadId, "edit", content, {
