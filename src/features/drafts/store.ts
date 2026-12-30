@@ -10,7 +10,7 @@ import type { TurnMode } from "../conversation";
  * narrowing, the skills chosen and the queue or steer choice. Kept for the tab's life in
  * `sessionStorage`, so a reload keeps the words; closing the tab, signing out or another account
  * signing in removes it (`DraftsProvider`). Beside the drafts it keeps what was sent and accepted to
- * wait behind a running answer (`WaitingSend`), which is unsent work too until its turn starts.
+ * wait (`WaitingSend`), which is unsent work too until its turn starts.
  */
 
 /** The new chat's draft, before its thread exists. */
@@ -124,7 +124,7 @@ export function withQuestion(draft: Draft, question: string): Draft {
 }
 
 /**
- * A message this tab sent that the backend accepted to wait behind a running answer: the key of the
+ * A message this tab sent that the backend accepted to wait for its turn: the key of the
  * draft it goes back to, and what was taken from that draft (`null` for a question asked from outside
  * the field, which took nothing). Kept by the backend's id for the submission, so that a page loaded
  * again can ask what became of it and put it back if it was refused when its turn came (doc 19 §7).

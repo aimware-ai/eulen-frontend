@@ -354,6 +354,17 @@ test("a waiting message refused when its turn comes is put back in the composer,
   await expect(composer(page)).toHaveValue(second);
 });
 
+/** The backend's ids of the sends this tab remembers as waiting (`sessionStorage`, with its drafts). */
+async function rememberedWaiting(page: Page): Promise<string[]> {
+  const stored = await page.evaluate(() =>
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith("eulen.drafts."))
+      .map((key) => sessionStorage.getItem(key) ?? ""),
+  );
+  const kept = z.object({ state: z.object({ waiting: z.record(z.string(), z.unknown()) }) });
+  return stored.flatMap((value) => Object.keys(kept.parse(JSON.parse(value)).state.waiting));
+}
+
 test("a waiting message refused after the page was loaded again is still put back, with why", async ({
   page,
 }) => {
@@ -370,6 +381,8 @@ test("a waiting message refused after the page was loaded again is still put bac
     await send(page, `Draft of it (${randomUUID()})`);
     await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
     await expect(composer(page)).toHaveValue("");
+    // The tab remembers it once the backend has named it on the message's own stream.
+    await expect.poll(() => rememberedWaiting(page)).toHaveLength(1);
 
     await page.reload();
     // It still waits, and is reworded now: the words that come back are the record's, not the ones
@@ -393,6 +406,8 @@ test("a waiting message refused after the page was loaded again is still put bac
     await release();
   }
 
+  // The words are the record's. The limit beside them is the allowance's own, read again: a limit is
+  // not said from a record read some time after the refusal.
   await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
   await expect(page.locator(".eulen-composer-reason")).toBeVisible();
   await expect(page.getByRole("button", { name: "See plans" })).toBeVisible();
@@ -401,8 +416,11 @@ test("a waiting message refused after the page was loaded again is still put bac
   expect(stored.messages).toHaveLength(2);
   expect(stored.turns.queue).toHaveLength(0);
 
-  // Put back once: loading the page again asks nothing more and adds nothing.
+  // Put back once: the tab remembers nothing of it any more, so the page loaded again has nothing to
+  // read and the words are there as they were.
+  expect(await rememberedWaiting(page)).toHaveLength(0);
   await page.reload();
+  await expect(page.getByText(first).first()).toBeVisible({ timeout: 30_000 });
   await expect(composer(page)).toHaveValue(second);
 });
 

@@ -6,16 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  createContext,
-  type ReactNode,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -360,7 +351,7 @@ export type TurnEnded = (turn: LiveTurn) => void;
 
 /**
  * Told once, with the turn as the backend named it, when a submission of this tab is accepted to wait
- * behind a running turn.
+ * for its turn.
  */
 export type TurnWaits = (turn: LiveTurn) => void;
 
@@ -376,7 +367,7 @@ interface Engine {
   dismiss(key: string): void;
 }
 
-/** Whether a turn waits behind another and the backend has named it. */
+/** Whether a turn waits for its turn and the backend has named it. */
 function waitsNamed(turn: LiveTurn | undefined): boolean {
   return turn?.phase === "waiting" && turn.requestId !== null;
 }
@@ -953,10 +944,7 @@ export interface Conversation {
  */
 export function useSubmissionFate(): (requestId: string) => Promise<LiveTurn | "waiting" | null> {
   const client = useApiClient();
-  return useCallback(
-    async (requestId: string) => fateOf(await fetchTurnRequest(client, requestId)),
-    [client],
-  );
+  return async (requestId) => fateOf(await fetchTurnRequest(client, requestId));
 }
 
 /** Sending, editing, regenerating and stopping turns. */

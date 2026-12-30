@@ -399,8 +399,8 @@ export function ChatComposer({
 
   // The page was loaded again while a message of this conversation waited: nothing here follows it, so
   // once the thread no longer lists it as waiting, its record says what became of it. Refused before it
-  // started, it goes back as it would have (as it was reworded, if it was); started or taken back, it
-  // is forgotten. A read that fails is made again when the thread next changes.
+  // started, its words go back as they would have (as reworded, if they were); started or taken back,
+  // it is forgotten. A read that fails is made again when the thread next changes.
   const waitingSends = useWaitingSends(draftKey);
   const submissionFate = useSubmissionFate();
   const asking = useRef(new Set<string>());
@@ -417,11 +417,20 @@ export function ChatComposer({
     // Why is said by the composer showing its conversation: it waits until this one shows it again.
     if (shownKeyRef.current !== kept.key) return;
     const { draft: taken } = kept;
-    onEnded(kept.key, (current, turn) =>
+    const putBack = (current: Draft, turn: LiveTurn) =>
       taken === null
         ? withQuestion(current, turn.content)
-        : withRefused(current, { ...taken, text: turn.content }),
-    )(fate);
+        : withRefused(current, { ...taken, text: turn.content });
+    if (LIMITS.has(fate.failure?.code ?? "")) {
+      // A limit met when it was refused, which may be long before this read (a plan bought since): the
+      // composer does not say it from the record. The allowance, read again now, states it where it
+      // still stands, and sending says any it does not state.
+      actions.forgetWaiting(requestId);
+      actions.update(kept.key, (current) => putBack(current, fate));
+      void usageQuery.refetch();
+      return;
+    }
+    onEnded(kept.key, putBack)(fate);
   });
   useEffect(() => {
     if (detail === undefined) return;
