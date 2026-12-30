@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Fragment, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
@@ -22,6 +23,8 @@ const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
   dismiss: vi.fn<() => void>(),
 });
 vi.mock("../../components/toast/toast", () => ({ toast }));
+
+vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
 
 const { FeedbackPanel, useAskingFeedback } = await import("./FeedbackPanel");
 const { WriterI18n } = await import("./WriterI18n");
@@ -116,6 +119,19 @@ const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "
 const bodyOf = (init: RequestInit | undefined): unknown =>
   JSON.parse(typeof init?.body === "string" ? init.body : "null");
 
+/** The screen, which can be left and come back to. */
+function Visits({ children }: { children: ReactNode }) {
+  const [visit, setVisit] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setVisit(visit + 1)}>
+        Leave and come back
+      </button>
+      <Fragment key={visit}>{children}</Fragment>
+    </>
+  );
+}
+
 function setup({
   flush = () => Promise.resolve(true),
   onShowQuote = () => true,
@@ -134,7 +150,7 @@ function setup({
     },
     language: () => locale,
   });
-  function Panel() {
+  function Area() {
     const asking = useAskingFeedback(DOC, flush);
     return (
       <FeedbackPanel
@@ -149,7 +165,9 @@ function setup({
     routeTree: createRootRoute({
       component: () => (
         <WriterI18n>
-          <Panel />
+          <Visits>
+            <Area />
+          </Visits>
         </WriterI18n>
       ),
     }),
@@ -266,6 +284,88 @@ describe("feedback on a document", () => {
     await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
     await screen.findByText("A clear start.");
     expect(key(tried + 1)).not.toBe(key(0));
+  });
+
+  it("waits for feedback still being written, under the same key, and shows it when it is there", async () => {
+    answer = () =>
+      json(429, {
+        error: { code: "too_many_actions", message: "You already have things running." },
+      });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    expect(await screen.findByText(/^Your feedback isn’t ready yet\./)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    answer = () => json(201, feedback());
+    expect(await screen.findByText("A clear start.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    const keys = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("stays on its way when the editing area starts afresh, and is neither lost nor asked for twice", async () => {
+    answer = () => json(429, { error: { code: "too_many_actions", message: null } });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await screen.findByText(/^Your feedback isn’t ready yet\./);
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    expect(await screen.findByText(/^Your feedback isn’t ready yet\./)).toBeInTheDocument();
+    answer = () => json(201, feedback());
+    expect(await screen.findByText("A clear start.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    const keys = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("shows feedback that came after all rather than that it did not, and offers a failed ask as it was", async () => {
+    answer = () => json(500, { error: { code: "internal", message: null } });
+    given = [feedback({ version: 3 })];
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback again" }));
+    const field = screen.getByRole("textbox", { name: "Instructions (optional)" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Judge the sources.");
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
+    await screen.findByRole("alert", {}, { timeout: 5_000 });
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    expect(await screen.findByRole("textbox", { name: "Instructions (optional)" })).toHaveValue(
+      "Judge the sources.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Back to feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    given = [feedback({ id: SECOND, summary: "Sources are used well." }), ...given];
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback" }));
+    expect(
+      await screen.findByText("Sources are used well.", {}, { timeout: 5_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Another can still be asked for.
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    expect(screen.getByRole("button", { name: "Get feedback" })).toBeEnabled();
+  }, 15_000);
+
+  it("gives one reading minutes rather than the usual 15 seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTimeAsync(ms) });
+      const reading = Promise.withResolvers<Response>();
+      const usual = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation((input, init) =>
+        init?.method === "POST"
+          ? new Promise((resolve, reject) => {
+              reading.promise.then(resolve, reject);
+              init.signal?.addEventListener("abort", () => reject(new Error("given up on")));
+            })
+          : (usual?.(input, init) ?? Promise.reject(new Error("no answer"))),
+      );
+      setup();
+      await user.click(await screen.findByRole("button", { name: "Get feedback" }));
+      await waitFor(() => expect(posts()).toHaveLength(1));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(posts()).toHaveLength(1);
+      reading.resolve(json(201, feedback()));
+      expect(await screen.findByText("A clear start.")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads in Arabic", async () => {

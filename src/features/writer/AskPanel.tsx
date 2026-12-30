@@ -8,7 +8,8 @@ import { Textarea } from "../../components/textarea";
 import { isolate } from "../../lib/i18n/isolate";
 import { useRouterAnchor } from "../chat/anchor";
 import type { EditTarget } from "./api";
-import { type AskFailure, AskFailureMessage } from "./failures";
+import type { useAsking } from "./asking";
+import { AskFailureMessage } from "./failures";
 import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
 import { useT } from "./words";
 
@@ -62,16 +63,14 @@ export interface AskPart {
 export function AskPanel({
   entitled,
   scope: asked,
-  busy,
-  failure,
+  asking: { busy, waiting, failure, stop },
   onAsk,
   onClose,
 }: {
   /** Whether the plan includes suggestions (`writer_drafting`); null while unknown. */
   entitled: boolean | null;
   scope: AskScope;
-  busy: boolean;
-  failure: AskFailure | null;
+  asking: Pick<ReturnType<typeof useAsking>, "busy" | "waiting" | "failure" | "stop">;
   onAsk: (instruction: string, target: EditTarget, sources: readonly string[]) => void;
   onClose: () => void;
 }) {
@@ -195,7 +194,7 @@ export function AskPanel({
         {busy ? (
           <output className="eulen-writer-drafting">
             <Spinner />
-            <span>{t("writer.ask.drafting")}</span>
+            <span>{t(waiting ? "writer.ask.waiting" : "writer.ask.drafting")}</span>
           </output>
         ) : null}
         {failure === null || busy ? null : (
@@ -206,6 +205,7 @@ export function AskPanel({
               refused: t(sources.length === 0 ? "writer.ask.refused" : "writer.ask.refusedSources"),
               tooLong: t("writer.ask.tooLong"),
               gone: t(sources.length === 0 ? "writer.refused.gone" : "writer.ask.gone"),
+              notReady: t("writer.ask.notReady"),
               failed: t("writer.ask.failed"),
             }}
           />
@@ -220,9 +220,15 @@ export function AskPanel({
           >
             {t("writer.ask.send")}
           </Button>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
-            {t("writer.ask.close")}
-          </Button>
+          {busy ? (
+            <Button variant="ghost" onClick={stop}>
+              {t("writer.ask.stop")}
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={onClose}>
+              {t("writer.ask.close")}
+            </Button>
+          )}
         </div>
       </form>
     </section>

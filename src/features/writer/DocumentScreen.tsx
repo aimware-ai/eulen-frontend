@@ -49,6 +49,7 @@ import {
 } from "./api";
 import { useDocumentItems } from "./useDocumentItems";
 import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
+import { useAsking } from "./asking";
 import { Autosave, readKept, type SaveState } from "./autosave";
 import { LIMITS } from "./content";
 import { DOC_EDITOR } from "./DocEditor";
@@ -532,8 +533,8 @@ function OpenDocument<C, U>({
   const [mode, setMode] = useState<Mode>("edit");
   const [panel, setPanel] = useState<Panel>(null);
   const [settling, setSettling] = useState(false);
-  // Asking Eulen is under way: the panel stays open until the answer comes, so a failure is seen.
-  const [asking, setAsking] = useState(false);
+  // While a suggestion is asked for, its panel stays open: it says how that goes, and can stop it.
+  const { busy: asking, isBusy: isAsking } = useAsking("suggestion", document.id);
   // Suggestions: one made in this visit, those decided, and one found stale on accepting; a suggestion
   // still waiting from an earlier visit is picked up from the backend's list (A §8.4).
   const open = useOpenProposals(document.id);
@@ -627,6 +628,8 @@ function OpenDocument<C, U>({
       return;
     }
     await autosave.flush();
+    // Asked for while that was being saved: its panel stays.
+    if (isAsking()) return;
     setPanel(null);
     setMode("history");
   };
@@ -721,7 +724,7 @@ function OpenDocument<C, U>({
           feedbackDisabled={mode !== "edit" || proposal !== null || asking}
           onFeedback={() => setPanel(panel === "feedback" ? null : "feedback")}
           historyOpen={mode === "history"}
-          historyDisabled={proposal !== null}
+          historyDisabled={proposal !== null || asking}
           onHistory={() => void openHistory()}
           saved={() => autosave.flush().then((ok) => ok || autosave.isClean())}
           onRename={() => setRenaming(true)}
@@ -745,7 +748,6 @@ function OpenDocument<C, U>({
           staleReason={staleReason}
           onProposal={onProposal}
           settling={settling}
-          onAsking={setAsking}
         />
       </WorkspaceShellContext>
     </>

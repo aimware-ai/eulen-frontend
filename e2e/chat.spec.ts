@@ -403,7 +403,20 @@ test("sources open their passage, and banners state limits in words and icons", 
   await expect(source).toHaveCount(0);
   await line.click();
   await expect(source).toHaveCount(2);
-  await listing.getByRole("button", { name: "Hide sources" }).click();
+  // The foot is the list's last row: the one highlight goes on to it from the last source.
+  const hide = listing.getByRole("button", { name: "Hide sources" });
+  const highlight = listing.locator(".eulen-highlight");
+  await listing.getByRole("listitem").last().hover();
+  await expect(highlight).toHaveAttribute("data-visible");
+  await hide.hover();
+  await expect(highlight).toHaveAttribute("data-visible");
+  await expect
+    .poll(async () => {
+      const [lit, row] = [await box(highlight), await box(hide)];
+      return Math.max(Math.abs(lit.y - row.y), Math.abs(lit.height - row.height));
+    })
+    .toBeLessThan(1);
+  await hide.click();
   await expect(source).toHaveCount(0);
   await expect(line).toBeFocused();
   await line.click();

@@ -2,11 +2,13 @@ import { ChevronUp } from "lucide-react";
 import { type MouseEvent, useRef } from "react";
 import { useIntl } from "react-intl";
 import { cue, soundInput } from "../../lib/sound/sound";
-import { Button } from "../button";
 import { Disclosure } from "../disclosure";
 import { ItemHighlight } from "../highlight/ItemHighlight";
 import { SourcePassage } from "./SourcePassage";
 import "./source.css";
+
+/** What the highlight slides between: the sources, then the list's own way to close. */
+const ROWS = ".eulen-source-row, .eulen-source-list-close";
 
 /** One verified source of an answer (eulen-backend `CitationResponse`), as the list shows it. */
 export interface SourceItem {
@@ -35,8 +37,9 @@ export interface SourceListProps {
 /**
  * The sources beneath an answer, closed to one line that counts them until the student opens it: each
  * one's number, title, page and quoted words, in the answer's own order. A second way to close it stands
- * at the list's foot, so a long list needs no scrolling back; it returns to the line. Where they can be opened, each row is one button (its title, whose reach covers the row), and
- * one highlight slides between the rows under the pointer and the keyboard (D31).
+ * at the list's foot, as its last row, so a long list needs no scrolling back; it returns to the line.
+ * Where they can be opened, each row is one button (its title, whose reach covers the row), and one
+ * highlight slides between the rows, the last included, under the pointer and the keyboard (D31).
  */
 export function SourceList({ sources, onOpen, expanded, onExpandedChange }: SourceListProps) {
   const intl = useIntl();
@@ -51,8 +54,7 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
   };
 
   const closeFromFoot = (event: MouseEvent<HTMLButtonElement>) => {
-    // The same sound as the line's own closing, in place of a button's.
-    event.preventDefault();
+    // The same sound as the line's own closing.
     cue("toggle", { emphasis: "subtle", direction: "back", input: soundInput(event) });
     onExpandedChange(false);
     // This button leaves with the list: focus and the view return to the line that opens it.
@@ -70,9 +72,7 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
       >
         <div className="eulen-source-rows-frame" data-openable={openable ? "" : undefined}>
           {/* Reduced motion places it without gliding (09-motion.md §4.10). */}
-          {openable ? (
-            <ItemHighlight items=".eulen-source-row" className="eulen-source-highlight" />
-          ) : null}
+          {openable ? <ItemHighlight items={ROWS} className="eulen-source-highlight" /> : null}
           <ol className="eulen-source-rows">
             {sources.map((source) => (
               <li key={source.id} className="eulen-source-row">
@@ -92,16 +92,11 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
               </li>
             ))}
           </ol>
+          <button type="button" className="eulen-source-list-close" onClick={closeFromFoot}>
+            <ChevronUp strokeWidth={2} aria-hidden="true" />
+            {intl.formatMessage({ id: "source.hide" })}
+          </button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="eulen-source-list-close"
-          leadingIcon={<ChevronUp strokeWidth={2} />}
-          onClick={closeFromFoot}
-        >
-          {intl.formatMessage({ id: "source.hide" })}
-        </Button>
       </Disclosure>
     </section>
   );

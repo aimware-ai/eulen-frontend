@@ -20,6 +20,8 @@ const en = {
   "writer.feedback.again": "Get feedback again",
   "writer.feedback.back": "Back to feedback",
   "writer.feedback.reading": "Eulen is reading your document. You can keep writing.",
+  "writer.feedback.waiting":
+    "Your feedback isn’t ready yet. It will appear here by itself, and you can keep writing.",
   "writer.feedback.busy": "Reading…",
   "writer.feedback.loadFailed": "We couldn’t load the feedback on this document.",
   "writer.feedback.which": "Feedback from",
@@ -48,6 +50,7 @@ const en = {
     "The document, its instructions and the rubric are too long for one reading. Shorten the instructions, or choose a shorter rubric.",
   "writer.feedback.gone": "The rubric isn’t in your Library anymore. Choose another, or remove it.",
   "writer.feedback.failed": "We couldn’t get feedback on this document.",
+  "writer.feedback.notReady": "Your feedback still isn’t ready. Ask again in a few minutes.",
 
   "writer.ask.sources": "Write from your Library",
   "writer.ask.sources.chosen":
@@ -81,6 +84,8 @@ const ar: Record<FeedbackMessageId, string> = {
   "writer.feedback.again": "اطلب الملاحظات من جديد",
   "writer.feedback.back": "عُد إلى الملاحظات",
   "writer.feedback.reading": "يقرأ Eulen مستندك. ويمكنك مواصلة الكتابة.",
+  "writer.feedback.waiting":
+    "ملاحظاتك ليست جاهزة بعد. ستظهر هنا من تلقاء نفسها، ويمكنك مواصلة الكتابة.",
   "writer.feedback.busy": "جارٍ القراءة…",
   "writer.feedback.loadFailed": "تعذّر تحميل الملاحظات على هذا المستند.",
   "writer.feedback.which": "ملاحظات بتاريخ",
@@ -108,6 +113,7 @@ const ar: Record<FeedbackMessageId, string> = {
     "المستند وتعليماته ومعاييره أطول من أن تُقرأ مرة واحدة. اختصر التعليمات، أو اختر ملف معايير أقصر.",
   "writer.feedback.gone": "لم يعد ملف المعايير في مكتبتك. اختر غيره، أو أزله.",
   "writer.feedback.failed": "تعذّر الحصول على ملاحظات على هذا المستند.",
+  "writer.feedback.notReady": "ما زالت ملاحظاتك غير جاهزة. اطلبها مجددًا بعد بضع دقائق.",
 
   "writer.ask.sources": "اكتب من مكتبتك",
   "writer.ask.sources.chosen":

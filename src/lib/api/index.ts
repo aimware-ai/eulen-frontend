@@ -24,3 +24,4 @@ export {
   type StreamTarget,
   type TurnStreamOptions,
 } from "./sse";
+export { isStillAtWork, untilAnswered } from "./untilAnswered";

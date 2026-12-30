@@ -21,7 +21,8 @@ import {
   giveFeedback,
   type WriterDocument,
 } from "./api";
-import { type AskFailure, askFailureOf, AskFailureMessage } from "./failures";
+import { type FeedbackForm, useAsking } from "./asking";
+import { type AskFailure, AskFailureMessage } from "./failures";
 import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
 import { feedbackKey, useFeedback } from "./queries";
 import { quoteWords } from "./quotes";
@@ -38,67 +39,72 @@ const LEVELS = {
 } as const satisfies Record<FeedbackLevel, readonly [string, BadgeVariant]>;
 
 /**
- * Asking for feedback, kept above the panel so closing it neither loses the answer nor asks twice. The
- * document is saved first, and stays open to be written in: the answer says which version it read.
+ * Asking for feedback. The document is saved first, and stays open to be written in: the answer says
+ * which version it read.
  */
 export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<AskFailure | null>(null);
-  // An answer lost on its way is asked for again under the same key, so it is never paid for twice.
-  const pending = useRef<{ asked: string; key: string } | null>(null);
+  const { busy, waiting, failure, form, run, clear } = useAsking("feedback", documentId);
 
-  const ask = async (wanted: FeedbackAsk): Promise<string | null> => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      if (!(await flush())) {
-        setFailure({ kind: "unsaved" });
-        return null;
-      }
-      const asked = JSON.stringify(wanted);
-      if (pending.current?.asked !== asked) pending.current = { asked, key: crypto.randomUUID() };
-      const given = await giveFeedback(client, documentId, wanted, pending.current.key);
-      pending.current = null;
-      queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
-        given,
-        ...before.filter((each) => each.id !== given.id),
-      ]);
-      return given.id;
-    } catch (error) {
-      const why = askFailureOf(error);
-      if (why.kind !== "failed") pending.current = null;
-      setFailure(why);
+  const ask = async (
+    instructions: string,
+    rubric: LibraryChoice | null,
+  ): Promise<string | null> => {
+    const trimmed = instructions.trim();
+    const wanted: FeedbackAsk = {
+      instructions: trimmed === "" ? null : trimmed,
+      rubric_item_id: rubric?.id ?? null,
+    };
+    const known = queryClient.getQueryData<Feedback[]>(feedbackKey(documentId));
+    const given = await run({
+      form: { instructions, rubric, newest: known?.[0]?.id ?? null },
+      flush,
+      asked: () => JSON.stringify(wanted),
+      send: (key) => giveFeedback(client, documentId, wanted, key),
+    });
+    if (given === null) {
+      // It may have been finished all the same.
+      void queryClient.invalidateQueries({ queryKey: feedbackKey(documentId) });
       return null;
-    } finally {
-      setBusy(false);
     }
+    queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
+      given,
+      ...before.filter((each) => each.id !== given.id),
+    ]);
+    return given.id;
   };
-  return { busy, failure, ask };
+  return { busy, waiting, failure, form, ask, clear };
 }
 
 /** What the feedback should go by: the work's instructions and its rubric, both optional. */
 function AskForm({
   last,
+  form,
   busy,
+  waiting,
   failure,
   onAsk,
   onBack,
 }: {
   /** The latest feedback, whose instructions and rubric are offered again; null before the first. */
   last: Feedback | null;
+  /** What is being asked for, or was last asked for without an answer: offered first. */
+  form: FeedbackForm | null;
   busy: boolean;
+  waiting: boolean;
   failure: AskFailure | null;
-  onAsk: (wanted: FeedbackAsk) => void;
+  onAsk: (instructions: string, rubric: LibraryChoice | null) => void;
   onBack: (() => void) | null;
 }) {
   const t = useT();
-  const [instructions, setInstructions] = useState(last?.instructions ?? "");
+  const [instructions, setInstructions] = useState(form?.instructions ?? last?.instructions ?? "");
   const [rubric, setRubric] = useState<LibraryChoice | null>(
-    last?.rubric_item_id == null
-      ? null
-      : { id: last.rubric_item_id, title: last.rubric_title ?? "" },
+    form !== null
+      ? form.rubric
+      : last?.rubric_item_id == null
+        ? null
+        : { id: last.rubric_item_id, title: last.rubric_title ?? "" },
   );
   const [choosing, setChoosing] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -108,11 +114,7 @@ function AskForm({
       className="eulen-writer-ask"
       onSubmit={(event) => {
         event.preventDefault();
-        const trimmed = instructions.trim();
-        onAsk({
-          instructions: trimmed === "" ? null : trimmed,
-          rubric_item_id: rubric?.id ?? null,
-        });
+        onAsk(instructions, rubric);
       }}
     >
       <p className="eulen-writer-muted">
@@ -175,7 +177,7 @@ function AskForm({
       {busy ? (
         <output className="eulen-writer-drafting">
           <Spinner />
-          <span>{t("writer.feedback.reading")}</span>
+          <span>{t(waiting ? "writer.feedback.waiting" : "writer.feedback.reading")}</span>
         </output>
       ) : null}
       {failure === null || busy ? null : (
@@ -188,6 +190,7 @@ function AskForm({
             ),
             tooLong: t("writer.feedback.tooLong"),
             gone: t(rubric === null ? "writer.refused.gone" : "writer.feedback.gone"),
+            notReady: t("writer.feedback.notReady"),
             failed: t("writer.feedback.failed"),
           }}
         />
@@ -306,6 +309,10 @@ export function FeedbackPanel({
   const [again, setAgain] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = all.find((each) => each.id === chosen) ?? all[0] ?? null;
+  // Feedback that came after all says more than that it did not come.
+  const cameAfterAll =
+    asking.failure !== null && (all[0]?.id ?? null) !== (asking.form?.newest ?? null);
+  const failure = cameAfterAll ? null : asking.failure;
   const when = (feedback: Feedback) =>
     intl.formatDate(feedback.created_at, { dateStyle: "medium", timeStyle: "short" });
 
@@ -326,25 +333,33 @@ export function FeedbackPanel({
         </Button>
       </div>
     );
-  } else if (shown === null || again || asking.busy) {
+  } else if (shown === null || (again && !cameAfterAll) || asking.busy || failure !== null) {
     body = (
       <AskForm
         last={all[0] ?? null}
+        form={asking.form}
         busy={asking.busy}
-        failure={asking.failure}
-        onAsk={(wanted) =>
-          void asking.ask(wanted).then((given) => {
-            if (given === null) {
-              setAgain(true);
-              return;
-            }
+        waiting={asking.waiting}
+        failure={failure}
+        onAsk={(instructions, rubric) => {
+          // Whatever comes next is the newest, and is what is read then.
+          setChosen(null);
+          void asking.ask(instructions, rubric).then((given) => {
+            if (given === null) return;
             setChosen(given);
             setAgain(false);
             // The form is gone with the button that had focus: reading starts at the panel's heading.
             requestAnimationFrame(() => heading.current?.focus());
-          })
+          });
+        }}
+        onBack={
+          shown === null || asking.busy
+            ? null
+            : () => {
+                setAgain(false);
+                asking.clear();
+              }
         }
-        onBack={shown === null || asking.busy ? null : () => setAgain(false)}
       />
     );
   } else {
@@ -398,7 +413,13 @@ export function FeedbackPanel({
           </Disclosure>
         )}
         <div className="eulen-writer-panel-actions">
-          <Button variant="outline" onClick={() => setAgain(true)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              asking.clear();
+              setAgain(true);
+            }}
+          >
             {t("writer.feedback.again")}
           </Button>
         </div>

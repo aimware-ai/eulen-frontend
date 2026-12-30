@@ -1,7 +1,14 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { ApiError, type ApiClient, isAbortError, useApiClient } from "../../lib/api";
+import {
+  ApiError,
+  type ApiClient,
+  isAbortError,
+  isStillAtWork,
+  untilAnswered,
+  useApiClient,
+} from "../../lib/api";
 import { type Auth, useAuth } from "../../lib/auth";
 import { logger } from "../../lib/log/log";
 import { type CardSet, generateSet, type GenerateRequest } from "./api";
@@ -22,9 +29,6 @@ const log = logger("cards");
 
 /** How long the app keeps asking about one making: the backend's own claim on it (`CLAIM_LEASE`). */
 export const MAKING_PATIENCE_MS = 65 * 60_000;
-/** The pause before asking again, growing to `MAX_PAUSE_MS`. */
-const FIRST_PAUSE_MS = 2_000;
-const MAX_PAUSE_MS = 10_000;
 
 export type MakingStatus = "making" | "failed" | "ready";
 
@@ -59,25 +63,9 @@ export interface Makings {
   dispose(): void;
 }
 
-/** Whether a failure means "still at work", worth asking again about with the same key. */
+/** Whether a set may still be on its way. Making one goes on in the background, so it outlasts a lost connection. */
 export function stillMaking(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return false;
-  if (error.kind === "timeout" || error.kind === "network") return true;
-  return error.kind === "http" && error.code === "too_many_actions";
-}
-
-function pause(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
+  return isStillAtWork(error) || (error instanceof ApiError && error.kind === "network");
 }
 
 export function createMakings({
@@ -103,31 +91,24 @@ export function createMakings({
     const key = keys.get(localId);
     if (making === undefined || key === undefined) return;
     write(localId, { status: "making", failure: null });
-    const started = now();
-    let wait = FIRST_PAUSE_MS;
-    for (;;) {
-      try {
-        const set = await generateSet(client, making.request, key, controller.signal);
-        write(localId, { status: "ready", set });
-        void refreshCards(queryClient);
-        settled.onReady(set);
-        return;
-      } catch (error) {
-        if (isAbortError(error) || controller.signal.aborted) return;
-        if (stillMaking(error) && now() - started < MAKING_PATIENCE_MS) {
-          try {
-            await pause(wait, controller.signal);
-          } catch {
-            return;
-          }
-          wait = Math.min(wait * 2, MAX_PAUSE_MS);
-          continue;
-        }
-        log.warn("A set could not be made: {error}", { error });
-        write(localId, { status: "failed", failure: error });
-        settled.onFailed(error);
-        return;
-      }
+    try {
+      const set = await untilAnswered(
+        () => generateSet(client, making.request, key, controller.signal),
+        {
+          patienceMs: MAKING_PATIENCE_MS,
+          stillAtWork: stillMaking,
+          signal: controller.signal,
+          now,
+        },
+      );
+      write(localId, { status: "ready", set });
+      void refreshCards(queryClient);
+      settled.onReady(set);
+    } catch (error) {
+      if (isAbortError(error) || controller.signal.aborted) return;
+      log.warn("A set could not be made: {error}", { error });
+      write(localId, { status: "failed", failure: error });
+      settled.onFailed(error);
     }
   };
 
