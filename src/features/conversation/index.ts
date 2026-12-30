@@ -32,6 +32,7 @@ export {
   useRenameThread,
   useRestoreThread,
   useRewordTurn,
+  useSubmissionFate,
   useThread,
   useThreadDetail,
   useWithdrawTurn,

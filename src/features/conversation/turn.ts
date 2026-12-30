@@ -177,6 +177,22 @@ export function turnOf(request: TurnRequest): LiveTurn {
   );
 }
 
+/**
+ * What became of a submission nobody here is following, read from its record: the turn as it would
+ * have ended where the backend refused it before it started, `"waiting"` while it still waits, and
+ * `null` for any other end (it started, or was withdrawn).
+ */
+export function fateOf(request: TurnRequest): LiveTurn | "waiting" | null {
+  if (request.status === "pending") return "waiting";
+  if (request.status !== "refused" || request.refusal === null) return null;
+  if (request.generation_id !== null) return null;
+  return {
+    ...turnOf(request),
+    phase: "failed",
+    failure: { code: request.refusal.code, details: request.refusal.details ?? null, error: null },
+  };
+}
+
 /** What a submission's record says: its id, its answer once started, and its place while waiting. */
 export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
   const next: LiveTurn = {

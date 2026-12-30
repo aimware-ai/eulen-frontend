@@ -6,7 +6,16 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -34,6 +43,7 @@ import {
   deleteFeedback,
   deleteMessage,
   fetchThread,
+  fetchTurnRequest,
   fileThread,
   listThreads,
   type Message,
@@ -52,6 +62,7 @@ import {
   turnsSnapshotSchema,
 } from "./api";
 import {
+  fateOf,
   followTurn,
   isFinished,
   type LiveTurn,
@@ -347,16 +358,27 @@ export interface AnswerSignals {
 /** Told once, with the turn as it ended, when a submission of this tab finishes. */
 export type TurnEnded = (turn: LiveTurn) => void;
 
+/**
+ * Told once, with the turn as the backend named it, when a submission of this tab is accepted to wait
+ * behind a running turn.
+ */
+export type TurnWaits = (turn: LiveTurn) => void;
+
 interface Engine {
   store: StoreApi<TurnStore>;
   /** Follows a turn this tab submits, with the request that submits it. */
-  start(turn: LiveTurn, submission: StreamTarget, onEnded?: TurnEnded): void;
+  start(turn: LiveTurn, submission: StreamTarget, onEnded?: TurnEnded, onWaits?: TurnWaits): void;
   /** Follows a thread's running turn, unless it is already followed or has finished here. */
   follow(request: TurnRequest): void;
   stop(key: string): Promise<void>;
   /** Tells the turn following a waiting submission, if this tab has one, its reworded words. */
   reworded(requestId: string, content: string): void;
   dismiss(key: string): void;
+}
+
+/** Whether a turn waits behind another and the backend has named it. */
+function waitsNamed(turn: LiveTurn | undefined): boolean {
+  return turn?.phase === "waiting" && turn.requestId !== null;
 }
 
 /** Whether a finished turn has something to tell the student, so it stays until dismissed. */
@@ -446,7 +468,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     }
   }
 
-  function begin(turn: LiveTurn, submission: StreamTarget | null, onEnded?: TurnEnded) {
+  function begin(
+    turn: LiveTurn,
+    submission: StreamTarget | null,
+    onEnded?: TurnEnded,
+    onWaits?: TurnWaits,
+  ) {
     store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
     live.add(turn.key);
     if (submission !== null) unnamed.set(turn.key, turn.threadId);
@@ -465,6 +492,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
         held.delete(next.requestId);
         if (unnamed.delete(next.key)) release();
       }
+      if (waitsNamed(next) && !waitsNamed(before)) onWaits?.(next);
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
         const answerId = next.messageId;
@@ -907,6 +935,7 @@ export interface Conversation {
     input: TurnInput,
     sent?: readonly SentAttachment[],
     onEnded?: TurnEnded,
+    onWaits?: TurnWaits,
   ): string;
   /** Edits one of the student's own messages: the thread forks, and a new answer follows. */
   edit(threadId: string, messageId: string, content: string, mode?: TurnMode): string;
@@ -916,6 +945,18 @@ export interface Conversation {
   stop(key: string): Promise<void>;
   /** Forgets a finished turn whose notice the student has seen. */
   dismiss(key: string): void;
+}
+
+/**
+ * Reads what became of a submission this tab sent and is no longer following, as after the page was
+ * loaded again (`GET /v1/turn-requests/{id}`, `fateOf`).
+ */
+export function useSubmissionFate(): (requestId: string) => Promise<LiveTurn | "waiting" | null> {
+  const client = useApiClient();
+  return useCallback(
+    async (requestId: string) => fateOf(await fetchTurnRequest(client, requestId)),
+    [client],
+  );
 }
 
 /** Sending, editing, regenerating and stopping turns. */
@@ -929,6 +970,7 @@ export function useConversation(): Conversation {
       target: Omit<StreamTarget, "idempotencyKey">,
       known: Partial<Pick<LiveTurn, "attachments" | "questionId">> = {},
       onEnded?: TurnEnded,
+      onWaits?: TurnWaits,
     ): string {
       // One key per submission, kept for every reconnection of it and never used again (§4.2).
       const key = crypto.randomUUID();
@@ -936,11 +978,12 @@ export function useConversation(): Conversation {
         newTurn({ key, threadId, kind, content, ...known }),
         { ...target, idempotencyKey: key },
         onEnded,
+        onWaits,
       );
       return key;
     }
     return {
-      send: (threadId, input, sent, onEnded) =>
+      send: (threadId, input, sent, onEnded, onWaits) =>
         submit(
           threadId,
           "send",
@@ -952,6 +995,7 @@ export function useConversation(): Conversation {
           },
           sent === undefined ? {} : { attachments: sent },
           onEnded,
+          onWaits,
         ),
       edit: (threadId, messageId, content, mode) =>
         submit(threadId, "edit", content, {

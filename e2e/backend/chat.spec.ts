@@ -354,6 +354,58 @@ test("a waiting message refused when its turn comes is put back in the composer,
   await expect(composer(page)).toHaveValue(second);
 });
 
+test("a waiting message refused after the page was loaded again is still put back, with why", async ({
+  page,
+}) => {
+  // As above, but the page is loaded again while the message waits: nothing in the page follows it
+  // any more, so what became of it is read from its record once the thread stops listing it.
+  const student = await newStudent();
+  await openApp(page, student);
+  const first = `The free one (${randomUUID()})`;
+  const second = `Reworded after the reload (${randomUUID()})`;
+  const release = await holdAnswers(first);
+  try {
+    await send(page, first);
+    await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await send(page, `Draft of it (${randomUUID()})`);
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+
+    await page.reload();
+    // It still waits, and is reworded now: the words that come back are the record's, not the ones
+    // the tab kept when it was sent.
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible({ timeout: 30_000 });
+    await expect(composer(page)).toHaveValue("");
+    await page.getByRole("button", { name: "Reword" }).click();
+    const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+    await reword.fill(second);
+    await reword.press("Enter");
+    const threadId = threadIdOf(page);
+    await expect
+      .poll(async () =>
+        z
+          .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+          .parse(await apiGet(student, `/v1/threads/${threadId}`))
+          .turns.queue.map((request) => request.content),
+      )
+      .toEqual([second]);
+  } finally {
+    await release();
+  }
+
+  await expect(composer(page)).toHaveValue(second, { timeout: 30_000 });
+  await expect(page.locator(".eulen-composer-reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: "See plans" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reword" })).toHaveCount(0);
+  const stored = await storedThread(student, threadIdOf(page));
+  expect(stored.messages).toHaveLength(2);
+  expect(stored.turns.queue).toHaveLength(0);
+
+  // Put back once: loading the page again asks nothing more and adds nothing.
+  await page.reload();
+  await expect(composer(page)).toHaveValue(second);
+});
+
 test("an edit makes a new version, and the older one can be read and continued", async ({
   page,
 }) => {

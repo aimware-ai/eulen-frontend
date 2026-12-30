@@ -1,6 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import type { AttachmentItem } from "../../components/attachment";
 import { Banner } from "../../components/banner";
@@ -55,6 +64,7 @@ import {
   useCreateThread,
   useFileThread,
   useLiveTurns,
+  useSubmissionFate,
 } from "../conversation";
 import {
   type Draft,
@@ -69,6 +79,7 @@ import {
   useDraftActions,
   useDraftsStore,
   useUploads,
+  useWaitingSends,
   withQuestion,
   withRefused,
 } from "../drafts";
@@ -347,7 +358,12 @@ export function ChatComposer({
    */
   const onEnded =
     (key: string, putBack: (draft: Draft, turn: LiveTurn) => Draft) => (turn: LiveTurn) => {
-      if (!endedUnsent(turn)) return;
+      const unsent = endedUnsent(turn);
+      // Its end is known here, so a page loaded again has nothing to ask about it. One that only lost
+      // its connection while it waited is still the backend's to start or refuse: it stays remembered.
+      const stillWaits = turn.phase === "failed" && turn.generationId === null && !unsent;
+      if (turn.requestId !== null && !stillWaits) actions.forgetWaiting(turn.requestId);
+      if (!unsent) return;
       const refusedFor = turn.failure?.code ?? null;
       const away = turn.requestId !== null && shownKeyRef.current !== key;
       if (away && (refusedFor === null || !SAID_BY_THE_ALLOWANCE.has(refusedFor))) return;
@@ -372,6 +388,51 @@ export function ChatComposer({
       }
       conversation.dismiss(turn.key);
     };
+
+  /**
+   * A message accepted to wait is remembered with the tab's drafts, so that a page loaded again while
+   * it waits still puts it back if it is refused when its turn comes.
+   */
+  const onWaits = (key: string, taken: Draft | null) => (turn: LiveTurn) => {
+    if (turn.requestId !== null) actions.keepWaiting(turn.requestId, key, taken);
+  };
+
+  // The page was loaded again while a message of this conversation waited: nothing here follows it, so
+  // once the thread no longer lists it as waiting, its record says what became of it. Refused before it
+  // started, it goes back as it would have (as it was reworded, if it was); started or taken back, it
+  // is forgotten. A read that fails is made again when the thread next changes.
+  const waitingSends = useWaitingSends(draftKey);
+  const submissionFate = useSubmissionFate();
+  const asking = useRef(new Set<string>());
+  const recover = useEffectEvent(async (requestId: string) => {
+    const fate = await submissionFate(requestId)
+      .catch(() => "waiting" as const)
+      .finally(() => asking.current.delete(requestId));
+    const kept = store.getState().waiting[requestId];
+    if (fate === "waiting" || kept === undefined) return;
+    if (fate === null) {
+      actions.forgetWaiting(requestId);
+      return;
+    }
+    // Why is said by the composer showing its conversation: it waits until this one shows it again.
+    if (shownKeyRef.current !== kept.key) return;
+    const { draft: taken } = kept;
+    onEnded(kept.key, (current, turn) =>
+      taken === null
+        ? withQuestion(current, turn.content)
+        : withRefused(current, { ...taken, text: turn.content }),
+    )(fate);
+  });
+  useEffect(() => {
+    if (detail === undefined) return;
+    for (const requestId of waitingSends) {
+      if (asking.current.has(requestId)) continue;
+      if (turns.some((turn) => turn.requestId === requestId)) continue;
+      if (detail.turns.queue.some((waiting) => waiting.id === requestId)) continue;
+      asking.current.add(requestId);
+      void recover(requestId);
+    }
+  }, [waitingSends, detail, turns]);
 
   // A limit lifts at its reset; one whose reset the backend did not give lifts once the allowance,
   // read after the refusal, says there is some again. A block the student bought credits for lifts once
@@ -518,6 +579,7 @@ export function ChatComposer({
       onEnded(id, (current, turn) =>
         withRefused(current, turn.requestId === null ? taken : { ...taken, text: turn.content }),
       ),
+      onWaits(id, taken),
     );
     if (threadId === null) {
       // The new chat becomes its thread, without a step Back would return to (doc 19 §3).
@@ -1080,6 +1142,7 @@ export function ChatComposer({
         { content: question, ...(branch === null ? {} : { through_message_id: branch }) },
         [],
         onEnded(threadId, (current, turn) => withQuestion(current, turn.content)),
+        onWaits(threadId, null),
       );
     };
     return () => {

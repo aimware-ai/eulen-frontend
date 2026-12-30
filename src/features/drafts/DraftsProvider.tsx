@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { useStore } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import { useApiClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import type { AttachmentCapabilities } from "../attachments/api";
@@ -86,6 +87,17 @@ function useDraftsContext(): Drafts {
 export function useDraft(key: string): Draft {
   const { store } = useDraftsContext();
   return useStore(store, (state) => state.drafts[key] ?? EMPTY_DRAFT);
+}
+
+/** The backend's ids of what this tab sent from the draft `key` and the backend accepted to wait. */
+export function useWaitingSends(key: string): readonly string[] {
+  const { store } = useDraftsContext();
+  return useStore(
+    store,
+    useShallow((state) =>
+      Object.keys(state.waiting).filter((requestId) => state.waiting[requestId]?.key === key),
+    ),
+  );
 }
 
 /** Changing drafts. */

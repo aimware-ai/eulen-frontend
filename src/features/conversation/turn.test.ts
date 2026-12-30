@@ -9,7 +9,15 @@ import {
 } from "../../lib/api";
 import type { z } from "../../lib/api/zod";
 import { readTurnEvent, type TurnEvent, type TurnRequest } from "./api";
-import { applyTurnEvent, endedUnsent, followTurn, type LiveTurn, newTurn, turnOf } from "./turn";
+import {
+  applyTurnEvent,
+  endedUnsent,
+  fateOf,
+  followTurn,
+  type LiveTurn,
+  newTurn,
+  turnOf,
+} from "./turn";
 
 const THREAD = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const REQUEST = "1c9a8e2f-5c2b-4d4a-8b62-7e2a7a7a1b12";
@@ -257,6 +265,40 @@ describe("following a turn", () => {
     fake.options().onStatus?.("closed" satisfies StreamStatus, refusal);
     expect(latest()).toMatchObject({ phase: "failed", connection: "closed" });
     expect(latest().failure).toEqual({ code: "queue_full", details: null, error: refusal });
+  });
+
+  it("reads from a submission's record whether it still waits, was refused before it started, or ended another way", () => {
+    const waiting = request({ status: "pending", position: 1, generation_id: null });
+    expect(fateOf(waiting)).toBe("waiting");
+
+    // Refused when its turn came: the turn as following it would have ended, with the record's words.
+    const refused = fateOf(
+      request({
+        status: "refused",
+        generation_id: null,
+        content: "Reworded while it waited",
+        refusal: { code: "free_allowance_exhausted", details: { pool: "general" } },
+      }),
+    );
+    expect(refused).toMatchObject({
+      phase: "failed",
+      requestId: REQUEST,
+      generationId: null,
+      content: "Reworded while it waited",
+      failure: { code: "free_allowance_exhausted", details: { pool: "general" }, error: null },
+    });
+    expect(refused !== null && refused !== "waiting" && endedUnsent(refused)).toBe(true);
+    // Details are its author's alone: another reader's record has none.
+    expect(
+      fateOf(request({ status: "refused", generation_id: null, refusal: { code: "queue_full" } })),
+    ).toMatchObject({ failure: { code: "queue_full", details: null, error: null } });
+
+    // Started, finished or taken back: nothing to put back.
+    expect(fateOf(request({ status: "running" }))).toBeNull();
+    expect(fateOf(request({ status: "done" }))).toBeNull();
+    expect(fateOf(request({ status: "withdrawn", generation_id: null }))).toBeNull();
+    // A refusal recorded on a turn that had started is that turn's failure, not unsent words.
+    expect(fateOf(request({ status: "refused", refusal: { code: "queue_full" } }))).toBeNull();
   });
 
   it("counts as unsent what was refused before it was accepted or when its turn came, and nothing the backend still holds or began", () => {
