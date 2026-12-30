@@ -419,7 +419,7 @@ for (const width of [1280, 420]) {
       expect(response.status, await response.clone().text()).toBe(201);
       return z.object({ id: z.uuid() }).parse(await response.json()).id;
     };
-    const showQuote = async (title: string, away: () => Promise<void>) => {
+    const showQuote = async (title: string, away: () => Promise<void>, quote?: string) => {
       if (width >= 1000) {
         await page.getByRole("button", { name: "Feedback", exact: true }).click();
       } else {
@@ -427,6 +427,11 @@ for (const width of [1280, 420]) {
         await page.getByRole("menuitem", { name: "Feedback" }).click();
       }
       const panel = page.getByRole("region", { name: "Feedback" });
+      if (quote !== undefined) {
+        await panel
+          .getByRole("textbox", { name: "Instructions (optional)" })
+          .fill(`Quote: ${quote}`);
+      }
       await panel.getByRole("button", { name: "Get feedback" }).click();
       const show = panel.getByRole("button", { name: "Show in document" });
       await expect(show).toBeVisible({ timeout: 30_000 });
@@ -450,18 +455,40 @@ for (const width of [1280, 420]) {
     });
     await expect(cell(page, "A1")).toBeInViewport({ ratio: 1 });
 
+    // Words deep in the speaker notes of a slide that is not the one shown: the field scrolls to them.
+    const words = "Roots drink before the leaves do.";
+    const lines = Array.from({ length: 60 }, (_, at) => `Remember this, number ${at + 1}.`);
     const deck = await make("slides", "Long deck", {
       slides: [
         { title: "How plants get energy", bullets: ["Light"] },
-        { title: "Water", bullets: ["Roots"] },
+        {
+          title: "Water",
+          bullets: ["Roots"],
+          notes: [...lines.slice(0, 40), words, ...lines.slice(40)].join("\n"),
+        },
       ],
     });
     await page.goto(`/writer/${deck}`);
     const heading = page.getByRole("textbox", { name: "Slide title" });
     await expect(heading).toHaveValue("How plants get energy");
-    await showQuote("Long deck", () => Promise.resolve());
-    await expect(heading).toBeFocused();
-    await expect(heading).toHaveValue("How plants get energy");
-    await expect(heading).toBeInViewport({ ratio: 1 });
+    await showQuote("Long deck", () => Promise.resolve(), words);
+    await expect(heading).toHaveValue("Water");
+    const notes = page.getByRole("textbox", { name: "Speaker notes" });
+    await expect(notes).toBeFocused();
+    await expect(notes).toBeInViewport();
+    const shown = await notes.evaluate((field) => {
+      if (!(field instanceof HTMLTextAreaElement)) throw new TypeError("not the notes");
+      const line = Number.parseFloat(getComputedStyle(field).lineHeight);
+      return {
+        selected: field.value.slice(field.selectionStart, field.selectionEnd),
+        // The words are the 41st line of the notes.
+        from: 40 * line - field.scrollTop,
+        room: field.clientHeight,
+        line,
+      };
+    });
+    expect(shown.selected).toBe(words.slice(0, -1));
+    expect(shown.from).toBeGreaterThanOrEqual(0);
+    expect(shown.from + shown.line).toBeLessThanOrEqual(shown.room);
   });
 }

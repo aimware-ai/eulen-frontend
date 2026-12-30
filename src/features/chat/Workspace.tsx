@@ -161,7 +161,8 @@ function useSourcePanel(place: WorkspacePlace) {
       ? undefined
       : findCitation(detail.data, place.source);
   // Whether the source is the student's own file, which then opens beside the conversation at the
-  // passage (35-reader.md §4.2); the page's picture is read meanwhile, and shown for any other source.
+  // passage (35-reader.md §4.2); the page's picture is read meanwhile, and shown only once it is known to be any other source, so it is
+  // never drawn and then replaced.
   const cited = useCitedSource(citation?.id ?? null);
   // Only a PDF opens in the reader; the student's own picture or Office file keeps its page's picture.
   const own = cited.data?.mime === "application/pdf" ? cited.data : null;
@@ -221,7 +222,7 @@ function useSourcePanel(place: WorkspacePlace) {
             : heard === null
               ? {}
               : { document: <Recording itemId={heard.id} startAt={heard.at} /> })}
-          picture={own !== null || heard !== null ? { status: "none" } : picture}
+          picture={cited.isPending || own !== null || heard !== null ? { status: "none" } : picture}
         />
       </Suspense>
     ),

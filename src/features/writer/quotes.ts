@@ -80,21 +80,35 @@ export function showInText(editor: PlateEditor, range: TRange): void {
   editor.tf.focus();
   const drawn = editor.api.toDOMRange(range);
   if (drawn === undefined) return;
-  let scroller = drawn.startContainer.parentElement;
-  while (scroller !== null && !scrolls(scroller)) scroller = scroller.parentElement;
-  if (scroller === null) return;
-  const words = drawn.getBoundingClientRect();
-  // Words taller than the view start at its top.
-  const above = Math.max(0, (scroller.clientHeight - words.height) / 2);
-  scroller.scrollBy({ top: words.top - scroller.getBoundingClientRect().top - above });
+  // Everything that scrolls them, from the inside out: a wide table inside the page, then the page.
+  for (
+    let element = drawn.startContainer.parentElement;
+    element !== null;
+    element = element.parentElement
+  ) {
+    const { overflowX, overflowY, direction } = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    if (SCROLLS.has(overflowY) && element.scrollHeight > element.clientHeight) {
+      const words = drawn.getBoundingClientRect();
+      // Words taller than the view start at its top.
+      const above = Math.max(0, (element.clientHeight - words.height) / 2);
+      element.scrollBy({ top: words.top - box.top - above });
+    }
+    if (SCROLLS.has(overflowX) && element.scrollWidth > element.clientWidth) {
+      const words = drawn.getBoundingClientRect();
+      const left = words.left - box.left;
+      const right = words.right - box.right;
+      // Sideways only where they are out of sight; words wider than the view start at its start.
+      if (left < 0 || right > 0) {
+        const wide = words.width > element.clientWidth;
+        const start = direction === "rtl" ? right : left;
+        element.scrollBy({ left: wide ? start : (left + right) / 2 });
+      }
+    }
+  }
 }
 
-function scrolls(element: HTMLElement): boolean {
-  return (
-    element.scrollHeight > element.clientHeight &&
-    ["auto", "scroll"].includes(getComputedStyle(element).overflowY)
-  );
-}
+const SCROLLS = new Set(["auto", "scroll"]);
 
 /** The marks a deck's and a spreadsheet's plain text carries, which are not the student's words. */
 const SLIDE_MARK = /^\[slide \d+\] |^- |^\[notes\] /gmu;
@@ -116,26 +130,39 @@ export function quoteWords(kind: string, quote: string): string {
 /** Which of a slide's fields: its title, a point by its place, or its speaker notes. */
 export type SlideField = "title" | "notes" | number;
 
-/** The slide that holds the quoted words and the field they begin in; null where no slide holds them. */
-export function findInSlides(
-  content: SlidesContent,
-  quote: string,
-): { slide: number; field: SlideField } | null {
+/** Quoted words in a deck: their slide, the field they begin in, and where they stand in its text. */
+export interface SlideWords {
+  slide: number;
+  field: SlideField;
+  start: number;
+  end: number;
+}
+
+/** Where a deck holds the quoted words; null where no slide holds them. */
+export function findInSlides(content: SlidesContent, quote: string): SlideWords | null {
   for (const wanted of attempts(quoteWords("slides", quote))) {
     for (const [slide, { title, bullets, notes }] of content.slides.entries()) {
       const fields: [SlideField, string][] = [
-        ["title", bare(title)],
-        ...(bullets ?? []).map((bullet, at): [SlideField, string] => [at, bare(bullet)]),
-        ["notes", bare(notes ?? "")],
+        ["title", title],
+        ...bullets.map((bullet, at): [SlideField, string] => [at, bullet]),
+        ["notes", notes ?? ""],
       ];
-      const at = fields
-        .map(([, words]) => words)
+      // Each letter and digit of the slide, and where it stands.
+      const letters = fields.flatMap(([field, text]) =>
+        text
+          .split("")
+          .flatMap((letter, at) => (SPOKEN.test(letter) ? [{ letter, field, at }] : [])),
+      );
+      const at = letters
+        .map(({ letter }) => letter)
         .join("")
         .indexOf(wanted);
-      if (at < 0) continue;
-      let end = 0;
-      const found = fields.find(([, words]) => (end += words.length) > at);
-      if (found !== undefined) return { slide, field: found[0] };
+      const first = letters[at];
+      if (first === undefined) continue;
+      const last = letters
+        .slice(at, at + wanted.length)
+        .findLast(({ field }) => field === first.field);
+      return { slide, field: first.field, start: first.at, end: (last ?? first).at + 1 };
     }
   }
   return null;

@@ -24,7 +24,12 @@ export type SourcePagePicture =
       /** The passage's rectangle on the page, as fractions of it (top-left origin), drawn over it. */
       highlight?: SourcePassageArea | null | undefined;
     }
-  | { status: "failed"; onRetry?: (() => void) | undefined };
+  | {
+      status: "failed";
+      /** It is being tried again: Try again is busy, and keeps focus. */
+      retrying?: boolean | undefined;
+      onRetry?: (() => void) | undefined;
+    };
 
 /** A rectangle on a page as fractions of the page, top-left origin (eulen-backend `bbox`). */
 export interface SourcePassageArea {
@@ -119,7 +124,12 @@ export function SourcePanel({ title, page, quote, picture, action, document }: S
         <div className="eulen-source-panel-failed" role="alert">
           <p dir="auto">{intl.formatMessage({ id: "sourcePanel.pictureFailed" })}</p>
           {picture.onRetry ? (
-            <Button variant="outline" size="sm" onClick={picture.onRetry}>
+            <Button
+              variant="outline"
+              size="sm"
+              loading={picture.retrying === true}
+              onClick={picture.onRetry}
+            >
               {intl.formatMessage({ id: "sourcePanel.retry" })}
             </Button>
           ) : null}

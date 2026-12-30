@@ -435,6 +435,8 @@ async function selectionInView(page: Page): Promise<boolean> {
     const box = selection.getRangeAt(0).getBoundingClientRect();
     let top = 0;
     let bottom = window.innerHeight;
+    let left = 0;
+    let right = window.innerWidth;
     for (
       let element = selection.getRangeAt(0).startContainer.parentElement;
       element !== null;
@@ -444,8 +446,10 @@ async function selectionInView(page: Page): Promise<boolean> {
       const view = element.getBoundingClientRect();
       top = Math.max(top, view.top);
       bottom = Math.min(bottom, view.bottom);
+      left = Math.max(left, view.left);
+      right = Math.min(right, view.right);
     }
-    return box.top >= top && box.bottom <= bottom;
+    return box.top >= top && box.bottom <= bottom && box.left >= left && box.right <= right;
   });
 }
 
@@ -487,6 +491,53 @@ for (const [where, width] of [
     await expect
       .poll(() => page.evaluate(() => window.getSelection()?.toString()))
       .toContain("Paragraph 1.");
+    await expect.poll(() => selectionInView(page)).toBe(true);
+  });
+}
+
+for (const [language, quoted] of [
+  ["English", "Stomata close"],
+  ["Arabic", "تنغلق الثغور عند الجفاف"],
+] as const) {
+  test(`feedback's quote is brought into view across a table wider than the page, in ${language}`, async ({
+    page,
+    browserName,
+  }) => {
+    await guardFirefoxAriaReflection(page, browserName);
+    const student = await newStudent();
+    await putOnPlan(student, "plus");
+    const filler = language === "Arabic" ? "ورق" : "Leaf";
+    const paragraphs = Array.from({ length: 30 }, () => ({
+      type: "paragraph",
+      runs: [{ text: `${filler} `.repeat(20).trim() }],
+    }));
+    const row = Array.from({ length: 12 }, (_, at) => [{ text: at === 9 ? quoted : filler }]);
+    const response = await fetch(`${API}/v1/documents`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${student.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        kind: "doc",
+        title: "A wide table",
+        content: { blocks: [...paragraphs, { type: "table", rows: [row] }, ...paragraphs] },
+      }),
+    });
+    expect(response.status, await response.clone().text()).toBe(201);
+    const { id } = z.object({ id: z.uuid() }).parse(await response.json());
+    await page.setViewportSize({ width: 420, height: 800 });
+    await openApp(page, student, `/writer/${id}`);
+    await expect(editorOf(page)).toContainText(quoted);
+    await page.getByRole("button", { name: /^More for .*A wide table/ }).click();
+    await page.getByRole("menuitem", { name: "Feedback" }).click();
+    const panel = page.getByRole("region", { name: "Feedback" });
+    await panel.getByRole("textbox", { name: "Instructions (optional)" }).fill(`Quote: ${quoted}`);
+    await panel.getByRole("button", { name: "Get feedback" }).click();
+    const show = panel.getByRole("button", { name: "Show in document" });
+    await expect(show).toBeVisible({ timeout: 30_000 });
+    await show.dispatchEvent("click");
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(quoted);
     await expect.poll(() => selectionInView(page)).toBe(true);
   });
 }

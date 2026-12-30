@@ -96,4 +96,41 @@ describe("usePagePicture", () => {
       expect(result.current).toMatchObject({ status: "ready", src: "blob:page", width: 1275 }),
     );
   });
+
+  it("keeps the failure said, and busy, while it is tried again, and asks for a new address", async () => {
+    let addresses = 0;
+    /** What storage is still sending; it refuses every address until there is something. */
+    let sending: Promise<Response> | null = null;
+    fetched.mockImplementation((url) => {
+      if (url.startsWith("https://storage.")) {
+        return sending ?? Promise.resolve(new Response(null, { status: 403 }));
+      }
+      addresses += 1;
+      return Promise.resolve(
+        Response.json({
+          url: `${PICTURE}?signed=${addresses}`,
+          page: 14,
+          width: 1275,
+          height: 1650,
+        }),
+      );
+    });
+    const { result, seen } = pictureOf(CITATION);
+    await waitFor(
+      () => expect(result.current).toMatchObject({ status: "failed", retrying: false }),
+      {
+        timeout: 10_000,
+      },
+    );
+    const asked = addresses;
+    const { promise: picture, resolve: send } = Promise.withResolvers<Response>();
+    sending = picture;
+    seen.length = 0;
+    if (result.current.status === "failed") result.current.onRetry?.();
+    await waitFor(() => expect(result.current).toMatchObject({ status: "failed", retrying: true }));
+    await waitFor(() => expect(addresses).toBe(asked + 1));
+    send(new Response("picture"));
+    await waitFor(() => expect(result.current).toMatchObject({ status: "ready" }));
+    expect(new Set(seen)).toEqual(new Set(["failed", "ready"]));
+  }, 15_000);
 });

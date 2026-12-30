@@ -37,7 +37,7 @@ import {
   type SlidesContent,
   updateSlide,
 } from "./slides";
-import { findInSlides } from "./quotes";
+import { findInSlides, type SlideWords } from "./quotes";
 import "./slides.css";
 import { SLIDES_VIEWS } from "./SlidesView";
 import { SHORTCUTS } from "./Toolbar";
@@ -63,7 +63,7 @@ import { isComposing } from "../../lib/composing";
 /** Where focus goes after the render a change causes. */
 type FocusTarget =
   | { kind: "title" }
-  | { kind: "notes" }
+  | { kind: "words"; words: SlideWords }
   | { kind: "bullet"; index: number; caret: number | "end" }
   | { kind: "outline"; index: number };
 
@@ -84,6 +84,28 @@ function focusAt(field: HTMLInputElement | HTMLTextAreaElement | null | undefine
   field.focus();
   const at = caret ?? field.value.length;
   field.setSelectionRange(at, at);
+}
+
+/**
+ * Selects words in a field and brings them into sight. Focus brings the field itself; a long field
+ * scrolls inside itself, which a selection does not, so where its words stand is measured on a copy
+ * that ends with them.
+ */
+function selectIn(field: HTMLTextAreaElement | null | undefined, start: number, end: number) {
+  if (!field) return;
+  field.focus();
+  field.setSelectionRange(start, end);
+  if (field.scrollHeight <= field.clientHeight) return;
+  const copy = document.createElement("textarea");
+  copy.className = field.className;
+  copy.dir = field.dir;
+  copy.value = field.value.slice(0, end);
+  copy.tabIndex = -1;
+  copy.style.cssText = `position: absolute; visibility: hidden; overflow-y: scroll; block-size: 0; min-block-size: 0; inline-size: ${field.offsetWidth}px`;
+  field.after(copy);
+  const foot = copy.scrollHeight;
+  copy.remove();
+  field.scrollTop = foot - field.clientHeight / 2;
 }
 
 /** Shows and hides the deck's list of slides, as a document's toolbar does its outline. */
@@ -161,7 +183,11 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
 
   const land = (target: FocusTarget) => {
     if (target.kind === "title") titleRef.current?.focus();
-    else if (target.kind === "notes") notesRef.current?.focus();
+    else if (target.kind === "words") {
+      const { field, start, end } = target.words;
+      const fields = { title: titleRef.current, notes: notesRef.current };
+      selectIn(typeof field === "number" ? bulletRefs.current[field] : fields[field], start, end);
+    }
     // The list may be closed: its slide's title then takes the focus the list's entry would have.
     else if (target.kind === "outline") {
       (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
@@ -752,12 +778,8 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
       onShowQuote={(quote) => {
         const found = findInSlides(content, quote);
         if (found === null) return false;
-        // The words' own field takes focus, which brings it into view: now where its slide is the one
-        // shown, else once that slide is drawn.
-        const target: FocusTarget =
-          typeof found.field === "number"
-            ? { kind: "bullet", index: found.field, caret: 0 }
-            : { kind: found.field };
+        // Now where their slide is the one shown, else once that slide is drawn.
+        const target: FocusTarget = { kind: "words", words: found };
         if (found.slide === index) {
           land(target);
           return true;

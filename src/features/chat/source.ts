@@ -88,7 +88,7 @@ function revokeWithTheCache(queryClient: QueryClient) {
  * The picture of the page a citation quotes. A source with no page has none, so nothing is asked for it
  * (the backend answers `not_found` for every such citation). For one with a page, a place is held only
  * once the backend has said there is a picture, at that picture's size: a place that came to nothing
- * would read as a picture that vanished.
+ * would read as a picture that vanished. A failure stays said while it is tried again.
  */
 export function usePagePicture(citation: Citation | undefined): SourcePagePicture {
   const client = useApiClient();
@@ -102,7 +102,11 @@ export function usePagePicture(citation: Citation | undefined): SourcePagePictur
     queryFn: async ({ signal }) => {
       const image = await queryClient.fetchQuery(address);
       if (image === null) return null;
-      const blob = await client.readFromStorage(image.url, signal);
+      const blob = await client.readFromStorage(image.url, signal).catch((error: unknown) => {
+        // Storage may have refused the address itself: the next try asks for another.
+        void queryClient.invalidateQueries({ queryKey: address.queryKey, refetchType: "none" });
+        throw error;
+      });
       return { src: URL.createObjectURL(blob), width: image.width, height: image.height };
     },
     enabled,
@@ -112,7 +116,13 @@ export function usePagePicture(citation: Citation | undefined): SourcePagePictur
   // Read, never fetched, here: the picture's own query asks for it.
   const known = useQuery({ ...address, enabled: false }).data;
   if (!enabled) return { status: "none" };
-  if (picture.isError) return { status: "failed", onRetry: () => void picture.refetch() };
+  if (picture.isError || (picture.isPending && picture.errorUpdateCount > 0)) {
+    return {
+      status: "failed",
+      retrying: picture.isFetching,
+      onRetry: () => void picture.refetch(),
+    };
+  }
   if (picture.isPending) {
     return known
       ? { status: "loading", width: known.width, height: known.height }

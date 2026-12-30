@@ -15,7 +15,7 @@ Inside the frame's panel or sheet, under the source's title (which the frame dra
 
 ## API
 
-`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading", width, height } | { status: "ready", src, width?, height?, highlight? } | { status: "failed", onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08), `document?` (added 2026-12-10).
+`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading", width, height } | { status: "ready", src, width?, height?, highlight? } | { status: "failed", retrying?, onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08), `document?` (added 2026-12-10).
 
 - `highlight` (added 2026-12-10, `35-reader.md` §4.5): the passage's rectangle as fractions of the page, top-left origin (`CitationResponse.bbox`), drawn over the picture as a 2 px Royal Blue edge around a 16% Royal Blue tint, hidden from assistive technology (the quote is the text).
 - `document` (added 2026-12-10, `35-reader.md` §4.2): the student's own file, open at the passage (the Reader), in place of the picture. The panel becomes a column; the quote shows its first four lines; the document takes the height left, at least 24 rem.
@@ -27,13 +27,15 @@ Inside the frame's panel or sheet, under the source's title (which the frame dra
 | `none` | nothing: the source has no page (nothing is asked for), the backend has no picture of it, or it has not said yet |
 | `loading` | the backend has named a picture and it is on its way: a placeholder at that picture's proportions; "Loading the page" read once |
 | `ready` | the picture, named "Page 14 of {title}" |
-| `failed` | "Couldn't show this page." (an alert) with Try again; the quote stays |
+| `failed` | "Couldn't show this page." (an alert) with Try again, which is busy and keeps focus while it is tried; the quote stays |
 
 ## Behavior
 
 The picture comes from the screen as a `blob:` address (fetched with the bearer token, as profile pictures are, so the content policy is unchanged).
 
 **No place is held for a picture that may not exist** (2026-12-30). Until then the panel showed a placeholder while it asked, and took it away when the backend had none, which read as a picture that vanished; papers, most of what is cited, have no page and so no picture at all.
+
+**The student's own file never replaces a drawn picture:** the workspace shows none until the backend has said whose the source is.
 
 ## Motion
 
