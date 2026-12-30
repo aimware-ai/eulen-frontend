@@ -19,6 +19,8 @@ import { Route as Char123LocaleChar125PrivacyRouteImport } from './routes/{-$loc
 import { Route as Char123LocaleChar125PrivacyAndSecurityRouteImport } from './routes/{-$locale}/privacy-and-security'
 import { Route as Char123LocaleChar125ProductRouteImport } from './routes/{-$locale}/product'
 import { Route as Char123LocaleChar125TermsRouteImport } from './routes/{-$locale}/terms'
+import { Route as Char123LocaleChar125PrivacyVersionRouteImport } from './routes/{-$locale}/privacy_.$version'
+import { Route as Char123LocaleChar125TermsVersionRouteImport } from './routes/{-$locale}/terms_.$version'
 
 const Char123LocaleChar125RouteRoute =
   Char123LocaleChar125RouteRouteImport.update({
@@ -80,6 +82,18 @@ const Char123LocaleChar125TermsRoute =
     path: '/terms',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
+const Char123LocaleChar125PrivacyVersionRoute =
+  Char123LocaleChar125PrivacyVersionRouteImport.update({
+    id: '/privacy_/$version',
+    path: '/privacy/$version',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125TermsVersionRoute =
+  Char123LocaleChar125TermsVersionRouteImport.update({
+    id: '/terms_/$version',
+    path: '/terms/$version',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
@@ -92,6 +106,8 @@ export interface FileRoutesByFullPath {
   '/{-$locale}/product': typeof Char123LocaleChar125ProductRoute
   '/{-$locale}/terms': typeof Char123LocaleChar125TermsRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/privacy/$version': typeof Char123LocaleChar125PrivacyVersionRoute
+  '/{-$locale}/terms/$version': typeof Char123LocaleChar125TermsVersionRoute
 }
 export interface FileRoutesByTo {
   '/{-$locale}/$': typeof Char123LocaleChar125SplatRoute
@@ -103,6 +119,8 @@ export interface FileRoutesByTo {
   '/{-$locale}/product': typeof Char123LocaleChar125ProductRoute
   '/{-$locale}/terms': typeof Char123LocaleChar125TermsRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/privacy/$version': typeof Char123LocaleChar125PrivacyVersionRoute
+  '/{-$locale}/terms/$version': typeof Char123LocaleChar125TermsVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +134,8 @@ export interface FileRoutesById {
   '/{-$locale}/product': typeof Char123LocaleChar125ProductRoute
   '/{-$locale}/terms': typeof Char123LocaleChar125TermsRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/privacy_/$version': typeof Char123LocaleChar125PrivacyVersionRoute
+  '/{-$locale}/terms_/$version': typeof Char123LocaleChar125TermsVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,6 +150,8 @@ export interface FileRouteTypes {
     | '/{-$locale}/product'
     | '/{-$locale}/terms'
     | '/{-$locale}/'
+    | '/{-$locale}/privacy/$version'
+    | '/{-$locale}/terms/$version'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/{-$locale}/$'
@@ -141,6 +163,8 @@ export interface FileRouteTypes {
     | '/{-$locale}/product'
     | '/{-$locale}/terms'
     | '/{-$locale}'
+    | '/{-$locale}/privacy/$version'
+    | '/{-$locale}/terms/$version'
   id:
     | '__root__'
     | '/{-$locale}'
@@ -153,6 +177,8 @@ export interface FileRouteTypes {
     | '/{-$locale}/product'
     | '/{-$locale}/terms'
     | '/{-$locale}/'
+    | '/{-$locale}/privacy_/$version'
+    | '/{-$locale}/terms_/$version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -231,6 +257,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125TermsRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
+    '/{-$locale}/privacy_/$version': {
+      id: '/{-$locale}/privacy_/$version'
+      path: '/privacy/$version'
+      fullPath: '/{-$locale}/privacy/$version'
+      preLoaderRoute: typeof Char123LocaleChar125PrivacyVersionRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/terms_/$version': {
+      id: '/{-$locale}/terms_/$version'
+      path: '/terms/$version'
+      fullPath: '/{-$locale}/terms/$version'
+      preLoaderRoute: typeof Char123LocaleChar125TermsVersionRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
   }
 }
 
@@ -244,6 +284,8 @@ interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125ProductRoute: typeof Char123LocaleChar125ProductRoute
   Char123LocaleChar125TermsRoute: typeof Char123LocaleChar125TermsRoute
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
+  Char123LocaleChar125PrivacyVersionRoute: typeof Char123LocaleChar125PrivacyVersionRoute
+  Char123LocaleChar125TermsVersionRoute: typeof Char123LocaleChar125TermsVersionRoute
 }
 
 const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChildren =
@@ -259,6 +301,10 @@ const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChil
     Char123LocaleChar125ProductRoute: Char123LocaleChar125ProductRoute,
     Char123LocaleChar125TermsRoute: Char123LocaleChar125TermsRoute,
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
+    Char123LocaleChar125PrivacyVersionRoute:
+      Char123LocaleChar125PrivacyVersionRoute,
+    Char123LocaleChar125TermsVersionRoute:
+      Char123LocaleChar125TermsVersionRoute,
   }
 
 const Char123LocaleChar125RouteRouteWithChildren =

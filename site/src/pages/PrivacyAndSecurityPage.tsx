@@ -1,6 +1,8 @@
 import { Privacy } from "../components/privacy/Privacy";
+import { DAY_IN_FORCE } from "../legal-days";
+import { privacyUpdated, privacyWords } from "./legal-versions";
 import { longDate } from "./long-date";
-import { PRIVACY_EMAIL, PRIVACY_UPDATED, PRIVACY_WORDS } from "./privacy-words";
+import { PRIVACY_EMAIL } from "./privacy-words";
 import { SitePage, useSiteLocale } from "./SitePage";
 
 /**
@@ -12,9 +14,9 @@ export function PrivacyAndSecurityPage() {
   return (
     <SitePage>
       <Privacy
-        words={PRIVACY_WORDS[locale]}
+        words={privacyWords(locale, DAY_IN_FORCE)}
         email={PRIVACY_EMAIL}
-        updated={longDate(locale, PRIVACY_UPDATED)}
+        updated={longDate(locale, privacyUpdated(DAY_IN_FORCE))}
       />
     </SitePage>
   );

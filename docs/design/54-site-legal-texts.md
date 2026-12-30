@@ -71,7 +71,7 @@ Read on 2026-12-25, in Arabic. The laws behind the Privacy Policy are in `53` §
 | L1 | **Built** (`eulen-backend` #237). **A way to suspend or close an account** for a breach, with the reason sent and a review by a person. Backend | 15.2 and 15.5 |
 | L2 | **The notice is built** (`eulen-backend` #238); a new price at renewal only has to be checked before the first price change. **A way to email everyone** a notice 30 days before a change, and to move people to a new price only at their renewal. Backend and billing | 7.1, 14.2, 15.3 and 17.1 |
 | L3 | **A way to refund a payment the law says must be returned**. It can be done by hand in the payment provider's dashboard | 8.2 |
-| L4 | The version a person accepted stays readable: each published version is kept, with its date | 1.2, and `53` D1, which records the version |
+| L4 | **Built** (§9). The version a person accepted stays readable: each published version is kept, with its date | 1.2, and `53` D1, which records the version |
 | L5 | **Watched** (founders, 2026-12-27). Someone answers `support@eulen.ai` and `institutions@eulen.ai` | Both are named as ways to reach us |
 
 ## 7. Open points for the founders and counsel
@@ -119,3 +119,13 @@ Run on 2026-12-25, in Chromium, against the development server, on both texts in
 An early scan reported every link as too small: for a moment after loading, the development server drops the page's styles. The scan now waits for them.
 
 Not verified: nothing further in the browser: since 2026-12-26 the end-to-end suite covers both pages in Chromium, Firefox and WebKit, increased contrast was looked at, and an independent review read both texts in both languages and found no difference in meaning. Not owed for the site: a screen reader, a real phone, low-end frame times (`CLAUDE.md` §4.4). **No lawyer has read either text.**
+
+## 9. Versions
+
+Each version has its own address, `/terms/<day>` and `/privacy/<day>`, in both languages, from before it comes into force and for good. `/terms` and `/privacy` show the one in force, and say above the text which one is coming and which came before. A version's own page says how it stands to the one in force, and is kept out of search results.
+
+`site/src/legal-days.ts` lists the versions and names the one in force. The words files hold the first version and no longer change. `site/src/pages/legal-versions.ts` holds what each later version replaces, sentence by sentence, in the Terms, the Privacy Policy and Privacy and security.
+
+**Version of 2027-02-08** (founder decision, 2026-12-31): Eulen searches the web unless the person turns that off. Until then it does so only if they turn it on. The Terms promise 30 days' notice by email, so accounts are told by 8 January 2027 (`eulen-backend` `OPERATIONS.md`, "Telling every account about a change").
+
+**On the day**, `DAY_IN_FORCE` moves here and `VERSION` moves in `eulen-backend`, `eulen/accounts/consent.py`, the site first: people are asked to accept the version the site shows. Nothing else changes on the site.

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DAY_IN_FORCE, LEGAL_DAYS, LEGAL_PATHS, versionPath } from "../../site/src/legal-days";
 import { localePath, PAGES } from "../../site/src/locales";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 
@@ -80,6 +81,34 @@ for (const { path, lang, dir } of LANGUAGES.flatMap((language) =>
   });
 }
 
+for (const { lang, dir } of LANGUAGES)
+  for (const path of LEGAL_PATHS)
+    for (const day of LEGAL_DAYS) {
+      const address = localePath(lang, versionPath(path, day));
+      test(`${address} stays readable, leads to the text in force and fits a small phone`, async ({
+        page,
+        browserName,
+      }) => {
+        const errors = await watch(page);
+        await guardFirefoxAriaReflection(page, browserName);
+        await page.setViewportSize({ width: 320, height: 700 });
+        expect((await page.goto(address))?.status()).toBe(200);
+        await page.waitForFunction(() => !("$_TSR" in window));
+        await expect(page.locator("html")).toHaveAttribute("dir", dir);
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+        const inForce = page.locator(`.legal-version a[href="${localePath(lang, path)}"]`);
+        await expect(inForce).toHaveCount(day === DAY_IN_FORCE ? 0 : 1);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+        expect(await page.evaluate(() => window.siteViolations)).toEqual([]);
+        expect(errors).toEqual([]);
+        expect(await wcagViolations(page)).toEqual([]);
+      });
+    }
+
 test("no page widens past a small phone's screen, in either language", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const { lang } of LANGUAGES)
@@ -94,7 +123,16 @@ test("no page widens past a small phone's screen, in either language", async ({ 
 });
 
 test("an address with no page is a 404, the page that says so included", async ({ request }) => {
-  for (const path of ["/en", "/fr", "/ar/x", "/missing", "/404", "/404.html", "/ar/404"]) {
+  for (const path of [
+    "/en",
+    "/fr",
+    "/ar/x",
+    "/missing",
+    "/404",
+    "/404.html",
+    "/ar/404",
+    "/terms/2026-01-01",
+  ]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(response.headers()["cache-control"], path).toBe("no-store");

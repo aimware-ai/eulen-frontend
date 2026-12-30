@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { LEGAL_DAYS, LEGAL_PATHS, versionPath } from "./src/legal-days.ts";
 import { localePath, NOT_FOUND_PATH, PAGES } from "./src/locales.ts";
 
 /**
@@ -18,6 +19,9 @@ export default defineConfig({
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
       pages: LANGUAGES.flatMap((locale) => [
         ...PAGES.map((path) => ({ path: localePath(locale, path) })),
+        ...LEGAL_PATHS.flatMap((path) =>
+          LEGAL_DAYS.map((day) => ({ path: localePath(locale, versionPath(path, day)) })),
+        ),
         {
           path: localePath(locale, NOT_FOUND_PATH),
           prerender: { outputPath: `${localePath(locale, NOT_FOUND_PATH)}.html` },

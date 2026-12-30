@@ -46,8 +46,8 @@ export interface LegalWords {
 
 const PLACEHOLDER = /(\{#?[\w-]+\})/;
 
-/** A number and the space after it, so the words that follow are read and copied apart from it. */
-const spaced = (figure: string) => `${figure} `;
+/** Words and the space after them, so what follows is read and copied apart from them. */
+const spaced = (words: string) => `${words} `;
 
 /** A clause's address: its section's, and its place there (`paying-3`). */
 export const clauseId = (section: string, position: number) => `${section}-${position + 1}`;
@@ -56,6 +56,8 @@ export interface LegalTextProps {
   words: LegalWords;
   /** The version's day, already formatted for the language. */
   version: string;
+  /** How this version stands to the others, each with where to read the one it speaks of. */
+  notes: readonly { text: string; link: { label: string; href: string } }[];
   /** A number in the language's digits. */
   number: (value: number) => string;
 }
@@ -65,7 +67,7 @@ export interface LegalTextProps {
  * Terms. Its title and version, then numbered sections of numbered clauses, each with an address so that
  * support can point to it, with the contents beside them (a closed row above when narrow).
  */
-export function LegalText({ words, version, number }: LegalTextProps) {
+export function LegalText({ words, version, notes, number }: LegalTextProps) {
   const heading = useId();
   const ids = useMemo(() => words.sections.map((section) => section.id), [words]);
   const current = useCurrentPart(ids);
@@ -112,6 +114,14 @@ export function LegalText({ words, version, number }: LegalTextProps) {
         </div>
         <div className="legal-version">
           <p>{sentence(words.version)}</p>
+          {notes.map(({ text, link }) => (
+            <p key={link.href}>
+              {spaced(text)}
+              <a className="legal-link" href={link.href}>
+                {link.label}
+              </a>
+            </p>
+          ))}
           <p>{words.governs}</p>
         </div>
       </header>

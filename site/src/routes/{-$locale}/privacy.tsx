@@ -5,5 +5,5 @@ import { PrivacyPolicyPage } from "../../pages/LegalPages";
 
 export const Route = createFileRoute("/{-$locale}/privacy")({
   head: ({ params }) => pageHead("/privacy", localeOf(params.locale) ?? "en"),
-  component: PrivacyPolicyPage,
+  component: () => <PrivacyPolicyPage />,
 });

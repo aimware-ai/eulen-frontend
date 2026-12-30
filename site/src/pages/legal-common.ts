@@ -7,9 +7,28 @@ import { PRIVACY_EMAIL } from "./privacy-words";
  * company and "Eulen" is the service. The founders approved both on 2026-12-26.
  */
 
-/** The version's day: what a person accepts at sign-up is this version (founder decision, 2026-12-25), and
- * the backend's version in force is the same day. The last clauses were decided on 2026-12-26. */
-export const LEGAL_VERSION = new Date(Date.UTC(2026, 11, 26));
+/** What a text says of its other versions, above it (docs/design/54-site-legal-texts.md §9). */
+export const VERSION_WORDS: Record<
+  SiteLocale,
+  Record<"coming" | "earlier" | "notYet" | "replaced" | "read" | "inForce", string>
+> = {
+  en: {
+    coming: "A new version takes effect on {date}.",
+    earlier: "This version replaced that of {date}.",
+    notYet: "This version takes effect on {date}. Until then, another version applies.",
+    replaced: "This version, of {date}, no longer applies.",
+    read: "Read that version",
+    inForce: "Read the version in force",
+  },
+  ar: {
+    coming: "تسري نسخة جديدة من {date}.",
+    earlier: "حلّت هذه النسخة محل نسخة {date}.",
+    notYet: "تسري هذه النسخة من {date}. وحتى ذلك اليوم تسري نسخة أخرى.",
+    replaced: "لم تعد هذه النسخة، المؤرخة في {date}، سارية.",
+    read: "اقرأ تلك النسخة",
+    inForce: "اقرأ النسخة السارية",
+  },
+};
 
 /** The company's registered details, as the founders gave them on 2026-12-25. */
 export const COMPANY: Record<SiteLocale, readonly LegalRow[]> = {
