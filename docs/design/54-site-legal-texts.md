@@ -124,7 +124,7 @@ Not verified: nothing further in the browser: since 2026-12-26 the end-to-end su
 
 Each version has its own address, `/terms/<day>` and `/privacy/<day>`, in both languages, from before it comes into force and for good. `/terms` and `/privacy` show the one in force, and say above the text which one is coming and which came before. A version's own page says how it stands to the one in force, and is kept out of search results.
 
-`site/src/legal-days.ts` lists the versions and names the one in force. The words files hold the first version and no longer change. `site/src/pages/legal-versions.ts` holds what each later version replaces, sentence by sentence, in the Terms, the Privacy Policy and Privacy and security.
+`site/src/legal-days.ts` lists the versions and names the one in force. The words files hold the first version and no longer change. `site/src/pages/legal-changes.ts` holds what each later version replaces, sentence by sentence, in the Terms, the Privacy Policy and Privacy and security.
 
 **Version of 2027-02-08** (founder decision, 2026-12-31): Eulen searches the web unless the person turns that off. Until then it does so only if they turn it on. The Terms promise 30 days' notice by email, so accounts are told by 8 January 2027 (`eulen-backend` `OPERATIONS.md`, "Telling every account about a change").
 

@@ -1,6 +1,6 @@
 /**
  * The versions of the Terms and the Privacy Policy, each named by the day it came or comes into force
- * (docs/design/54-site-legal-texts.md §9), oldest first. What each says is in `pages/legal-versions.ts`.
+ * (docs/design/54-site-legal-texts.md §9), oldest first. What each says is in `pages/legal-changes.ts`.
  */
 export const LEGAL_DAYS = ["2026-12-26", "2027-02-08"] as const;
 export type LegalDay = (typeof LEGAL_DAYS)[number];

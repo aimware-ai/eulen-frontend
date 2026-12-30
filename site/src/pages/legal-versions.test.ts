@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DAY_IN_FORCE, LEGAL_DAYS, LEGAL_PATHS } from "../legal-days";
-import { CHANGES, legalWords, privacyWords } from "./legal-versions";
+import { CHANGES } from "./legal-changes";
+import { legalWords } from "./legal-versions";
+import { privacyWords } from "./privacy-versions";
 
 const LOCALES = ["en", "ar"] as const;
 const DOCUMENTS = [...LEGAL_PATHS, "/privacy-and-security"] as const;

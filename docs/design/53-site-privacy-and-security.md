@@ -107,7 +107,7 @@ Each sentence about the product was checked in the code. Where the code does les
 | A card set, an exam date, a rating are really deleted; an export file goes after 7 days | backend | Said |
 | An administrator sees email, activation time, actions and credits used; each export is recorded | `eulen/accounts/institution_admin.py` | Said in full, as I7 requires |
 | Payment events are stored as the payment company sends them | `eulen/billing/models.py` | "can include … the kind of card, and its last four digits" |
-| Web search is off until the person turns it on | `eulen/accounts/models.py` | Said |
+| Web search is off until the person turns it on. From the version of 2027-02-08 it is on, once they accept that version, unless they turn it off (`54` §9) | `eulen/accounts/models.py` | Said, each version its own |
 | File links last 300 seconds, after an ownership check | `config/base.py` | "a few minutes" |
 | No cookies, no advertising or tracking code, no location, camera, microphone or browser notifications | the app and the site | Said |
 

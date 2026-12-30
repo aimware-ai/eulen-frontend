@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DAY_IN_FORCE, LEGAL_DAYS } from "../legal-days";
 import { PAGES } from "../locales";
 import { pageHead, versionHead } from "./head";
 
@@ -24,15 +25,21 @@ describe("pageHead", () => {
 });
 
 describe("versionHead", () => {
-  it("names the version, in the language's own date, and keeps search engines to the one in force", () => {
+  it("names the version, in the language's own date, and keeps it out of search results", () => {
     expect(versionHead("/terms", "2027-02-08", "en")).toMatchObject({
       meta: [
         { title: "Terms (February 8, 2027) | Eulen" },
         {},
         { name: "robots", content: "noindex" },
       ],
-      links: [{ rel: "canonical", href: "https://eulen.ai/terms/2027-02-08" }],
     });
     expect(versionHead("/terms", "2027-02-08", "ar").meta[0]?.title).toMatch(/٢٠٢٧/);
+  });
+
+  it.each(LEGAL_DAYS)("gives %s its own address, or the text's while it is in force", (day) => {
+    const address = day === DAY_IN_FORCE ? "/ar/terms" : `/ar/terms/${day}`;
+    expect(versionHead("/terms", day, "ar").links).toEqual([
+      { rel: "canonical", href: `https://eulen.ai${address}` },
+    ]);
   });
 });

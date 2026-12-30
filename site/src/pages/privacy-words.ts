@@ -24,7 +24,7 @@ import type { SiteLocale } from "../locales";
 /** The address people write to about their data (founder decision, 2026-12-25). */
 export const PRIVACY_EMAIL = "privacy@eulen.ai";
 
-/** The day these words are from. A later version of the legal texts changes them (legal-versions.ts). */
+/** The day these words are from. A later version of the legal texts changes them (legal-changes.ts). */
 export const PRIVACY_UPDATED = new Date(Date.UTC(2026, 11, 25));
 
 export const PRIVACY_WORDS: Record<SiteLocale, PrivacyWords> = {

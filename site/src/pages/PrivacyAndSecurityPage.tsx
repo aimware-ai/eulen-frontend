@@ -1,6 +1,6 @@
 import { Privacy } from "../components/privacy/Privacy";
 import { DAY_IN_FORCE } from "../legal-days";
-import { privacyUpdated, privacyWords } from "./legal-versions";
+import { privacyUpdated, privacyWords } from "./privacy-versions";
 import { longDate } from "./long-date";
 import { PRIVACY_EMAIL } from "./privacy-words";
 import { SitePage, useSiteLocale } from "./SitePage";
