@@ -1089,16 +1089,7 @@ export function ChatComposer({
   ) : unverified && me !== undefined ? (
     <UnverifiedBanner email={me.email} />
   ) : barrier !== null && !limited ? (
-    <Banner
-      tone="failure"
-      action={barrier.code === "exceeds_window" ? limitAction(barrier) : undefined}
-    >
-      {creditState !== null
-        ? t(CREDIT_WORDS[creditState] ?? "billing.confirming.credits")
-        : barrier.code === "exceeds_window" && barrier.overage
-          ? t("chat.limit.exceeds")
-          : barrier.message}
-    </Banner>
+    <Banner tone="failure">{barrier.message}</Banner>
   ) : (
     <Banner tone={returnNotice === "cancelled" ? "info" : null}>
       {returnNotice === "cancelled" ? t("billing.cancelled") : null}

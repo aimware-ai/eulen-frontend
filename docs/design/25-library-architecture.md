@@ -103,7 +103,7 @@ The student presses Connect; the client asks for `authorize_url` (https only) an
 
 ### 7.4 Refusals and their words
 
-A refusal is shown in the backend's own message, and in general words where it sent none (`failureToast`, `src/features/chat/failures.ts`; for a file on its way, `src/features/attachments/failures.ts`, which also words each ingest `error_reason`). The codes a Library route can return: `attachment_rejected`, `attachment_too_large` (with the cap), `storage_full` (with the allowance), `email_unverified`, the credit refusals (`window_exhausted` with its reset in the student's time and, beyond today, day; `free_allowance_exhausted`; `too_many_actions`; `cost_ceiling_reached`; `exceeds_window`), `rate_limited`, `not_found`, `scope_unavailable`, `provider_unavailable`. `storage_full` can also answer bringing a removed file back, since a removed one takes no room (2026-12-25).
+A refusal is shown in the backend's own message, and in general words where it sent none (`failureToast`, `src/features/chat/failures.ts`; for a file on its way, `src/features/attachments/failures.ts`, which also words each ingest `error_reason`). The codes a Library route can return: `attachment_rejected`, `attachment_too_large` (with the cap), `storage_full` (with the allowance), `email_unverified`, the credit refusals (`window_exhausted` with its reset in the student's time and, beyond today, day; `free_allowance_exhausted`; `too_many_actions`; `cost_ceiling_reached`), `rate_limited`, `not_found`, `scope_unavailable`, `provider_unavailable`. `storage_full` can also answer bringing a removed file back, since a removed one takes no room (2026-12-25).
 
 ### 7.5 Exports
 

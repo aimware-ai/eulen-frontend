@@ -11,6 +11,7 @@ import {
   providerScript,
   type Session,
   storedThread,
+  turnEnded,
 } from "./backend";
 
 /**
@@ -350,6 +351,7 @@ test("a refused message comes back to the composer, with why", async ({ page }) 
   await openApp(page, student);
   await send(page, "The free one");
   await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await turnEnded(student, threadIdOf(page));
 
   await send(page, "One more, please");
   // The words are back where the student typed them, and the refusal is said beside them.

@@ -92,7 +92,7 @@ Each submitted card is `{card_id, answer?, correct?, confident?}`: `answer` for 
 ### 6.3 Refusals and their words
 
 - `invalid_scope` (400) on a write: the backend's own message, in the account's language, under the control that sent it.
-- Generation: `window_exhausted`, `cost_ceiling_reached` (with `reset_at`), `exceeds_window`, `free_allowance_exhausted`, `not_entitled`, `too_many_actions`, `rate_limited`: the backend's message where it sent one, with a link to Plan and usage; the catalog's words otherwise (B §9).
+- Generation: `window_exhausted`, `cost_ceiling_reached` (with `reset_at`), `free_allowance_exhausted`, `not_entitled`, `too_many_actions`, `rate_limited`: the backend's message where it sent one, with a link to Plan and usage; the catalog's words otherwise (B §9).
 - `not_found` on a set or an attempt: said in place ("This set isn't here"), with a way back to the list.
 - Network and timeout: in place, Try again, the reference (`X-Correlation-ID`) copyable.
 
@@ -108,7 +108,7 @@ Made by a subagent in `eulen-backend` (branch `feat/flashcards`), reviewed by th
 6. **Checking one answer** without recording it, so feedback is immediate and the grading rule stays on the server.
 7. **The due queue and saving across sets**: `GET /v1/card-reviews/due`, `POST /v1/card-reviews`.
 8. **Generating from an answer** (`source: "message"`): an answer in a thread the student can read.
-9. **`card_sets`** and **`card_generation`** in the capability matrix: writing and studying sets is on every plan; making one from material reserves a model call (`Action.WRITER_DRAFT`), which Idle's plan does not include, so `card_generation` is computed by the same `permits` rule that refuses it (found against the real backend: an Idle student's generation was refused `not_entitled`).
+9. **`card_sets`** and **`card_generation`** in the capability matrix: writing and studying sets is on every plan; making one from material is a metered model call (`Action.WRITER_DRAFT`), which Idle's plan does not include, so `card_generation` is computed by the same `permits` rule that refuses it (found against the real backend: an Idle student's generation was refused `not_entitled`).
 
 ## 7. Scheduling
 

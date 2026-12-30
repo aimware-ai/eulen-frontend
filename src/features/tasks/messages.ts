@@ -186,7 +186,7 @@ const en = {
   "tasks.run.failure.target_lost": "Couldn’t find what this task watches on the page",
   "tasks.run.failure.target_removed": "The page is gone",
   "tasks.run.failure.not_attempted": "The page couldn’t be checked this time",
-  "tasks.run.failure.window_full": "Skipped: your allowance couldn’t cover it then",
+  "tasks.run.failure.window_full": "Skipped: your allowance was used up then",
   "tasks.run.failure.allowance_exhausted": "Skipped: your allowance for checks was used up",
   "tasks.run.failure.schedule_invalid":
     "Paused: its schedule can’t continue safely. Change it to start again.",
@@ -384,7 +384,7 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.run.failure.target_lost": "تعذّر العثور على ما تتابعه هذه المهمة في الصفحة",
   "tasks.run.failure.target_removed": "لم تعد الصفحة موجودة",
   "tasks.run.failure.not_attempted": "تعذّر التحقق من الصفحة هذه المرة",
-  "tasks.run.failure.window_full": "تخطّت: لم يكفِ رصيدك حينها",
+  "tasks.run.failure.window_full": "تخطّت: كان رصيدك قد نفد حينها",
   "tasks.run.failure.allowance_exhausted": "تخطّت: نفد رصيدك المخصص لعمليات التحقق",
   "tasks.run.failure.schedule_invalid": "أُوقفت: لا يمكن أن يستمر جدولها بأمان. غيّره لتبدأ من جديد.",
   "tasks.run.failure.not_entitled": "تخطّت: لم تكن خطتك تشمل المهام حينها",

@@ -10,6 +10,7 @@ import {
   recordApi,
   type Session,
   storedThread,
+  turnEnded,
 } from "./backend";
 import {
   apiCall,
@@ -101,6 +102,7 @@ test("1. an Idle student's second message is refused; they pay for Plus yearly, 
   await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   const thread = page.url();
+  await turnEnded(student, thread.split("/").at(-1) ?? "");
 
   // The second message is Idle's limit: the composer says so, with "See plans".
   const words = `And another question (${randomUUID()})`;

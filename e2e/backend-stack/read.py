@@ -27,10 +27,10 @@ leaves what an upload and a cited turn leave, through the backend's own function
   `require_room` admits its size, as `POST /v1/library/items` does.
 - **The Library item**: the row `POST /v1/library/items` inserts (`kind` upload, `pending`, `mime`,
   `bytes`, `sha256`, `storage_key`, the title cut to `MAX_TITLE_CHARACTERS`), **written directly**:
-  that route also reserves credits and enqueues the ingestion job, and has no function of its own
-  beneath it. Then `LibraryStore.claim` (`processing`), the stored bytes read back and checked
-  against their digest as the ingestor does, and `LibraryStore.mark_ready` (`ready`, the engine,
-  `page_count`, `ingested_at`) — the ingestion worker's own store.
+  that route also admits the upload against the allowance and enqueues the ingestion job, and has
+  no function of its own beneath it. Then `LibraryStore.claim` (`processing`), the stored bytes read
+  back and checked against their digest as the ingestor does, and `LibraryStore.mark_ready`
+  (`ready`, the engine, `page_count`, `ingested_at`) — the ingestion worker's own store.
 - **What Docling would have read is the one thing stood in for.** Each page's text layer is read by
   PDFium (`pypdfium2`, a base dependency, the reader `knowledge/external/pdf.py` reads a PDF's text
   layer with) as one block per page, its lines joined, addressed by the union of its characters' boxes
