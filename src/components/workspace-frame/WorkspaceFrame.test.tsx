@@ -279,9 +279,8 @@ describe("WorkspaceFrame, narrow", () => {
     setViewport({ railBeside: true, panelBeside: false });
     renderIn(<Workspace withPanel />);
     const sheet = await screen.findByRole("dialog", { name: "Source" });
-    expect(
-      within(sheet).getByRole("heading", { level: 2, name: "Campbell Biology" }),
-    ).toHaveFocus();
+    const heading = within(sheet).getByRole("heading", { level: 2, name: "Campbell Biology" });
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(within(sheet).getByText("Water moves across the membrane.")).toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
