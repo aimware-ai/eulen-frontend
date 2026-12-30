@@ -8,11 +8,15 @@ const MAX_PAUSE_MS = 10_000;
 /**
  * Whether a failure says that what was asked for is still being made, or is waiting its turn: our own
  * time limit passed, or the backend said `too_many_actions`, its answer both to a key it is still
- * answering and to a student with as many things running as may run at once. Both end by themselves.
+ * answering and to a student with as many things running as may run at once, or `rate_limited`, which
+ * it says of any request, before reading its key. All three end by themselves.
  */
 export function isStillAtWork(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  return error.kind === "timeout" || (error.kind === "http" && error.code === "too_many_actions");
+  if (error.kind === "timeout") return true;
+  return (
+    error.kind === "http" && (error.code === "too_many_actions" || error.code === "rate_limited")
+  );
 }
 
 /**
@@ -46,7 +50,8 @@ export async function untilAnswered<T>(
     } catch (error) {
       if (!stillAtWork(error) || now() - started >= patienceMs) throw error;
       onWaiting?.();
-      await wait(pause, signal);
+      const asked = error instanceof ApiError ? (error.retryAfterMs ?? 0) : 0;
+      await wait(Math.max(pause, asked), signal);
       pause = Math.min(pause * 2, MAX_PAUSE_MS);
     }
   }

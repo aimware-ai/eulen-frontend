@@ -499,6 +499,11 @@ describe("a document", () => {
     expect(
       await within(panel).findByText(/^Your suggestion isn’t ready yet\./),
     ).toBeInTheDocument();
+    // The panel with the way to stop stays in reach, and the shortcut asks for nothing more.
+    expect(screen.getByRole("button", { name: "History" })).toBeDisabled();
+    const asks = calls("POST", `/v1/documents/${DOC}/proposals`).length;
+    await userEvent.type(within(panel).getByRole("textbox"), "{Control>}{Enter}{/Control}");
+    expect(calls("POST", `/v1/documents/${DOC}/proposals`)).toHaveLength(asks);
     await userEvent.click(within(panel).getByRole("button", { name: "Stop waiting" }));
     expect(await within(panel).findByRole("button", { name: "Close" })).toBeEnabled();
     expect(within(panel).queryByRole("alert")).toBeNull();
@@ -511,6 +516,44 @@ describe("a document", () => {
     );
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(1);
+  });
+
+  it("asks for a new suggestion where the one kept for the same ask was discarded since", async () => {
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document()));
+    on("GET", `/v1/documents/${DOC}/proposals`, () => json(200, []));
+    const suggestion = (status: string) => ({
+      id: PROPOSAL,
+      document_id: DOC,
+      status,
+      instruction: "Make it clearer",
+      target: null,
+      base_version: 3,
+      content: { blocks: [{ type: "paragraph", runs: [{ text: "Clearer words." }] }] },
+      created_at: "2026-12-10T09:05:00Z",
+    });
+    const answers = [
+      () => json(429, { error: { code: "too_many_actions", message: null } }),
+      () => json(201, suggestion("discarded")),
+      () => json(201, suggestion("proposed")),
+    ];
+    on("POST", `/v1/documents/${DOC}/proposals`, () => answers.shift()?.() ?? json(500, null));
+    serveCapabilities(true);
+    setup(Open, `/writer/${DOC}`);
+    await screen.findByRole("textbox", { name: "Document text" });
+    await userEvent.click(screen.getByRole("button", { name: "Ask Eulen" }));
+    const panel = await screen.findByRole("region", { name: "Ask Eulen for a change" });
+    await userEvent.type(within(panel).getByRole("textbox"), "Make it clearer");
+    await userEvent.click(within(panel).getByRole("button", { name: "Ask" }));
+    await userEvent.click(await within(panel).findByRole("button", { name: "Stop waiting" }));
+    await within(panel).findByRole("button", { name: "Close" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Ask" }));
+    expect(await screen.findByRole("region", { name: "Eulen’s suggestion" })).toBeInTheDocument();
+    const keys = calls("POST", `/v1/documents/${DOC}/proposals`).map(([, init]) =>
+      new Headers(init?.headers).get("Idempotency-Key"),
+    );
+    expect(keys).toHaveLength(3);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it("offers a spreadsheet's waiting suggestion only to discard, once the plan cannot edit spreadsheets", async () => {

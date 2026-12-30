@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Fragment, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
@@ -22,6 +23,8 @@ const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
   dismiss: vi.fn<() => void>(),
 });
 vi.mock("../../components/toast/toast", () => ({ toast }));
+
+vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
 
 const { FeedbackPanel, useAskingFeedback } = await import("./FeedbackPanel");
 const { WriterI18n } = await import("./WriterI18n");
@@ -116,6 +119,19 @@ const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "
 const bodyOf = (init: RequestInit | undefined): unknown =>
   JSON.parse(typeof init?.body === "string" ? init.body : "null");
 
+/** The screen, which can be left and come back to. */
+function Visits({ children }: { children: ReactNode }) {
+  const [visit, setVisit] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setVisit(visit + 1)}>
+        Leave and come back
+      </button>
+      <Fragment key={visit}>{children}</Fragment>
+    </>
+  );
+}
+
 function setup({
   flush = () => Promise.resolve(true),
   onShowQuote = () => true,
@@ -134,7 +150,7 @@ function setup({
     },
     language: () => locale,
   });
-  function Panel() {
+  function Area() {
     const asking = useAskingFeedback(DOC, flush);
     return (
       <FeedbackPanel
@@ -149,7 +165,9 @@ function setup({
     routeTree: createRootRoute({
       component: () => (
         <WriterI18n>
-          <Panel />
+          <Visits>
+            <Area />
+          </Visits>
         </WriterI18n>
       ),
     }),
@@ -281,6 +299,19 @@ describe("feedback on a document", () => {
     expect(await screen.findByText("A clear start.", {}, { timeout: 5_000 })).toBeInTheDocument();
     const keys = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
     expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("stays on its way when the editing area starts afresh, and is neither lost nor asked for twice", async () => {
+    answer = () => json(429, { error: { code: "too_many_actions", message: null } });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await screen.findByText(/^Your feedback isn’t ready yet\./);
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    expect(await screen.findByText(/^Your feedback isn’t ready yet\./)).toBeInTheDocument();
+    answer = () => json(201, feedback());
+    expect(await screen.findByText("A clear start.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    const keys = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
     expect(new Set(keys).size).toBe(1);
   });
 

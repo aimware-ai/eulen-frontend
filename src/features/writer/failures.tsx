@@ -25,7 +25,6 @@ const LIMIT_CODES = new Set([
   "window_exhausted",
   "cost_ceiling_reached",
   "free_allowance_exhausted",
-  "rate_limited",
 ]);
 
 export function askFailureOf(error: unknown): AskFailure {

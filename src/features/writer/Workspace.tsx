@@ -88,8 +88,6 @@ export interface AreaProps<C> {
   onProposal: (event: ProposalEvent) => void;
   /** A conflict is being settled: the content is not edited meanwhile, as `reset` would drop it. */
   settling: boolean;
-  /** Asking Eulen started or ended. */
-  onAsking: (asking: boolean) => void;
   /** The plan cannot edit this kind (A §17.1): it is shown, never edited. */
   locked: boolean;
 }
@@ -108,7 +106,6 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
     stale,
     onProposal,
     settling,
-    onAsking,
     locked,
   } = props;
   const { kind } = editor;
@@ -117,7 +114,8 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   const client = useApiClient();
   const queryClient = useQueryClient();
   const capabilities = useCapabilities().data;
-  const asking = useAsking();
+  const asking = useAsking("suggestion", document.id);
+  const { stop: stopAsking, clear: forgetFailure } = asking;
   const [reviewBusy, setReviewBusy] = useState(false);
   // The chosen entry, by its latest revision: entries are rebuilt as pages load, so an object would go stale.
   const [selected, setSelected] = useState<string | null>(null);
@@ -142,22 +140,37 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   );
 
   const ask = async (instruction: string, target: EditTarget, sources: readonly string[]) => {
-    onAsking(true);
     const made = await asking.run({
       flush: () => autosave.flush(),
       asked: () => JSON.stringify([autosave.currentVersion(), instruction, target, sources]),
       send: (key, signal) =>
         askForChange(client, document.id, { instruction, target, sources }, key, signal),
+      // Applied or discarded already, found among those still waiting for a decision.
+      spent: (suggestion) => suggestion.status !== "proposed",
     });
-    onAsking(false);
     if (made === null) return;
     if (kind.parse(made.content) === null) {
-      asking.setFailure({ kind: "failed", reference: null });
+      asking.fail({ kind: "failed", reference: null });
       return;
     }
     onProposal({ kind: "made", proposal: made });
     setPanel(null);
   };
+
+  // A suggestion is for the text it was asked about, on this screen: once that is gone nothing waits
+  // for it, and it is found among those still waiting for a decision.
+  useEffect(
+    () => () => {
+      stopAsking();
+      forgetFailure();
+    },
+    [stopAsking, forgetFailure],
+  );
+  // Found there first, it is under review already.
+  const reviewing = proposal !== null;
+  useEffect(() => {
+    if (reviewing) stopAsking();
+  }, [reviewing, stopAsking]);
 
   /**
    * The revision the document stands at now: read just before a suggestion is applied or a version

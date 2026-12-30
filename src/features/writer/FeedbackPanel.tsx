@@ -39,13 +39,13 @@ const LEVELS = {
 } as const satisfies Record<FeedbackLevel, readonly [string, BadgeVariant]>;
 
 /**
- * Asking for feedback, kept above the panel so closing it neither loses the answer nor asks twice. The
- * document is saved first, and stays open to be written in: the answer says which version it read.
+ * Asking for feedback. The document is saved first, and stays open to be written in: the answer says
+ * which version it read.
  */
 export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { busy, waiting, failure, run } = useAsking();
+  const { busy, waiting, failure, run, clear } = useAsking("feedback", documentId);
 
   const ask = async (wanted: FeedbackAsk): Promise<string | null> => {
     const given = await run({
@@ -60,7 +60,7 @@ export function useAskingFeedback(documentId: string, flush: () => Promise<boole
     ]);
     return given.id;
   };
-  return { busy, waiting, failure, ask };
+  return { busy, waiting, failure, ask, clear };
 }
 
 /** What the feedback should go by: the work's instructions and its rubric, both optional. */
@@ -314,7 +314,7 @@ export function FeedbackPanel({
         </Button>
       </div>
     );
-  } else if (shown === null || again || asking.busy) {
+  } else if (shown === null || again || asking.busy || asking.failure !== null) {
     body = (
       <AskForm
         last={all[0] ?? null}
@@ -323,17 +323,21 @@ export function FeedbackPanel({
         failure={asking.failure}
         onAsk={(wanted) =>
           void asking.ask(wanted).then((given) => {
-            if (given === null) {
-              setAgain(true);
-              return;
-            }
+            if (given === null) return;
             setChosen(given);
             setAgain(false);
             // The form is gone with the button that had focus: reading starts at the panel's heading.
             requestAnimationFrame(() => heading.current?.focus());
           })
         }
-        onBack={shown === null || asking.busy ? null : () => setAgain(false)}
+        onBack={
+          shown === null || asking.busy
+            ? null
+            : () => {
+                setAgain(false);
+                asking.clear();
+              }
+        }
       />
     );
   } else {

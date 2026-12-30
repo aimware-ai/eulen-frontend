@@ -5,6 +5,14 @@ import { isStillAtWork, untilAnswered } from "./untilAnswered";
 const busy = () =>
   new ApiError("busy", { kind: "http", status: 429, code: "too_many_actions", retryable: false });
 const timedOut = () => new ApiError("timeout", { kind: "timeout", retryable: true });
+const tooOften = () =>
+  new ApiError("slow down", {
+    kind: "http",
+    status: 429,
+    code: "rate_limited",
+    retryable: true,
+    retryAfterMs: 45_000,
+  });
 const refused = () =>
   new ApiError("limit", { kind: "http", status: 429, code: "window_exhausted", retryable: false });
 
@@ -22,6 +30,7 @@ describe("asking until there is an answer", () => {
   it("counts only a time limit and the backend's own word as still at work", () => {
     expect(isStillAtWork(busy())).toBe(true);
     expect(isStillAtWork(timedOut())).toBe(true);
+    expect(isStillAtWork(tooOften())).toBe(true);
     expect(isStillAtWork(refused())).toBe(false);
     expect(isStillAtWork(new ApiError("offline", { kind: "network", retryable: true }))).toBe(
       false,
@@ -37,6 +46,15 @@ describe("asking until there is an answer", () => {
     await expect(answer).resolves.toBe("feedback");
     expect(send).toHaveBeenCalledTimes(3);
     expect(onWaiting).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits as long as the backend asks when requests came too often", async () => {
+    const send = answering(tooOften(), "feedback");
+    const answer = untilAnswered(send, { patienceMs: 600_000 });
+    await vi.advanceTimersByTimeAsync(44_000);
+    expect(send).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(answer).resolves.toBe("feedback");
   });
 
   it("stops at a refusal", async () => {
