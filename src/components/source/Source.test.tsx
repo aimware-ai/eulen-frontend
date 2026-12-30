@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import type { SourceListProps } from "./index";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
@@ -22,22 +23,49 @@ const SOURCES = [
   { id: "2", label: "2", title: "Cell Biology, 3rd edition", page: null },
 ];
 
+/** The list as a screen holds it: closed until opened. */
+function Listing({ expanded = false, ...props }: Partial<SourceListProps>) {
+  const [open, setOpen] = useState(expanded);
+  return <SourceList sources={SOURCES} {...props} expanded={open} onExpandedChange={setOpen} />;
+}
+
 describe("SourceList", () => {
-  it("lists each source with its number, title and page, under its heading", () => {
-    renderIn(<SourceList sources={SOURCES} />);
+  it("is closed to one line that counts the sources, and opens to all of them", async () => {
+    renderIn(<Listing />);
     const list = screen.getByRole("region", { name: "Sources" });
-    expect(list).toBeInTheDocument();
+    const line = within(list).getByRole("button", { name: "2 sources" });
+    expect(line).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listitem")).toBeNull();
+    await userEvent.click(line);
+    expect(line).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("Page 14")).toBeInTheDocument();
     expect(screen.getByText("pits form")).toBeInTheDocument();
-    // Read only without `onOpen`: no buttons, no highlight.
-    expect(screen.queryByRole("button")).toBeNull();
+    // Read only without `onOpen`: the rows are not buttons, and nothing is highlighted.
+    expect(screen.getAllByRole("button")).toHaveLength(2);
     expect(document.querySelector(".eulen-highlight")).toBeNull();
+  });
+
+  it("closes from the list's foot, giving focus and the view back to the line that opens it", async () => {
+    const scrolled = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+    Element.prototype.scrollIntoView = scrolled;
+    renderIn(<Listing expanded />);
+    await userEvent.click(screen.getByRole("button", { name: "Hide sources" }));
+    const line = screen.getByRole("button", { name: "2 sources" });
+    expect(line).toHaveAttribute("aria-expanded", "false");
+    expect(line).toHaveFocus();
+    expect(scrolled.mock.contexts).toEqual([line]);
+    expect(cue).toHaveBeenCalledWith("toggle", {
+      emphasis: "subtle",
+      direction: "back",
+      input: "mouse",
+    });
+    await waitFor(() => expect(screen.queryByRole("listitem")).toBeNull());
   });
 
   it("opens a source's passage from its row, with `open`, and slides one highlight between rows", async () => {
     const onOpen = vi.fn<(id: string) => void>();
-    renderIn(<SourceList sources={SOURCES} onOpen={onOpen} />);
+    renderIn(<Listing expanded onOpen={onOpen} />);
     await userEvent.click(screen.getByRole("button", { name: "Cell Biology, 3rd edition" }));
     expect(onOpen).toHaveBeenCalledWith("2");
     expect(cue).toHaveBeenCalledWith("open", { input: "mouse", emphasis: "subtle" });
@@ -45,13 +73,14 @@ describe("SourceList", () => {
   });
 
   it("draws nothing for an answer with no sources", () => {
-    const { container } = renderIn(<SourceList sources={[]} />);
+    const { container } = renderIn(<Listing sources={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("keeps a page's own digits in Arabic", () => {
-    renderIn(<SourceList sources={SOURCES} />, "ar");
+  it("counts in Arabic's own forms, and keeps a page's own digits", () => {
+    renderIn(<Listing expanded />, "ar");
     expect(screen.getByRole("region", { name: "المصادر" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "مصدران" })).toBeInTheDocument();
     expect(screen.getByText("صفحة 14")).toBeInTheDocument();
   });
 });

@@ -97,6 +97,8 @@ export function Research({
   const small = useSmall();
   /** The source whose citation was pressed, marked in the list. */
   const [cited, setCited] = useState<number | null>(null);
+  /** Open here from the start: the sources are what the run came back with, and its citations point to them. */
+  const [listed, setListed] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
   const sources = useRef<HTMLDivElement>(null);
   const now = usePlay({
@@ -131,8 +133,11 @@ export function Research({
   /** Points to the source a citation names. */
   const open = (number: number) => {
     setCited(number);
-    const row = sources.current?.querySelectorAll(".eulen-source-title")[number - 1];
-    eyes.lookAt({ kind: "at", point: () => middleOf(row) });
+    setListed(true);
+    eyes.lookAt({
+      kind: "at",
+      point: () => middleOf(sources.current?.querySelectorAll(".eulen-source-title")[number - 1]),
+    });
   };
 
   return (
@@ -174,6 +179,8 @@ export function Research({
                   label: String(index + 1),
                   title,
                 }))}
+                expanded={listed}
+                onExpandedChange={setListed}
               />
             </div>
           )}

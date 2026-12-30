@@ -105,6 +105,7 @@ function Workspace({
         source
           ? {
               key: "c1",
+              label: "Source",
               title: "Campbell Biology",
               onClose: () => setSource(false),
               content: (
@@ -112,7 +113,7 @@ function Workspace({
                   title="Campbell Biology"
                   page={14}
                   quote="Water moves across the membrane."
-                  picture={{ status: "loading" }}
+                  picture={{ status: "none" }}
                 />
               ),
             }
@@ -165,7 +166,12 @@ describe("WorkspaceFrame, wide", () => {
       expect(within(panel).getByRole("heading", { name: "Campbell Biology" })).toHaveFocus(),
     );
     expect(within(panel).getByText("Page 14")).toBeInTheDocument();
-    expect(within(panel).getByText("Loading the page")).toBeInTheDocument();
+    // The bar says what the panel is; the title heads what is under it.
+    const title = within(panel).getByRole("heading", { name: "Campbell Biology" });
+    expect(
+      within(panel).getByText("Source").closest(".eulen-workspace-panel-header"),
+    ).not.toBeNull();
+    expect(title.closest(".eulen-workspace-panel-header")).toBeNull();
     await user.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     await waitFor(() => expect(opener).toHaveFocus());
@@ -269,10 +275,12 @@ describe("WorkspaceFrame, narrow", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("opens a source as a sheet from the inline end, named by its title", async () => {
+  it("opens a source as a sheet from the inline end, its title heading what it holds", async () => {
     setViewport({ railBeside: true, panelBeside: false });
     renderIn(<Workspace withPanel />);
-    const sheet = await screen.findByRole("dialog", { name: "Campbell Biology" });
+    const sheet = await screen.findByRole("dialog", { name: "Source" });
+    const heading = within(sheet).getByRole("heading", { level: 2, name: "Campbell Biology" });
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(within(sheet).getByText("Water moves across the membrane.")).toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
@@ -317,6 +325,21 @@ describe("ThreadHeader", () => {
 });
 
 describe("SourcePanel", () => {
+  it("holds the place of a picture on its way at that picture's own size, and says so", () => {
+    const { container } = renderIn(
+      <SourcePanel
+        title="Campbell Biology"
+        page={14}
+        quote="Water moves."
+        picture={{ status: "loading", width: 1275, height: 1650 }}
+      />,
+    );
+    expect(screen.getByText("Loading the page")).toBeInTheDocument();
+    expect(container.querySelector<HTMLElement>(".eulen-placeholder")?.style.aspectRatio).toContain(
+      "0.7727",
+    );
+  });
+
   it("names the page's picture by its title and page", () => {
     renderIn(
       <SourcePanel
@@ -338,6 +361,7 @@ describe("SourcePanel", () => {
     renderIn(
       <SourcePanel
         title="Campbell Biology"
+        page={14}
         quote="Water moves."
         picture={{ status: "failed", onRetry }}
       />,

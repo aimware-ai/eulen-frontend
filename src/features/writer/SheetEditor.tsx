@@ -332,14 +332,20 @@ function SheetArea(props: AreaProps<SheetContent>) {
   // The active cell is brought into view as it moves, below the sticky letters and beside the numbers.
   // Where a cell is larger than the room beside them (a narrow screen at a large text size), its start,
   // where its text begins, is kept in view rather than its end, which would leave the start under them.
+  const reveal = useCallback(
+    (point: Point) => {
+      const view = scroller.current;
+      const tall = view !== null && SIZE_REM.row * rem > view.clientHeight - SIZE_REM.header * rem;
+      const wide =
+        view !== null && SIZE_REM.column * rem > view.clientWidth - SIZE_REM.rowHeader * rem;
+      rows.scrollToIndex(point.row - 1, { align: tall ? "start" : "auto" });
+      columns.scrollToIndex(point.column - 1, { align: wide ? "start" : "auto" });
+    },
+    [rows, columns, rem],
+  );
   useEffect(() => {
-    const view = scroller.current;
-    const tall = view !== null && SIZE_REM.row * rem > view.clientHeight - SIZE_REM.header * rem;
-    const wide =
-      view !== null && SIZE_REM.column * rem > view.clientWidth - SIZE_REM.rowHeader * rem;
-    rows.scrollToIndex(active.row - 1, { align: tall ? "start" : "auto" });
-    columns.scrollToIndex(active.column - 1, { align: wide ? "start" : "auto" });
-  }, [rows, columns, active.row, active.column, tabIndex, rem]);
+    reveal({ row: active.row, column: active.column });
+  }, [reveal, active.row, active.column, tabIndex]);
 
   // Focus goes to the active cell once it is drawn, when asked for (a move, a write, Escape): to its
   // typing field where it has one, else to the cell.
@@ -1208,6 +1214,10 @@ function SheetArea(props: AreaProps<SheetContent>) {
         if (found.tab === tabIndex) commit();
         else chooseTab(found.tab);
         setSelection({ anchor: found.point, focus: found.point });
+        // The cell may be the active one already, scrolled away from; and the grid itself may be below
+        // the panel, where the two scroll as one.
+        reveal(found.point);
+        scroller.current?.scrollIntoView({ block: "nearest" });
         focusCell();
         return true;
       }}

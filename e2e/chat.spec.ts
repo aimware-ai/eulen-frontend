@@ -395,10 +395,19 @@ test("sources open their passage, and banners state limits in words and icons", 
   await openPlayground(page, "en", { section: "source" });
   const listing = specimen(page, "source", "Source list");
   await centerInView(listing);
-  await listing
-    .getByRole("button", { name: "Chilling Injury of Grapefruit and its Control" })
-    .first()
-    .click();
+  const source = listing.getByRole("button", {
+    name: "Chilling Injury of Grapefruit and its Control",
+  });
+  // Closed until it is asked for; closed again from its foot, which gives focus back to its line.
+  const line = listing.getByRole("button", { name: "2 sources" });
+  await expect(source).toHaveCount(0);
+  await line.click();
+  await expect(source).toHaveCount(2);
+  await listing.getByRole("button", { name: "Hide sources" }).click();
+  await expect(source).toHaveCount(0);
+  await expect(line).toBeFocused();
+  await line.click();
+  await source.first().click();
   await expect(toastWith(page, "Opened")).toHaveCount(1);
   const banners = page.locator("#banner .eulen-banner");
   await centerInView(banners.first());

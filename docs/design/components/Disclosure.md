@@ -6,7 +6,7 @@ unknowns: none
 
 ## Purpose and admission
 
-**Used for:** a secondary part shown and hidden in place: Eulen's thinking above its answer.
+**Used for:** a secondary part shown and hidden in place: Eulen's thinking above its answer; an answer's sources (`Source.md`).
 **Not for:** navigation (Tabs), a menu (Dropdown), content the student needs to see to act.
 
 ## Anatomy
@@ -15,7 +15,7 @@ A quiet trigger (footnote, SemiBold, secondary; 44 px tall; 0.625 rem corners on
 
 ## API
 
-`label` (or a function of whether it is open), `icon?`, `children`, `open?`, `defaultOpen?` (closed), `onOpenChange?`, `pending?`, `className?`.
+`label` (or a function of whether it is open), `icon?`, `children`, `open?`, `defaultOpen?` (closed), `onOpenChange?`, `pending?`, `className?`, `triggerRef?` (for what closes it from elsewhere to give focus back to).
 
 ## States
 

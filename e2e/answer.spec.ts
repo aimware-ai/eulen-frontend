@@ -232,6 +232,14 @@ test.describe("accessibility", () => {
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Chilling Injury of Grapefruit and its Control");
+    // Wide rather than tall: the quoted words stand beside the source they are from.
+    const [popup, title, quote] = await Promise.all([
+      dialog.boundingBox(),
+      dialog.locator(".eulen-source-title").boundingBox(),
+      dialog.locator(".eulen-source-quote").boundingBox(),
+    ]);
+    expect(popup?.width).toBeGreaterThan(2 * (popup?.height ?? Infinity));
+    expect(quote?.x).toBeGreaterThan((title?.x ?? Infinity) + (title?.width ?? 0));
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(marker.first()).toBeFocused();

@@ -15,16 +15,16 @@ unknowns: none
 |---|---|
 | Corner button | the rail's button, an icon button (2.25 rem drawn, 44 px to press) in the top starting corner of the frame, centred in the bar's 3.5 rem: top left in English, top right in Arabic. It is in the same place whatever the rail's state, in every layout, and always shown |
 | Rail column | 17.5 rem, flat on the rail's own ground (`color.rail`, `06-color.md` §3), a hairline at its inline end, the safe-area inset at the start edge. Its head (the mark and the name) starts after the corner button |
-| Bar | 3.5 rem, a hairline below: the header; without the rail beside it, it starts after the corner button; in narrow space also New chat (end) |
+| Bar | 3.5 rem under the safe area, a hairline below: the header; without the rail beside it, it starts after the corner button; in narrow space also New chat (end) |
 | Starting edge | with the rail collapsed and a pointer that hovers: a 0.75 rem strip down the frame's starting edge that brings the rail over the content |
 | Main | the conversation (`id="main"`, the skip link's target), a column flex area |
 | Dock (`WorkspaceDock`) | the composer's place at the conversation's foot, in the Message list's 46 rem column, with the safe-area inset below |
-| Panel | 26 rem, a hairline at its inline start, its own header (the source's title as an `h2`, Close) and a scrolling body |
+| Panel | 26 rem, a hairline at its inline start, its own bar (what it is, "Source", in the secondary subhead, and Close), the height of the content's bar so the two hairlines are one line; then a scrolling body headed by the source's title (an `h2`, headline, `space.6` under the hairline, as many lines as it needs). In a sheet, the same under the sheet's own bar |
 | Corner | announcements, at the bottom inline-end corner |
 
 ## API
 
-`WorkspaceFrame`: `rail`, `railOpen`, `onRailOpenChange`, `railCollapsed?` (the rail is collapsed where it would sit beside the content), `onRailCollapsedChange?` (the corner button was pressed beside the content), `header`, `newChat?`, `panel?: { key, title, content, onClose } | null`, `corner?`, `railNotice?` (something in the rail wants attention: wherever the rail is not shown, collapsed or a sheet, the corner button carries a dot and this as its `aria-description`, "3 new notifications"; `27-notifications.md` §3), `skipLink?`, `children`. `WorkspaceDock`: `children` (the Composer and the usage hint). Exported thresholds: `RAIL_BESIDE_REM` (64), `PANEL_BESIDE_REM` (88).
+`WorkspaceFrame`: `rail`, `railOpen`, `onRailOpenChange`, `railCollapsed?` (the rail is collapsed where it would sit beside the content), `onRailCollapsedChange?` (the corner button was pressed beside the content), `header`, `newChat?`, `panel?: { key, label, title, content, onClose } | null` (`label` is the bar's word), `corner?`, `railNotice?` (something in the rail wants attention: wherever the rail is not shown, collapsed or a sheet, the corner button carries a dot and this as its `aria-description`, "3 new notifications"; `27-notifications.md` §3), `skipLink?`, `children`. `WorkspaceDock`: `children` (the Composer and the usage hint). Exported thresholds: `RAIL_BESIDE_REM` (64), `PANEL_BESIDE_REM` (88).
 
 ## States
 
@@ -47,7 +47,7 @@ unknowns: none
 
 - **The space decides, not the device:** the frame measures its own width (in `rem`, so text size moves the thresholds with it); in the app that is the viewport's, in the playground the window it is shown in. Until measured, or where nothing can measure it, the viewport's width stands in.
 - The rail's sheet closes when the space grows past 64 rem; a choice in the rail closes it (the screen passes `onNavigate`).
-- An opened source takes focus at its heading; closing it returns focus to what opened it. A new source (a different `key`) takes focus again.
+- An opened source takes focus at its heading, beside the conversation and in a sheet; closing it returns focus to what opened it. A new source (a different `key`) takes focus again.
 - The page behind a workspace that is the whole page (`fillsWindow`, as in the app) never scrolls, even while a list or menu is laid out past the window's edge: a scroll of the page's own, taken back as the list closes, moves what is about to be pressed.
 - The dock is in flow below the conversation, so the conversation scrolls in the space above it and nothing is ever hidden behind the composer, which floats on the elevation (`Composer floating`).
 
@@ -65,7 +65,7 @@ Closing a source with its Close button: `close`, subtle. The sheets sound as `Sh
 
 ## Accessibility contract
 
-The rail is the `navigation` landmark (`Rail.md`); the conversation is `main`; a source beside it is a `complementary` region named by its title; the bar is a `header`. The corner button is named for what it will do, "Open sidebar" or "Close sidebar", with `aria-expanded` (and `aria-haspopup="dialog"` where it opens the sheet) and a tooltip; it comes first in the tab order after the skip link. A collapsed rail is not in the page, so nothing in it can take focus; the edge is a pointer convenience only, and the button is the keyboard's and the screen reader's way. With `railNotice`, a decorative dot (its meaning in the description, never color alone; `CanvasText` in forced colors). Every target is 44 px.
+The rail is the `navigation` landmark (`Rail.md`); the conversation is `main`; a source beside it is a `complementary` region named by its title, and in a sheet a dialog named by its bar ("Source") that opens at the title; the bar is a `header`. The corner button is named for what it will do, "Open sidebar" or "Close sidebar", with `aria-expanded` (and `aria-haspopup="dialog"` where it opens the sheet) and a tooltip; it comes first in the tab order after the skip link. A collapsed rail is not in the page, so nothing in it can take focus; the edge is a pointer convenience only, and the button is the keyboard's and the screen reader's way. With `railNotice`, a decorative dot (its meaning in the description, never color alone; `CanvasText` in forced colors). Every target is 44 px.
 
 ## RTL
 
@@ -73,8 +73,8 @@ The whole composition mirrors: the rail at the right, a source at the left. The 
 
 ## Copy keys
 
-`rail.expand`, `rail.collapse`, `rail.open` (the sheet's name), `panel.close`.
+`rail.expand`, `rail.collapse`, `rail.open` (the sheet's name), `panel.close`, `panel.source` (the workspace's).
 
 ## Tests
 
-`WorkspaceFrame.test.tsx` (wide: navigation beside with the corner button, the source beside with focus moved and returned; collapsed: gone and brought back, shown at the edge and taken away, kept while a menu is open, no edge without hover, pinned by the button; narrow: the sheet from the corner button, closing on a choice; the source as a sheet). `e2e/anchored-lists.spec.ts` (the page keeps still under an open list; Save right after a choice). `e2e/workspace.spec.ts` (over the whole window, collapsing and the edge; the narrow sheet with Escape and focus return; the sheet from the right in Arabic; axe). `e2e/backend/workspace-frame.spec.ts` (against a real backend: kept across visits, the Writer's rule, the edge in both directions).
+`WorkspaceFrame.test.tsx` (wide: navigation beside with the corner button, the source beside with focus moved and returned; collapsed: gone and brought back, shown at the edge and taken away, kept while a menu is open, no edge without hover, pinned by the button; narrow: the sheet from the corner button, closing on a choice; the source as a sheet). `e2e/anchored-lists.spec.ts` (the page keeps still under an open list; Save right after a choice). `e2e/workspace.spec.ts` (over the whole window, the two bars' one line and the title under it, collapsing and the edge; the narrow sheet with Escape and focus return; the sheet from the right in Arabic; axe). `e2e/backend/workspace-frame.spec.ts` (against a real backend: kept across visits, the Writer's rule, the edge in both directions).

@@ -263,10 +263,10 @@ function secondCell(first, last) {
   return null;
 }
 
-/** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */
 /**
  * Feedback on a Writer document (`eulen/workspace/feedback.py`, `GeneratedFeedback`): one criterion,
- * its first point quoting the document's first line as it stands and its second quoting words the
+ * its first point quoting the document's first line as it stands, or the words a line `Quote: …` of the
+ * student's instructions names, and its second quoting words the
  * document does not hold, which the backend must drop. A second reading says so and is a level higher.
  */
 function isFeedback(text) {
@@ -274,7 +274,11 @@ function isFeedback(text) {
 }
 
 function feedbackFor(text) {
-  const quote = /Its text:\n\n`{3,}[^\n]*\n([^\n]+)/.exec(text)?.[1] ?? null;
+  // The document's first line, past the one that names a spreadsheet's tab, which is not its words.
+  const quote =
+    /^Quote: (.+)$/mu.exec(text)?.[1] ??
+    /Its text:\n\n`{3,}[^\n]*\n(?:\[(?!slide )[^\n]*\]\n)?([^\n]+)/.exec(text)?.[1] ??
+    null;
   const again = text.includes("You read an earlier version.");
   return {
     summary: again ? "Clearer than last time." : "A clear start.",
@@ -294,6 +298,7 @@ function feedbackFor(text) {
   };
 }
 
+/** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */
 function isDraft(text) {
   return /Writer (doc|sheet|slides) document/.test(text);
 }

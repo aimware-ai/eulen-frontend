@@ -843,6 +843,8 @@ const en = {
   "messageList.olderLoading": "Loading earlier messages…",
 
   "source.list": "Sources",
+  "source.count": "{count, plural, one {# source} other {# sources}}",
+  "source.hide": "Hide sources",
   "source.page": "Page {page}",
 
   "run.research": "Deep research",
@@ -1070,9 +1072,9 @@ const en = {
   "groups.readOnly": "You can read this conversation. Only members who can write can add to it.",
   "threadHeader.newChat": "New chat",
   "panel.close": "Close source",
+  "panel.source": "Source",
   "sourcePanel.pictureLoading": "Loading the page",
   "sourcePanel.pictureAlt": "Page {page} of {title}",
-  "sourcePanel.pictureAltNoPage": "A page of {title}",
   "sourcePanel.pictureFailed": "Couldn’t show this page.",
   "sourcePanel.retry": "Try again",
 
@@ -2063,6 +2065,9 @@ const ar: Record<MessageId, string> = {
   "messageList.olderLoading": "جارٍ تحميل الرسائل السابقة…",
 
   "source.list": "المصادر",
+  "source.count":
+    "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+  "source.hide": "إخفاء المصادر",
   "source.page": "صفحة {page}",
 
   "run.research": "بحث معمّق",
@@ -2291,9 +2296,9 @@ const ar: Record<MessageId, string> = {
   "groups.readOnly": "يمكنك قراءة هذه المحادثة. لا يضيف إليها إلا من يمكنهم الكتابة.",
   "threadHeader.newChat": "محادثة جديدة",
   "panel.close": "إغلاق المصدر",
+  "panel.source": "المصدر",
   "sourcePanel.pictureLoading": "جارٍ تحميل الصفحة",
   "sourcePanel.pictureAlt": "الصفحة {page} من {title}",
-  "sourcePanel.pictureAltNoPage": "صفحة من {title}",
   "sourcePanel.pictureFailed": "تعذّر عرض هذه الصفحة.",
   "sourcePanel.retry": "حاول مرة أخرى",
 

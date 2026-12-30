@@ -79,6 +79,38 @@ test("a citation of the student's own file opens beside its answer, at the sente
   await expect(page.locator(".eulen-reader-passage").first()).toBeVisible({ timeout: 30_000 });
 });
 
+test("a page's picture is never drawn where the student's own file then opens", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  const seeded = await readablePdf(student, LECTURE, TITLE, QUOTE);
+  // A scanned file has pictures of its pages too, and the backend may name one before the file.
+  await page.route(`**/v1/citations/${seeded.citation_id}/page`, (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { url: "http://127.0.0.1:7070/none.webp", page: 3, width: 1275, height: 1650 },
+    }),
+  );
+  const { promise: held, resolve: open } = Promise.withResolvers<void>();
+  await page.route(`**/v1/citations/${seeded.citation_id}/source`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const named = page.waitForResponse(`**/v1/citations/${seeded.citation_id}/page`);
+  await openApp(page, student, `/chat/${seeded.thread_id}?source=${seeded.citation_id}`);
+  const panel = page.getByRole("complementary", { name: TITLE });
+  await expect(panel.getByText(QUOTE)).toBeVisible({ timeout: 30_000 });
+  await named;
+  // Long enough for the picture to have been drawn, had it been going to be.
+  await page.waitForTimeout(500);
+  await expect(
+    panel.locator(".eulen-source-panel-picture, .eulen-source-panel-failed"),
+  ).toHaveCount(0);
+  open();
+  await expect(panel.locator(".eulen-reader-passage").first()).toBeVisible({ timeout: 30_000 });
+});
+
 test("a passage selected in the file is saved to the Library, from the file's own text", async ({
   page,
 }) => {

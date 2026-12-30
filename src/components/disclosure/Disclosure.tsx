@@ -1,6 +1,6 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, soundInput } from "../../lib/sound/sound";
 import "./disclosure.css";
@@ -26,6 +26,8 @@ export interface DisclosureProps {
    */
   pending?: boolean | undefined;
   className?: string | undefined;
+  /** The trigger, for what closes it from elsewhere to give focus back to. */
+  triggerRef?: Ref<HTMLButtonElement> | undefined;
 }
 
 /**
@@ -43,6 +45,7 @@ export function Disclosure({
   onOpenChange,
   pending = false,
   className,
+  triggerRef,
 }: DisclosureProps) {
   const reduced = useReducedMotion();
   return (
@@ -54,6 +57,7 @@ export function Disclosure({
       onOpenChange={(next) => onOpenChange?.(next)}
     >
       <Collapsible.Trigger
+        ref={triggerRef}
         className="eulen-disclosure-trigger"
         onClick={(event) => {
           // The panel's state after this press is the opposite of the trigger's before it.

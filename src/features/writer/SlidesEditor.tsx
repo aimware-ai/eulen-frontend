@@ -37,7 +37,7 @@ import {
   type SlidesContent,
   updateSlide,
 } from "./slides";
-import { findInSlides } from "./quotes";
+import { findInSlides, type SlideWords } from "./quotes";
 import "./slides.css";
 import { SLIDES_VIEWS } from "./SlidesView";
 import { SHORTCUTS } from "./Toolbar";
@@ -63,6 +63,7 @@ import { isComposing } from "../../lib/composing";
 /** Where focus goes after the render a change causes. */
 type FocusTarget =
   | { kind: "title" }
+  | { kind: "words"; words: SlideWords }
   | { kind: "bullet"; index: number; caret: number | "end" }
   | { kind: "outline"; index: number };
 
@@ -83,6 +84,34 @@ function focusAt(field: HTMLInputElement | HTMLTextAreaElement | null | undefine
   field.focus();
   const at = caret ?? field.value.length;
   field.setSelectionRange(at, at);
+}
+
+/**
+ * Selects words in a field and brings them into sight: the words to the middle of the field, then the
+ * field to the middle of the view, which focus alone does not do in every browser. A selection does not
+ * scroll a long field, so where its words stand is measured on a copy that ends with them.
+ */
+function selectIn(field: HTMLTextAreaElement | null | undefined, start: number, end: number) {
+  if (!field) return;
+  field.focus();
+  field.setSelectionRange(start, end);
+  if (field.scrollHeight > field.clientHeight) scrollTo(field, end);
+  // Not every environment lays out (jsdom has no scrolling).
+  if (typeof field.scrollIntoView === "function") field.scrollIntoView({ block: "center" });
+}
+
+/** Scrolls a field inside itself to the text that ends at `end`. */
+function scrollTo(field: HTMLTextAreaElement, end: number) {
+  const copy = document.createElement("textarea");
+  copy.className = field.className;
+  copy.dir = field.dir;
+  copy.value = field.value.slice(0, end);
+  copy.tabIndex = -1;
+  copy.style.cssText = `position: absolute; visibility: hidden; overflow-y: scroll; block-size: 0; min-block-size: 0; inline-size: ${field.offsetWidth}px`;
+  field.after(copy);
+  const foot = copy.scrollHeight;
+  copy.remove();
+  field.scrollTop = foot - field.clientHeight / 2;
 }
 
 /** Shows and hides the deck's list of slides, as a document's toolbar does its outline. */
@@ -121,6 +150,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const bulletRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const outlineRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pendingFocus = useRef<FocusTarget | null>(null);
@@ -157,22 +187,28 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
     if (at !== null) setChosen(at);
   }, [content]);
 
+  const land = (target: FocusTarget) => {
+    if (target.kind === "title") titleRef.current?.focus();
+    else if (target.kind === "words") {
+      const { field, start, end } = target.words;
+      const fields = { title: titleRef.current, notes: notesRef.current };
+      selectIn(typeof field === "number" ? bulletRefs.current[field] : fields[field], start, end);
+    }
+    // The list may be closed: its slide's title then takes the focus the list's entry would have.
+    else if (target.kind === "outline") {
+      (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
+    } else {
+      focusAt(bulletRefs.current[target.index], target.caret === "end" ? undefined : target.caret);
+    }
+  };
+
   // After every render: focus lands where the change that caused it said; and a control that became
   // disabled under the keyboard (Undo with nothing left, Add slide at the limit) hands focus to the title.
   useLayoutEffect(() => {
     const target = pendingFocus.current;
     pendingFocus.current = null;
     if (target !== null) {
-      if (target.kind === "title") titleRef.current?.focus();
-      // The list may be closed: its slide's title then takes the focus the list's entry would have.
-      else if (target.kind === "outline") {
-        (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
-      } else {
-        focusAt(
-          bulletRefs.current[target.index],
-          target.caret === "end" ? undefined : target.caret,
-        );
-      }
+      land(target);
       return;
     }
     const active = document.activeElement;
@@ -683,6 +719,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
           ) : null}
         </section>
         <Textarea
+          ref={notesRef}
           className="eulen-slides-notes"
           label={t("writer.slides.notes")}
           value={notes}
@@ -745,10 +782,16 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
         whole: t("writer.slides.ask.whole"),
       }}
       onShowQuote={(quote) => {
-        const at = findInSlides(content, quote);
-        if (at === null) return false;
-        setChosen(at);
-        titleRef.current?.focus();
+        const found = findInSlides(content, quote);
+        if (found === null) return false;
+        // Now where their slide is the one shown, else once that slide is drawn.
+        const target: FocusTarget = { kind: "words", words: found };
+        if (found.slide === index) {
+          land(target);
+          return true;
+        }
+        pendingFocus.current = target;
+        setChosen(found.slide);
         return true;
       }}
       onPanelClosed={() => titleRef.current?.focus()}

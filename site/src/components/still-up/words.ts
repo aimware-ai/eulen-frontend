@@ -23,7 +23,13 @@ export interface PageQuestion {
 }
 
 export type AppLabel =
-  "chat.status.sources" | "answer.citation.one" | "source.list" | "source.page" | "followUps.label";
+  | "chat.status.sources"
+  | "answer.citation.one"
+  | "source.list"
+  | "source.count"
+  | "source.hide"
+  | "source.page"
+  | "followUps.label";
 
 export type ChangeId = "opening" | "very" | "studies";
 
@@ -82,7 +88,13 @@ export type ThinkingLabel =
   | "composerControls.research.trigger"
   | "composerControls.council.trigger";
 
-export type ResearchLabel = "run.research" | "run.queued" | "answer.citation.one" | "source.list";
+export type ResearchLabel =
+  | "run.research"
+  | "run.queued"
+  | "answer.citation.one"
+  | "source.list"
+  | "source.count"
+  | "source.hide";
 
 /**
  * The studies the example's report rests on, as it numbers them. They are real, and what the report says of

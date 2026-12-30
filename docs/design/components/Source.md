@@ -14,7 +14,7 @@ unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `2
 | Part | What it is |
 |---|---|
 | Passage | the title (SemiBold) and "Page 14" (secondary) on one line; the quote beneath, at reading-quote size, beside a 0.1875 rem Royal Blue rule |
-| List | a heading ("Sources", footnote, secondary), then rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 0.625 rem corners |
+| List | one line that counts the sources ("14 sources", a `Disclosure`), closed; opened, the rows, then **Hide sources** at the foot. Rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 0.625 rem corners |
 | Chip | a pill: the number, the title cut short at 14 rem, the page; a hairline edge |
 
 ## API
@@ -22,38 +22,42 @@ unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `2
 | Member | Props |
 |---|---|
 | `SourcePassage` | `title`, `page?`, `quote?`, `onOpen?` (the title becomes the row's one button) |
-| `SourceList` | `sources: { id, label?, title, page?, quote? }[]`, `onOpen?(id)`, `label?` |
+| `SourceList` | `sources: { id, label?, title, page?, quote? }[]`, `onOpen?(id)`, `expanded`, `onExpandedChange(expanded)` |
 | `SourceChip` | `title`, `label?`, `page?`, `onOpen` |
 
 ## States
 
 | Member | States |
 |---|---|
-| List | read only (no `onOpen`); openable (rows are buttons); a row pointed at or focused (the sliding highlight); empty (draws nothing) |
+| List | closed (as an answer first shows it); open; read only (no `onOpen`); openable (rows are buttons); a row pointed at or focused (the sliding highlight); empty (draws nothing) |
 | Chip | rest; pointed at or focused (the evidence accent: 10% Royal Blue fill, Royal Blue edge); pressed (16%) |
 
 ## Behavior
 
 - **Opening** calls `onOpen`; where it leads is the caller's. A row's button is its title; its reach covers the row (as a card's title does), so nothing is nested inside it.
 - **The sliding highlight (D31):** one surface slides between the rows under the pointer and the keyboard (`ItemHighlight`); rows paint no fill of their own. Reduced motion places it at once.
+- **Closed until asked for** (founders, 2026-12-30): an answer can cite many sources, and its own markers already lead to each. The screen holds what the student opened, since an answer can be drawn again as its conversation scrolls.
+- **Hide sources**, at the list's foot, closes it without scrolling back: focus goes to the line that opens it, and that line is brought into view.
 - **Order** is the answer's own.
+- **In the citation popover**, the source stands beside its quoted words rather than over them, wherever the popover is at least 32 rem wide (`Answer.md`).
 
 ## Motion
 
 | Moment | Values | Reduced form |
 |---|---|---|
+| The list opens, closes | `Disclosure.md` | instant |
 | The highlight | `09-motion.md` §4.10 | placed at once |
 | The chip's fill | `motion.feedback` | instant |
 
 ## Sound
 
-Opening a source, from the list or a chip: `open`, subtle. The popover's sounds are the Answer's.
+Opening a source, from the list or a chip: `open`, subtle. Opening and closing the list: `toggle`, subtle (`Disclosure.md`), from its foot too. The popover's sounds are the Answer's.
 
 ## Accessibility contract
 
-- **List:** a `section` named by its heading, an ordered list, each openable row one button named by the source's title.
+- **List:** a `section` named "Sources", its line a button with `aria-expanded`, an ordered list, each openable row one button named by the source's title.
 - **Chip:** one button whose name is what it shows: "2 Cell Biology Page 41" (spaces between its parts, so it reads as words).
-- **Focus:** a row's focus ring covers the row; the chip's sits 2 px out.
+- **Focus:** a row's focus ring covers the row, drawn inside it; the chip's sits 2 px out.
 - **Evidence is never color alone:** the number has its pill, the quote its rule and its words.
 - **Forced colors:** numbers and chips in `LinkText`; the highlight is not drawn and the focus ring is `Highlight`.
 
@@ -63,11 +67,11 @@ Logical sides: the number at the inline start, the quote's rule at the inline st
 
 ## Copy keys
 
-`source.list`, `source.page` (renamed from `answer.citation.page` when the passage moved here).
+`source.list`, `source.count`, `source.hide`, `source.page` (renamed from `answer.citation.page` when the passage moved here).
 
 ## Tests
 
-`Source.test.tsx` (read only and openable lists, the highlight, `open`, empty, Arabic page label, the chip's name). `e2e/chat.spec.ts` (opening from a row). `e2e/answer.spec.ts` and `Answer.test.tsx` hold the popover, unchanged.
+`Source.test.tsx` (closed and opened, closing from the foot with focus given back, read only and openable lists, the highlight, `open`, empty, Arabic page label, the chip's name). `e2e/chat.spec.ts` (opening the list, closing it from its foot, opening a source from a row). `e2e/answer.spec.ts` and `Answer.test.tsx` hold the popover.
 
 ## Open items
 

@@ -120,6 +120,8 @@ export const EN: StillUpWords = {
       "chat.status.sources": "Searching sources",
       "answer.citation.one": "{label}, source: {title}",
       "source.list": "Sources",
+      "source.count": "{count, plural, one {# source} other {# sources}}",
+      "source.hide": "Hide sources",
       "source.page": "Page {page}",
       "followUps.label": "Ask next",
     },
@@ -266,6 +268,8 @@ export const EN: StillUpWords = {
       "run.queued": "Waiting to start",
       "answer.citation.one": "{label}, source: {title}",
       "source.list": "Sources",
+      "source.count": "{count, plural, one {# source} other {# sources}}",
+      "source.hide": "Hide sources",
     },
   },
   library: {

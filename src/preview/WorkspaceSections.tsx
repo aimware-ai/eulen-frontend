@@ -124,6 +124,9 @@ function useSkillCategories(): SkillCategory[] {
 
 // ---------- The workspace, whole ----------
 
+/** A page's picture on its way, at the size the backend gives with its address. */
+const PICTURE_LOADING: SourcePagePicture = { status: "loading", width: 1275, height: 1650 };
+
 function Workspace() {
   const t = useT();
   const { items, rename, archive } = useThreads();
@@ -131,7 +134,7 @@ function Workspace() {
   const [railOpen, setRailOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [source, setSource] = useState<"open" | "closed">("closed");
-  const [picture, setPicture] = useState<SourcePagePicture>({ status: "loading" });
+  const [picture, setPicture] = useState<SourcePagePicture>(PICTURE_LOADING);
   const [draft, setDraft] = useState("");
   const [level, setLevel] = useState("low");
   const [skills, setSkills] = useState<Record<string, string | null>>({});
@@ -272,6 +275,7 @@ function Workspace() {
           source === "open"
             ? {
                 key: "c1",
+                label: t("panel.source"),
                 title: t("demo.workspace.source.title"),
                 onClose: () => setSource("closed"),
                 content: (
@@ -293,7 +297,7 @@ function Workspace() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setPicture({ status: "loading" });
+                setPicture(PICTURE_LOADING);
                 setSource("open");
               }}
             >
@@ -304,7 +308,7 @@ function Workspace() {
               size="sm"
               disabled={source === "closed"}
               onClick={() =>
-                setPicture({ status: "failed", onRetry: () => setPicture({ status: "loading" }) })
+                setPicture({ status: "failed", onRetry: () => setPicture(PICTURE_LOADING) })
               }
             >
               {t("demo.workspace.pictureFails")}
@@ -740,7 +744,8 @@ export function SourcePanelSpecimen() {
     <Specimen title="source.panel" caption="source.panel.caption">
       {(
         [
-          { status: "loading" },
+          { status: "none" },
+          PICTURE_LOADING,
           { status: "failed", onRetry: () => toast(t("demo.workspace.retry")) },
         ] satisfies SourcePagePicture[]
       ).map((picture) => (

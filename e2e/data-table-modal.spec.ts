@@ -391,6 +391,10 @@ test.describe("modal", () => {
     await expect(body).toHaveAttribute("data-overflow", "");
     await expect(body).toHaveAttribute("tabindex", "0");
     const done = dialog.getByRole("button", { name: "Done" });
+    // Measured at rest: the modal scales up as it opens, which moves everything in it.
+    await dialog.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
     const doneBefore = await box(done);
     await body.evaluate((element) => element.scrollTo({ top: 400, behavior: "instant" }));
     expect(Math.round((await box(done)).y)).toBe(Math.round(doneBefore.y));

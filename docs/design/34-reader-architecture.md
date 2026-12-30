@@ -71,7 +71,7 @@ Both parameters are validated with Zod (`search.ts`) and a bad value is dropped.
 
 ### 6.2 The source panel's choice
 
-When a source opens beside the conversation, the panel asks both `/source` and `/page`. If `/source` answers with a PDF, the source is the student's own PDF: the panel shows the reader, open at the passage, under the quote and Save to Library. The student's own picture or Office file keeps the page's picture, as any other source does. If it is `not_found` (a book, another member's file in a shared conversation, a removed file, an attachment still being read), the panel shows the page's picture as before, now with the passage's rectangle (`CitationResponse.bbox`) drawn over it, or only the quote where there is no picture.
+When a source opens beside the conversation, the panel asks both `/source` and, for a source with a page, `/page`. If `/source` answers with a PDF, the source is the student's own PDF: the panel shows the reader, open at the passage, under the quote and Save to Library. The student's own picture or Office file keeps the page's picture, as any other source does. If it is `not_found` (a book, another member's file in a shared conversation, a removed file, an attachment still being read), the panel shows the page's picture as before, now with the passage's rectangle (`CitationResponse.bbox`) drawn over it, or only the quote where there is no picture.
 
 ### 6.3 Refusals
 

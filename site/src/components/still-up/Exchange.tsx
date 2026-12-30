@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { FollowUps } from "../../../../src/components/follow-ups";
 import { TurnStatus } from "../../../../src/components/message/TurnStatus";
@@ -41,6 +42,8 @@ export function Exchange({
   onOpen: () => void;
 }) {
   const intl = useIntl();
+  /** The question whose answer's sources are open: each answer starts with them closed, as in the app. */
+  const [opened, setOpened] = useState<string | null>(null);
   return (
     <>
       <div
@@ -79,6 +82,8 @@ export function Exchange({
             <SourceList
               sources={[{ id: asked.id, label: intl.formatNumber(1), ...source }]}
               onOpen={onOpen}
+              expanded={opened === asked.id}
+              onExpandedChange={(open) => setOpened(open ? asked.id : null)}
             />
           )}
           <FollowUps

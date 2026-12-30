@@ -158,8 +158,8 @@ The Composer as built (`components/Composer.md`), with the controls the blueprin
 ### 5.7 The source panel
 
 - Opened by a citation marker's "Open" or a source row (`?source=`); one source at a time; Back closes it.
-- Its content, top to bottom: a header with the source's number, its title (`headline`, may wrap) and Close; "Page 14"; the page picture where the backend has one (`GET /v1/citations/{id}/page`, fetched into a `blob:` address), at the panel's width, with its loading placeholder and a failed state in words; then the cited passage beside the Royal Blue rule (`SourcePassage`).
-- A `complementary` landmark named by the source's title when beside the conversation; a dialog when it is a sheet. Focus moves to its heading on open and returns to what opened it on close.
+- A bar in line with the conversation's own, its hairline continuing that one: "Source" and Close. Under it, top to bottom (reordered 2026-12-30): the source's title (`headline`, may wrap); "Page 14"; the cited passage beside the Royal Blue rule; Save to Library; then the page picture where the backend has one (`GET /v1/citations/{id}/page`, fetched into a `blob:` address), at the panel's width, with a failed state in words. Its place is held only once the backend has named a picture, and nothing is asked for a source that has no page.
+- A `complementary` landmark named by the source's title when beside the conversation; a dialog named "Source" when it is a sheet. Focus moves to its heading on open and returns to what opened it on close.
 
 ## 6. The components this needs
 
