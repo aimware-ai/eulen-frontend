@@ -27,7 +27,7 @@ import { ComposerFieldProvider, useComposerField } from "./focus";
 import type { MessageId } from "../../lib/i18n/messages";
 import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./routing";
 import { useSearchShortcut } from "./shortcut";
-import { findCitation, passageArea, useCitedSource, usePagePicture } from "./source";
+import { findCitation, useCitedSource, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
 const GroupTitle = lazy(async () => ({
@@ -151,6 +151,7 @@ export function useOpenSource(): (citationId: string) => void {
 
 /** A source open beside the conversation (`?source=`), from the thread as it is read. */
 function useSourcePanel(place: WorkspacePlace) {
+  const intl = useIntl();
   const navigate = useNavigate();
   const router = useRouter();
   const openedHereRef = use(OpenedHereContext);
@@ -169,7 +170,7 @@ function useSourcePanel(place: WorkspacePlace) {
     cited.data?.kind === "library_item" && cited.data.starts_at_seconds !== null
       ? { id: cited.data.id, at: cited.data.starts_at_seconds }
       : null;
-  const picture = usePagePicture(citation?.id ?? null);
+  const picture = usePagePicture(citation);
   // Closed some other way (Back, another thread): the next one may come from a link, not from here.
   useEffect(() => {
     if (place.source === null && openedHereRef !== null) openedHereRef.current = false;
@@ -194,6 +195,7 @@ function useSourcePanel(place: WorkspacePlace) {
   if (citation === undefined) return null;
   return {
     key: citation.id,
+    label: intl.formatMessage({ id: "panel.source" }),
     title: citation.document_title,
     onClose: close,
     content: (
@@ -219,23 +221,7 @@ function useSourcePanel(place: WorkspacePlace) {
             : heard === null
               ? {}
               : { document: <Recording itemId={heard.id} startAt={heard.at} /> })}
-          picture={
-            own !== null || heard !== null
-              ? { status: "none" }
-              : picture.isPending
-                ? { status: "loading" }
-                : picture.isError
-                  ? { status: "failed", onRetry: () => void picture.refetch() }
-                  : picture.data.kind === "none"
-                    ? { status: "none" }
-                    : {
-                        status: "ready",
-                        src: picture.data.src,
-                        width: picture.data.width,
-                        height: picture.data.height,
-                        highlight: passageArea(citation),
-                      }
-          }
+          picture={own !== null || heard !== null ? { status: "none" } : picture}
         />
       </Suspense>
     ),

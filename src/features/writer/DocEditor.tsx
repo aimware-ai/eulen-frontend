@@ -36,7 +36,7 @@ import {
 } from "./insert";
 import { handleObjectKey } from "./keys";
 import { ObjectActionsContext } from "./objects";
-import { findInText } from "./quotes";
+import { findInText, showInText } from "./quotes";
 import { WRITER_PLUGINS } from "./schema";
 import {
   OUTLINE_KEY,
@@ -279,8 +279,7 @@ function DocWorkspace({
         onShowQuote={(quote) => {
           const range = findInText(editor, quote);
           if (range === null) return false;
-          editor.tf.select(range);
-          editor.tf.focus();
+          showInText(editor, range);
           return true;
         }}
         onPanelClosed={() => editor.tf.focus()}

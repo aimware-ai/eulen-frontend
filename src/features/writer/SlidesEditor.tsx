@@ -63,6 +63,7 @@ import { isComposing } from "../../lib/composing";
 /** Where focus goes after the render a change causes. */
 type FocusTarget =
   | { kind: "title" }
+  | { kind: "notes" }
   | { kind: "bullet"; index: number; caret: number | "end" }
   | { kind: "outline"; index: number };
 
@@ -121,6 +122,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const bulletRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const outlineRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pendingFocus = useRef<FocusTarget | null>(null);
@@ -157,22 +159,24 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
     if (at !== null) setChosen(at);
   }, [content]);
 
+  const land = (target: FocusTarget) => {
+    if (target.kind === "title") titleRef.current?.focus();
+    else if (target.kind === "notes") notesRef.current?.focus();
+    // The list may be closed: its slide's title then takes the focus the list's entry would have.
+    else if (target.kind === "outline") {
+      (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
+    } else {
+      focusAt(bulletRefs.current[target.index], target.caret === "end" ? undefined : target.caret);
+    }
+  };
+
   // After every render: focus lands where the change that caused it said; and a control that became
   // disabled under the keyboard (Undo with nothing left, Add slide at the limit) hands focus to the title.
   useLayoutEffect(() => {
     const target = pendingFocus.current;
     pendingFocus.current = null;
     if (target !== null) {
-      if (target.kind === "title") titleRef.current?.focus();
-      // The list may be closed: its slide's title then takes the focus the list's entry would have.
-      else if (target.kind === "outline") {
-        (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
-      } else {
-        focusAt(
-          bulletRefs.current[target.index],
-          target.caret === "end" ? undefined : target.caret,
-        );
-      }
+      land(target);
       return;
     }
     const active = document.activeElement;
@@ -683,6 +687,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
           ) : null}
         </section>
         <Textarea
+          ref={notesRef}
           className="eulen-slides-notes"
           label={t("writer.slides.notes")}
           value={notes}
@@ -745,10 +750,20 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
         whole: t("writer.slides.ask.whole"),
       }}
       onShowQuote={(quote) => {
-        const at = findInSlides(content, quote);
-        if (at === null) return false;
-        setChosen(at);
-        titleRef.current?.focus();
+        const found = findInSlides(content, quote);
+        if (found === null) return false;
+        // The words' own field takes focus, which brings it into view: now where its slide is the one
+        // shown, else once that slide is drawn.
+        const target: FocusTarget =
+          typeof found.field === "number"
+            ? { kind: "bullet", index: found.field, caret: 0 }
+            : { kind: found.field };
+        if (found.slide === index) {
+          land(target);
+          return true;
+        }
+        pendingFocus.current = target;
+        setChosen(found.slide);
         return true;
       }}
       onPanelClosed={() => titleRef.current?.focus()}

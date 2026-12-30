@@ -427,6 +427,70 @@ test("feedback quotes the document, changes nothing in it, and is compared after
   expect(kept[0]?.compared_with_id).toBe(kept[1]?.id);
 });
 
+/** Whether the words the page has selected are in view, clear of whatever scrolls them. */
+async function selectionInView(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const selection = window.getSelection();
+    if (selection === null || selection.isCollapsed) return false;
+    const box = selection.getRangeAt(0).getBoundingClientRect();
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (
+      let element = selection.getRangeAt(0).startContainer.parentElement;
+      element !== null;
+      element = element.parentElement
+    ) {
+      if (getComputedStyle(element).overflowY === "visible") continue;
+      const view = element.getBoundingClientRect();
+      top = Math.max(top, view.top);
+      bottom = Math.min(bottom, view.bottom);
+    }
+    return box.top >= top && box.bottom <= bottom;
+  });
+}
+
+for (const [where, width] of [
+  ["beside the document", 1280],
+  ["above the document, in narrow space", 420],
+] as const) {
+  test(`feedback's quote is brought into view from anywhere in a long document, with the panel ${where}`, async ({
+    page,
+    browserName,
+  }) => {
+    await guardFirefoxAriaReflection(page, browserName);
+    const student = await newStudent();
+    await putOnPlan(student, "plus");
+    const made = await writeDocument(
+      student,
+      "A long essay",
+      Array.from(
+        { length: 60 },
+        (_, at) => `Paragraph ${at + 1}. ${"Leaves hold water. ".repeat(12)}`,
+      ),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await openApp(page, student, `/writer/${made.id}`);
+    await expect(editorOf(page)).toContainText("Paragraph 60.");
+    if (width >= 1000) {
+      await page.getByRole("button", { name: "Feedback", exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: /^More for .*A long essay/ }).click();
+      await page.getByRole("menuitem", { name: "Feedback" }).click();
+    }
+    const panel = page.getByRole("region", { name: "Feedback" });
+    await panel.getByRole("button", { name: "Get feedback" }).click();
+    const show = panel.getByRole("button", { name: "Show in document" });
+    await expect(show).toBeVisible({ timeout: 30_000 });
+    // The scripted feedback quotes the document's first line: the page is read at its end, far from it.
+    await editorOf(page).getByText("Paragraph 60.").scrollIntoViewIfNeeded();
+    await show.dispatchEvent("click");
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+      .toContain("Paragraph 1.");
+    await expect.poll(() => selectionInView(page)).toBe(true);
+  });
+}
+
 test("a reference is cited in the text and listed in the bibliography, as the backend writes it", async ({
   page,
   browserName,

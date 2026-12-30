@@ -1,11 +1,11 @@
 /* Deep research on the paper itself: the app's Research trail at work, and its report and sources under it. */
 
 .up-research > .up-run-stage {
-  --up-run-tall: 48.5rem;
+  --up-run-tall: 53rem;
 }
 
 .up-research > .up-run-stage:lang(ar) {
-  --up-run-tall: 51.75rem;
+  --up-run-tall: 56rem;
 }
 
 /* The source a pressed citation names carries the Reader's mark. */
@@ -26,11 +26,17 @@
 
 @media (width < 85rem) {
   .up-research > .up-run-stage {
-    --up-run-tall: 52rem;
+    --up-run-tall: 56.5rem;
   }
 
   .up-research > .up-run-stage:lang(ar) {
-    --up-run-tall: 54rem;
+    --up-run-tall: 58rem;
+  }
+}
+
+@media (width < 68rem) {
+  .up-research > .up-run-stage:lang(ar) {
+    --up-run-tall: 63rem;
   }
 }
 

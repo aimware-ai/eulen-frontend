@@ -119,6 +119,9 @@ export const AR: StillUpWords = {
       "chat.status.sources": "جارٍ البحث في المصادر",
       "answer.citation.one": "{label}، المصدر: {title}",
       "source.list": "المصادر",
+      "source.count":
+        "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+      "source.hide": "إخفاء المصادر",
       "source.page": "صفحة {page}",
       "followUps.label": "أسئلة للمتابعة",
     },
@@ -265,6 +268,9 @@ export const AR: StillUpWords = {
       "run.queued": "في انتظار البدء",
       "answer.citation.one": "{label}، المصدر: {title}",
       "source.list": "المصادر",
+      "source.count":
+        "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+      "source.hide": "إخفاء المصادر",
     },
   },
   library: {

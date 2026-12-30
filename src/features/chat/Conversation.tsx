@@ -250,10 +250,11 @@ export function Conversation({
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
-  /** Whether each run's steps are shown, as the student left them: its row can be drawn again. */
-  const [trailOpen, setTrailOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const keepTrailOpen = (runId: string) => (open: boolean) =>
-    setTrailOpen((all) => new Map(all).set(runId, open));
+  /** Whether each run's steps, and each answer's sources, are shown, as the student left them: a row can be
+   * drawn again. By the run's or the message's id. */
+  const [shownParts, setShownParts] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const keepShown = (runId: string) => (open: boolean) =>
+    setShownParts((all) => new Map(all).set(runId, open));
   const missed = useMissedOffer(detail);
   const [reviewing, setReviewing] = useState(false);
   const followedRuns = useFollowedRuns();
@@ -721,8 +722,8 @@ export function Conversation({
                   <CouncilAnswerTrail
                     sessionId={message.council_session_id}
                     question={message.council_question}
-                    expanded={trailOpen.get(message.council_session_id)}
-                    onExpandedChange={keepTrailOpen(message.council_session_id)}
+                    expanded={shownParts.get(message.council_session_id)}
+                    onExpandedChange={keepShown(message.council_session_id)}
                   />
                 </Suspense>
               ) : message.research_run_id === null ? undefined : (
@@ -730,8 +731,8 @@ export function Conversation({
                   <ReportTrail
                     runId={message.research_run_id}
                     question={message.research_query}
-                    expanded={trailOpen.get(message.research_run_id)}
-                    onExpandedChange={keepTrailOpen(message.research_run_id)}
+                    expanded={shownParts.get(message.research_run_id)}
+                    onExpandedChange={keepShown(message.research_run_id)}
                   />
                 </Suspense>
               )
@@ -753,6 +754,8 @@ export function Conversation({
                         quote: citation.quote,
                       }))}
                       onOpen={openSource}
+                      expanded={shownParts.get(message.id) ?? false}
+                      onExpandedChange={keepShown(message.id)}
                     />
                   )}
                   <MemoryReferences
@@ -942,8 +945,8 @@ export function Conversation({
               own={own}
               cancelling={run.cancel_requested || cancelling.has(run.id)}
               away={typeof document !== "undefined" && document.visibilityState === "hidden"}
-              expanded={trailOpen.get(run.id)}
-              onExpandedChange={keepTrailOpen(run.id)}
+              expanded={shownParts.get(run.id)}
+              onExpandedChange={keepShown(run.id)}
               onCancel={
                 own && active
                   ? () => {
@@ -983,8 +986,8 @@ export function Conversation({
               askedBy={own ? undefined : authorOf(session.user_id)?.name}
               cancelling={session.cancel_requested || cancelling.has(session.id)}
               away={typeof document !== "undefined" && document.visibilityState === "hidden"}
-              expanded={trailOpen.get(session.id)}
-              onExpandedChange={keepTrailOpen(session.id)}
+              expanded={shownParts.get(session.id)}
+              onExpandedChange={keepShown(session.id)}
               onCancel={
                 own && active
                   ? () => {

@@ -142,7 +142,9 @@ function usePeek(enabled: boolean) {
 export interface WorkspacePanel {
   /** Changes when a different thing is opened, so focus moves to it again. */
   key: string;
-  /** Names the panel and heads it: the source's title. */
+  /** What it is, in a word ("Source"): the bar's words, in line with the conversation's own bar. */
+  label: string;
+  /** The source's title: heads the content, under the bar, and names the panel beside the conversation. */
   title: string;
   content: ReactNode;
   /** Closes it (Back does too, through the address, `?source=`). */
@@ -259,6 +261,7 @@ export function WorkspaceFrame({
       if (before === null && document.activeElement instanceof HTMLElement) {
         opener.current = document.activeElement;
       }
+      // In a sheet it takes focus as the sheet opens (`initialFocus`).
       if (panelBeside) panelHeading.current?.focus();
     } else if (panelKey === null && before !== null) {
       const back = opener.current;
@@ -273,6 +276,21 @@ export function WorkspaceFrame({
   }, [railBeside]);
 
   const panelInline = panel && panelBeside;
+  // The title under the bar, then the source: the same beside the conversation and in a sheet.
+  const panelContent = panel ? (
+    <div className="eulen-workspace-panel-content">
+      <h2
+        ref={panelHeading}
+        id={panelHeadingId}
+        className="eulen-workspace-panel-title"
+        tabIndex={-1}
+      >
+        {/* In its own direction, at the panel's own edge, in line with what is under it. */}
+        <bdi dir="auto">{panel.title}</bdi>
+      </h2>
+      {panel.content}
+    </div>
+  ) : null;
   const railLabel = intl.formatMessage({ id: "rail.open" });
   const collapsed = railBeside && railCollapsed;
   const hover = useMediaQuery("(hover: hover) and (pointer: fine)", false);
@@ -381,15 +399,7 @@ export function WorkspaceFrame({
       {panelInline ? (
         <aside className="eulen-workspace-panel" aria-labelledby={panelHeadingId}>
           <div className="eulen-workspace-panel-header">
-            <h2
-              ref={panelHeading}
-              id={panelHeadingId}
-              className="eulen-workspace-panel-title"
-              dir="auto"
-              tabIndex={-1}
-            >
-              {panel.title}
-            </h2>
+            <p className="eulen-workspace-panel-label">{panel.label}</p>
             <Tooltip label={intl.formatMessage({ id: "panel.close" })} side="bottom">
               <IconButton
                 variant="ghost"
@@ -405,7 +415,7 @@ export function WorkspaceFrame({
               </IconButton>
             </Tooltip>
           </div>
-          <div className="eulen-workspace-panel-body">{panel.content}</div>
+          <div className="eulen-workspace-panel-body">{panelContent}</div>
         </aside>
       ) : null}
       {panel && !panelBeside ? (
@@ -416,11 +426,12 @@ export function WorkspaceFrame({
               if (!open) panel.onClose();
             }}
             side="end"
-            title={panel.title}
+            title={panel.label}
+            initialFocus={panelHeading}
             closeLabel={intl.formatMessage({ id: "panel.close" })}
             width="26rem"
           >
-            {panel.content}
+            {panelContent}
           </Sheet>
         </Suspense>
       ) : null}

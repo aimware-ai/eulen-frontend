@@ -70,8 +70,34 @@ export function findInText(editor: PlateEditor, quote: string): TRange | null {
   return null;
 }
 
+/**
+ * Selects `range` and brings its words to the middle of what scrolls them (the page, or the page and the
+ * panel above it as one). The editor brings a selection into view only when it is the one to draw it in
+ * the page, which it is not once focus has restored it. Instant, as the outline's jump is.
+ */
+export function showInText(editor: PlateEditor, range: TRange): void {
+  editor.tf.select(range);
+  editor.tf.focus();
+  const drawn = editor.api.toDOMRange(range);
+  if (drawn === undefined) return;
+  let scroller = drawn.startContainer.parentElement;
+  while (scroller !== null && !scrolls(scroller)) scroller = scroller.parentElement;
+  if (scroller === null) return;
+  const words = drawn.getBoundingClientRect();
+  // Words taller than the view start at its top.
+  const above = Math.max(0, (scroller.clientHeight - words.height) / 2);
+  scroller.scrollBy({ top: words.top - scroller.getBoundingClientRect().top - above });
+}
+
+function scrolls(element: HTMLElement): boolean {
+  return (
+    element.scrollHeight > element.clientHeight &&
+    ["auto", "scroll"].includes(getComputedStyle(element).overflowY)
+  );
+}
+
 /** The marks a deck's and a spreadsheet's plain text carries, which are not the student's words. */
-const SLIDE_MARK = /^\[slide \d+\] |^- /gmu;
+const SLIDE_MARK = /^\[slide \d+\] |^- |^\[notes\] /gmu;
 const CELL_LINE = /^([A-Z]{1,3}\d+)\t(.*)$/u;
 
 /** A quotation as it is shown: without the marks of the text it was found in. */
@@ -87,13 +113,30 @@ export function quoteWords(kind: string, quote: string): string {
   return quote.trim();
 }
 
-/** The slide whose title or points hold the quoted words, or null. */
-export function findInSlides(content: SlidesContent, quote: string): number | null {
+/** Which of a slide's fields: its title, a point by its place, or its speaker notes. */
+export type SlideField = "title" | "notes" | number;
+
+/** The slide that holds the quoted words and the field they begin in; null where no slide holds them. */
+export function findInSlides(
+  content: SlidesContent,
+  quote: string,
+): { slide: number; field: SlideField } | null {
   for (const wanted of attempts(quoteWords("slides", quote))) {
-    const at = content.slides.findIndex((slide) =>
-      bare([slide.title, ...(slide.bullets ?? [])].join("\n")).includes(wanted),
-    );
-    if (at >= 0) return at;
+    for (const [slide, { title, bullets, notes }] of content.slides.entries()) {
+      const fields: [SlideField, string][] = [
+        ["title", bare(title)],
+        ...(bullets ?? []).map((bullet, at): [SlideField, string] => [at, bare(bullet)]),
+        ["notes", bare(notes ?? "")],
+      ];
+      const at = fields
+        .map(([, words]) => words)
+        .join("")
+        .indexOf(wanted);
+      if (at < 0) continue;
+      let end = 0;
+      const found = fields.find(([, words]) => (end += words.length) > at);
+      if (found !== undefined) return { slide, field: found[0] };
+    }
   }
   return null;
 }

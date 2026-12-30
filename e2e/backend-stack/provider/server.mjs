@@ -274,7 +274,9 @@ function isFeedback(text) {
 }
 
 function feedbackFor(text) {
-  const quote = /Its text:\n\n`{3,}[^\n]*\n([^\n]+)/.exec(text)?.[1] ?? null;
+  // The document's first line, past the one that names a spreadsheet's tab, which is not its words.
+  const quote =
+    /Its text:\n\n`{3,}[^\n]*\n(?:\[(?!slide )[^\n]*\]\n)?([^\n]+)/.exec(text)?.[1] ?? null;
   const again = text.includes("You read an earlier version.");
   return {
     summary: again ? "Clearer than last time." : "A clear start.",

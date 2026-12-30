@@ -398,3 +398,70 @@ test("after a plan ends, spreadsheets and slides are shown locked, and an existi
   await expect(page.getByRole("menuitem", { name: "Excel workbook (.xlsx)" })).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
 });
+
+for (const width of [1280, 420]) {
+  test(`feedback's quote is brought into view in a spreadsheet and a deck, at ${width}px`, async ({
+    page,
+    browserName,
+  }) => {
+    await guardFirefoxAriaReflection(page, browserName);
+    const student = await newStudent();
+    await putOnPlan(student, "plus");
+    const make = async (kind: string, title: string, content: unknown): Promise<string> => {
+      const response = await fetch(`${API}/v1/documents`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${student.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ kind, title, content }),
+      });
+      expect(response.status, await response.clone().text()).toBe(201);
+      return z.object({ id: z.uuid() }).parse(await response.json()).id;
+    };
+    const showQuote = async (title: string, away: () => Promise<void>) => {
+      if (width >= 1000) {
+        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: new RegExp(`^More for .*${title}`) }).click();
+        await page.getByRole("menuitem", { name: "Feedback" }).click();
+      }
+      const panel = page.getByRole("region", { name: "Feedback" });
+      await panel.getByRole("button", { name: "Get feedback" }).click();
+      const show = panel.getByRole("button", { name: "Show in document" });
+      await expect(show).toBeVisible({ timeout: 30_000 });
+      await away();
+      await show.dispatchEvent("click");
+    };
+    await page.setViewportSize({ width, height: 800 });
+
+    const rows = Object.fromEntries(
+      Array.from({ length: 200 }, (_, at) => [`A${at + 1}`, { value: `Expense number ${at + 1}` }]),
+    );
+    const sheet = await make("sheet", "Long budget", { sheets: [{ name: "Costs", cells: rows }] });
+    await openApp(page, student, `/writer/${sheet}`);
+    await expect(cell(page, "A1")).toBeVisible();
+    // The quoted cell is the active one already, and the grid is scrolled far from it.
+    await showQuote("Long budget", async () => {
+      const grid = page.getByRole("grid", { name: /Costs/ });
+      await grid.hover();
+      await page.mouse.wheel(0, 4000);
+      await expect(cell(page, "A1")).not.toBeInViewport({ timeout: 5_000 });
+    });
+    await expect(cell(page, "A1")).toBeInViewport({ ratio: 1 });
+
+    const deck = await make("slides", "Long deck", {
+      slides: [
+        { title: "How plants get energy", bullets: ["Light"] },
+        { title: "Water", bullets: ["Roots"] },
+      ],
+    });
+    await page.goto(`/writer/${deck}`);
+    const heading = page.getByRole("textbox", { name: "Slide title" });
+    await expect(heading).toHaveValue("How plants get energy");
+    await showQuote("Long deck", () => Promise.resolve());
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveValue("How plants get energy");
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  });
+}

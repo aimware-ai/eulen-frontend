@@ -10,7 +10,12 @@ import "./source.css";
  */
 export type SourcePagePicture =
   | { status: "none" }
-  | { status: "loading" }
+  | {
+      /** A picture is known to exist and is on its way: its size holds its place. */
+      status: "loading";
+      width: number;
+      height: number;
+    }
   | {
       status: "ready";
       src: string;
@@ -30,18 +35,19 @@ export interface SourcePassageArea {
 }
 
 export interface SourcePanelProps {
-  /** The document's title: names the picture. The frame heads the panel with it. */
+  /** The document's title: names the picture. The frame heads the content with it. */
   title: string;
   /** Its page, where it has one. Kept in the digits it was written with (a locator is content). */
   page?: number | null | undefined;
   /** The verified quoted words. */
   quote?: string | null | undefined;
+  /** Only a source with a page has a picture. */
   picture: SourcePagePicture;
   /** One action under the quote: Save to Library (26-library.md §4.5). */
   action?: ReactNode;
   /**
    * The student's own file, open at the passage, in place of the page's picture (the reader in the
-   * panel, 35-reader.md §4.2): it fills the panel below the quote.
+   * panel, 35-reader.md §4.2): it fills the panel below the quote and its action.
    */
   document?: ReactNode;
 }
@@ -51,9 +57,10 @@ function clampFraction(value: number): number {
 }
 
 /**
- * A source opened beside its answer (components/SourcePanel.md, 20-chat.md §5.7): the page, the page's
- * picture where the backend has one, and the cited words beside the evidence rule. The workspace frame
- * supplies its heading (the title) and its close, beside the conversation or in a sheet.
+ * A source opened beside its answer (components/SourcePanel.md, 20-chat.md §5.7), under its title: the
+ * page, the cited words beside the evidence rule, what can be done with them, then the page's picture
+ * where the backend has one. The workspace frame supplies its heading (the title) and its close, beside
+ * the conversation or in a sheet.
  */
 export function SourcePanel({ title, page, quote, picture, action, document }: SourcePanelProps) {
   const intl = useIntl();
@@ -64,30 +71,34 @@ export function SourcePanel({ title, page, quote, picture, action, document }: S
   return (
     <div className="eulen-source-panel" data-document={document === undefined ? undefined : ""}>
       {pageText ? <p className="eulen-source-panel-page">{pageText}</p> : null}
+      {quote ? (
+        <blockquote className="eulen-source-quote eulen-source-panel-quote" dir="auto">
+          {quote}
+        </blockquote>
+      ) : null}
+      {action === undefined || action === null ? null : (
+        <div className="eulen-source-panel-action">{action}</div>
+      )}
       {picture.status === "loading" ? (
         <div className="eulen-source-panel-picture">
-          <Placeholder variant="block" ratio={0.77} />
+          <Placeholder variant="block" ratio={picture.width / picture.height} />
           <output className="eulen-visually-hidden">
             {intl.formatMessage({ id: "sourcePanel.pictureLoading" })}
           </output>
         </div>
       ) : null}
       {/* The page keeps its own geometry: its passage is placed from the page's left edge, unmirrored. */}
-      {picture.status === "ready" ? (
+      {picture.status === "ready" && pageText ? (
         <div className="eulen-source-panel-plate" dir="ltr">
           <img
             className="eulen-source-panel-picture"
             src={picture.src}
             width={picture.width}
             height={picture.height}
-            alt={
-              pageText
-                ? intl.formatMessage(
-                    { id: "sourcePanel.pictureAlt" },
-                    { title, page: String(page) },
-                  )
-                : intl.formatMessage({ id: "sourcePanel.pictureAltNoPage" }, { title })
-            }
+            alt={intl.formatMessage(
+              { id: "sourcePanel.pictureAlt" },
+              { title, page: String(page) },
+            )}
             decoding="async"
           />
           {picture.highlight === null || picture.highlight === undefined ? null : (
@@ -114,14 +125,6 @@ export function SourcePanel({ title, page, quote, picture, action, document }: S
           ) : null}
         </div>
       ) : null}
-      {quote ? (
-        <blockquote className="eulen-source-quote eulen-source-panel-quote" dir="auto">
-          {quote}
-        </blockquote>
-      ) : null}
-      {action === undefined || action === null ? null : (
-        <div className="eulen-source-panel-action">{action}</div>
-      )}
       {document === undefined ? null : (
         <div className="eulen-source-panel-document">{document}</div>
       )}

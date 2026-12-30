@@ -81,7 +81,7 @@ The status says "Saving…" then "Saved". When the student is needed, a banner u
 
 - **Asking:** **Instructions** (optional, pasted) and a **Rubric** (optional, a file or passage chosen from the Library), then **Get feedback**. Everything is saved first. The student can go on writing while Eulen reads, and close the panel: the answer is there when they return.
 - **What comes back:** a short overall reading, then each criterion on its own: its name (the rubric's own words where there is one), a level in words (Beginning, Developing, Good, Strong), what works, what to improve, and a **next step**. "Levels are guidance from Eulen, not a mark." is always under them.
-- **Evidence:** each criterion quotes the student's own sentences, checked by the backend to be in the document. **Show in document** selects the words where they stand; words edited away since say so and offer nothing to press.
+- **Evidence:** each criterion quotes the student's own sentences, checked by the backend to be in the document. **Show in document** selects the words where they stand and brings them to the middle of the view, past the panel where that is above the page; in a spreadsheet it goes to the cell, and in a deck to the slide and the title, point or speaker notes that hold them; words edited away since say so and offer nothing to press.
 - **After editing:** asked again with the same instructions and rubric, each criterion says what it **was** and what changed **since last time**. Feedback on an earlier version says the document has changed since. Earlier feedback stays, chosen by its date.
 
 Ask Eulen's panel has **Write from your Library** (closed until opened): up to ten items a suggestion may draw on, cited where it uses them.

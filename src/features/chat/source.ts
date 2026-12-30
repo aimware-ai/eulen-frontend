@@ -1,7 +1,8 @@
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "../../lib/api/zod";
 import { ApiError, type ApiClient, useApiClient } from "../../lib/api";
+import type { SourcePagePicture } from "../../components/source";
 import type { Citation, ThreadDetail } from "../conversation";
 
 /**
@@ -30,41 +31,34 @@ const pageImageSchema = z.object({
   height: z.number().int().positive(),
 });
 
-export type PagePicture =
-  { kind: "none" } | { kind: "picture"; src: string; width: number; height: number };
+type PageImage = z.output<typeof pageImageSchema>;
 
 const PAGE_KEY = ["citations", "page"] as const;
 
-function pageKey(citationId: string) {
-  return [...PAGE_KEY, citationId] as const;
-}
+/** A presigned read address lives five minutes: one older than this is asked for again. */
+const ADDRESS_FRESH_MS = 4 * 60_000;
 
-async function fetchPagePicture(
-  client: ApiClient,
-  citationId: string,
-  signal: AbortSignal,
-): Promise<PagePicture> {
-  let image: z.output<typeof pageImageSchema>;
-  try {
-    image = await client.request({
-      method: "GET",
-      path: `/v1/citations/${encodeURIComponent(citationId)}/page`,
-      schema: pageImageSchema,
-      signal,
-    });
-  } catch (error) {
-    // No picture was kept for this page (a book's, or a deployment without one): the passage stands
-    // alone, which is not a failure.
-    if (error instanceof ApiError && error.code === "not_found") return { kind: "none" };
-    throw error;
-  }
-  const blob = await client.readFromStorage(image.url, signal);
-  return {
-    kind: "picture",
-    src: URL.createObjectURL(blob),
-    width: image.width,
-    height: image.height,
-  };
+/** Where a page's picture is and its size, or null where none was kept. */
+function pageImageOptions(client: ApiClient, citationId: string) {
+  return queryOptions({
+    queryKey: ["citations", "page-image", citationId],
+    queryFn: async ({ signal }): Promise<PageImage | null> => {
+      try {
+        return await client.request({
+          method: "GET",
+          path: `/v1/citations/${encodeURIComponent(citationId)}/page`,
+          schema: pageImageSchema,
+          signal,
+        });
+      } catch (error) {
+        // No picture was kept for this page (a book's, or a deployment without one): the passage stands
+        // alone, which is not a failure.
+        if (error instanceof ApiError && error.code === "not_found") return null;
+        throw error;
+      }
+    },
+    staleTime: ADDRESS_FRESH_MS,
+  });
 }
 
 /** Each `blob:` address is freed when its entry leaves the cache, as profile pictures' are. */
@@ -90,21 +84,43 @@ function revokeWithTheCache(queryClient: QueryClient) {
   });
 }
 
-/** The page picture of a citation: loading, none, ready, or failed with a way to try again. */
-export function usePagePicture(citationId: string | null) {
+/**
+ * The picture of the page a citation quotes. A source with no page has none, so nothing is asked for it
+ * (the backend answers `not_found` for every such citation). For one with a page, a place is held only
+ * once the backend has said there is a picture, at that picture's size: a place that came to nothing
+ * would read as a picture that vanished.
+ */
+export function usePagePicture(citation: Citation | undefined): SourcePagePicture {
   const client = useApiClient();
   const queryClient = useQueryClient();
   useEffect(() => revokeWithTheCache(queryClient), [queryClient]);
-  return useQuery({
-    queryKey: pageKey(citationId ?? ""),
-    queryFn: ({ signal }) => {
-      if (citationId === null) throw new Error("not enabled");
-      return fetchPagePicture(client, citationId, signal);
+  const citationId = citation?.id ?? "";
+  const enabled = citation !== undefined && citation.page !== null;
+  const address = pageImageOptions(client, citationId);
+  const picture = useQuery({
+    queryKey: [...PAGE_KEY, citationId],
+    queryFn: async ({ signal }) => {
+      const image = await queryClient.fetchQuery(address);
+      if (image === null) return null;
+      const blob = await client.readFromStorage(image.url, signal);
+      return { src: URL.createObjectURL(blob), width: image.width, height: image.height };
     },
-    enabled: citationId !== null,
-    // A presigned read address lives five minutes; the picture fetched from it is kept as bytes.
+    enabled,
+    // The picture fetched from its address is kept as bytes.
     staleTime: Number.POSITIVE_INFINITY,
   });
+  // Read, never fetched, here: the picture's own query asks for it.
+  const known = useQuery({ ...address, enabled: false }).data;
+  if (!enabled) return { status: "none" };
+  if (picture.isError) return { status: "failed", onRetry: () => void picture.refetch() };
+  if (picture.isPending) {
+    return known
+      ? { status: "loading", width: known.width, height: known.height }
+      : { status: "none" };
+  }
+  return picture.data === null
+    ? { status: "none" }
+    : { status: "ready", ...picture.data, highlight: passageArea(citation) };
 }
 
 /** `CitedSourceResponse` (eulen-backend `GET /v1/citations/{id}/source`). */

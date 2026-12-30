@@ -52,7 +52,14 @@ test.describe("workspace frame", () => {
     await opener.click();
     const panel = full.getByRole("complementary", { name: "Campbell Biology, 12th edition" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+    const heading = panel.getByRole("heading", { level: 2 });
+    await expect(heading).toBeFocused();
+    // The panel's divider continues the conversation's own, and the source's title begins under it.
+    const foot = (selector: string) =>
+      full.locator(selector).evaluate((bar) => bar.getBoundingClientRect().bottom);
+    const divider = await foot(".eulen-workspace-bar");
+    expect(await foot(".eulen-workspace-panel-header")).toBe(divider);
+    expect((await heading.boundingBox())?.y).toBeGreaterThanOrEqual(divider);
     await panel.getByRole("button", { name: "Close source" }).click();
     await expect(panel).toHaveCount(0);
     await expect(opener).toBeFocused();

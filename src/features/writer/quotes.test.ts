@@ -42,11 +42,13 @@ describe("words feedback quotes, found where they stand", () => {
     const deck: SlidesContent = {
       slides: [
         { title: "Start", bullets: [] },
-        { title: "Causes", bullets: ["Drought", "War"] },
+        { title: "Causes", bullets: ["Drought", "War"], notes: "Pause here." },
       ],
     };
-    expect(findInSlides(deck, "[slide 2] Causes")).toBe(1);
-    expect(findInSlides(deck, "- War")).toBe(1);
+    expect(findInSlides(deck, "[slide 2] Causes")).toEqual({ slide: 1, field: "title" });
+    expect(findInSlides(deck, "- War")).toEqual({ slide: 1, field: 1 });
+    expect(findInSlides(deck, "[slide 2] Causes\n- War")).toEqual({ slide: 1, field: "title" });
+    expect(findInSlides(deck, "[notes] Pause here.")).toEqual({ slide: 1, field: "notes" });
     expect(findInSlides(deck, "- Peace")).toBeNull();
     expect(quoteWords("slides", "[slide 2] Causes\n- War")).toBe("Causes\nWar");
   });

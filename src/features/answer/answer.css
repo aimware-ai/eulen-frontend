@@ -252,17 +252,35 @@
   text-underline-offset: 0.2em;
 }
 
+/* Wide rather than tall: what is cited stands beside its words, and reads across the space there is. */
 .eulen-answer-citation-popup {
-  max-inline-size: min(28rem, calc(100vw - 2 * var(--space-4)));
+  --menu-width: 42rem;
+
+  container-type: inline-size;
   padding: var(--space-4);
 }
 
 .eulen-answer-citation-list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-6);
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* The source and its page at the start, the quoted words after them at a comfortable measure. */
+@container (min-inline-size: 32rem) {
+  .eulen-answer-citation-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .eulen-answer-citation-list .eulen-source-heading {
+    flex-direction: column;
+    margin: 0;
+  }
 }
 
 /* ---------- Diagrams ---------- */

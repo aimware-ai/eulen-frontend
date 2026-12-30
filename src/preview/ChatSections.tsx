@@ -342,6 +342,20 @@ const SOURCES: SourceItem[] = [
   },
 ];
 
+/** An answer's sources, closed until opened. */
+function ExampleSources() {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <SourceList
+      sources={SOURCES}
+      onOpen={() => toast(t("demo.chat.opened"))}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    />
+  );
+}
+
 /** A replayed turn: searching, then reading, then the words, as a grounded answer arrives. */
 type Phase = "idle" | "searching" | "reading" | "answering";
 
@@ -397,7 +411,7 @@ function Exchange() {
           }, 1_500);
         }}
         exporting={exporting}
-        footer={<SourceList sources={SOURCES} onOpen={() => toast(t("demo.chat.opened"))} />}
+        footer={<ExampleSources />}
       >
         <Answer
           content={phase === "searching" || phase === "reading" ? "" : text}
@@ -587,7 +601,7 @@ export function SourceSection() {
   return (
     <Section id="source" title="section.source.title" lead="section.source.lead">
       <Specimen title="source.listing" caption="source.listing.caption" layout="stack">
-        <SourceList sources={SOURCES} onOpen={() => toast(t("demo.chat.opened"))} />
+        <ExampleSources />
       </Specimen>
       <Specimen title="source.inline" caption="source.inline.caption" layout="stack">
         <p className="pg-chat-sentence" dir="auto">
