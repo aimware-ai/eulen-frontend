@@ -46,6 +46,8 @@ const en = {
   "settings.councilThinking.label": "How much Eulen thinks in Council",
   "settings.webSearch.label": "Search the web when it helps",
   "settings.webSearch.description": "Web searches have their own allowance.",
+  "settings.webSearch.turnsOn": "From {date}, I’ll search the web unless you keep this off.",
+  "settings.webSearch.keepOff": "Keep it off",
   "settings.autoResume.label": "Continue when your allowance is back",
   "settings.autoResume.description":
     "If you’ve used your allowance, a message you send waits and is sent when there’s room again, and a task that couldn’t run tries again then if its schedule allows. Turn this off to be told right away instead.",
@@ -1286,6 +1288,8 @@ const ar: Record<MessageId, string> = {
   "settings.councilThinking.label": "كم يفكّر Eulen في المجلس",
   "settings.webSearch.label": "البحث في الويب عندما يفيد ذلك",
   "settings.webSearch.description": "لعمليات البحث في الويب حصتها الخاصة.",
+  "settings.webSearch.turnsOn": "من {date}، سأبحث في الويب ما لم تُبقِ هذا الإعداد متوقفًا.",
+  "settings.webSearch.keepOff": "إبقاؤه متوقفًا",
   "settings.autoResume.label": "المتابعة حين يتجدّد رصيدك",
   "settings.autoResume.description":
     "إذا استنفدت رصيدك، تنتظر الرسالة التي ترسلها وتُرسَل حين يتجدّد الرصيد، وتُعاد حينها محاولة المهمة التي لم تُنفَّذ إن سمح جدولها بذلك. أوقف هذا الخيار ليُخبرك Eulen فورًا بدلًا من ذلك.",

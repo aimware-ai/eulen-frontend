@@ -19,6 +19,10 @@ const en = {
   "consent.outdated.title": "The Terms and Privacy Policy have changed",
   "consent.outdated.lead":
     "You agreed to the version of {accepted}. The version of {version} applies now. Please read the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy> again. Everything you’ve made is still here.",
+  "consent.webSearch":
+    "I search the web when I look for sources. You can turn that off now, or at any time in Settings.",
+  "consent.webSearch.keepOff": "Keep it off",
+  "consent.webSearch.kept": "I won’t search the web. You can turn it on in Settings.",
   "consent.texts": "I accept the Terms and the Privacy Policy.",
   "consent.abroad":
     "I agree to my data being processed outside the Hashemite Kingdom of Jordan, and passed to those who help provide Eulen.",
@@ -49,6 +53,10 @@ const ar: Record<keyof typeof en, string> = {
   "consent.outdated.title": "تغيّرت الشروط وسياسة الخصوصية",
   "consent.outdated.lead":
     "وافقت على نسخة {accepted}، والنسخة السارية الآن هي نسخة {version}. اقرأ من فضلك <terms>الشروط</terms> و<privacy>سياسة الخصوصية</privacy> من جديد. وكل ما أنجزته ما زال هنا.",
+  "consent.webSearch":
+    "أبحث في الويب حين أبحث عن مصادر. يمكنك إيقاف ذلك الآن، أو في أي وقت من الإعدادات.",
+  "consent.webSearch.keepOff": "إبقاؤه متوقفًا",
+  "consent.webSearch.kept": "لن أبحث في الويب. يمكنك تفعيل ذلك من الإعدادات.",
   "consent.texts": "أقبل الشروط وسياسة الخصوصية.",
   "consent.abroad":
     "أوافق على معالجة بياناتي خارج المملكة الأردنية الهاشمية، وعلى نقلها إلى من يساعد في تقديم Eulen.",

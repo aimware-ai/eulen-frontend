@@ -62,6 +62,12 @@ export const meSchema = z.object({
   profile_missing: z.array(z.enum(PROFILE_FIELDS)),
   preferred_language: z.enum(["en", "ar"]),
   web_search_enabled: z.boolean(),
+  /**
+   * The day of the texts that turn web search on, for someone who never chose and has not accepted them
+   * (eulen-backend §32.160): Settings says it is coming, and the consent step that it comes with agreeing.
+   * Null where it changes nothing for them. Absent from a backend that has not published it.
+   */
+  web_search_on_from: z.iso.date().nullish(),
   sounds_enabled: z.boolean(),
   reduce_motion: z.boolean(),
   /**

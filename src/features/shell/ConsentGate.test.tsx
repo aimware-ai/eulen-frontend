@@ -160,6 +160,12 @@ function setup() {
   return userEvent.setup();
 }
 
+const called = (method: string, path: string) =>
+  fetchMock.mock.calls.filter(
+    ([input, init]) =>
+      new URL(input instanceof Request ? input.url : input).pathname === path &&
+      (init?.method ?? "GET") === method,
+  );
 const save = () => screen.getByRole("button", { name: "Save" });
 const agree = () => screen.getByRole("button", { name: "Agree and continue" });
 async function tickAll(user: ReturnType<typeof userEvent.setup>) {
@@ -217,6 +223,70 @@ describe("ConsentGate", () => {
         adult: true,
       },
     ]);
+  });
+
+  describe("with texts that turn web search on", () => {
+    const COMING = /^I search the web when I look for sources/;
+    it("says so before agreeing, and keeps it off when asked", async () => {
+      account = { ...ME, consent: ASKED, web_search_on_from: ASKED.version };
+      const user = setup();
+      expect(await screen.findByText(COMING)).toBeInTheDocument();
+      account = { ...account, web_search_on_from: null };
+      await user.click(screen.getByRole("button", { name: "Keep it off" }));
+      const kept = await screen.findByText(
+        "I won’t search the web. You can turn it on in Settings.",
+      );
+      expect(kept).toHaveFocus();
+      expect(screen.queryByRole("button", { name: "Keep it off" })).not.toBeInTheDocument();
+      expect(called("PATCH", "/v1/me/preferences").map(([, init]) => init?.body)).toEqual([
+        JSON.stringify({ web_search_enabled: false }),
+      ]);
+      expect(recorded).toEqual([]);
+    });
+
+    it("does not take their agreement while that is being saved", async () => {
+      account = { ...ME, consent: ASKED, web_search_on_from: ASKED.version };
+      const user = setup();
+      await tickAll(user);
+      const usual = fetchMock.getMockImplementation();
+      let answerSave: (() => void) | undefined;
+      fetchMock.mockImplementation((input, init) =>
+        init?.method === "PATCH"
+          ? new Promise((resolve) => {
+              answerSave = () => resolve(json({ ...account, web_search_on_from: null }));
+            })
+          : (usual?.(input, init) ?? Promise.reject(new Error("no answer"))),
+      );
+      await user.click(screen.getByRole("button", { name: "Keep it off" }));
+      const waiting = await screen.findByRole("button", { name: "Saving" });
+      await user.click(waiting);
+      expect(recorded).toEqual([]);
+
+      act(() => answerSave?.());
+      await user.click(await screen.findByRole("button", { name: "Agree and continue" }));
+      await waitFor(() => expect(recorded).toHaveLength(1));
+    });
+
+    it("reads the account again once they agree, which is what turned it on", async () => {
+      account = { ...ME, consent: ASKED, web_search_on_from: ASKED.version };
+      const user = setup();
+      await tickAll(user);
+      const before = called("GET", "/v1/me").length;
+      account = { ...ME, consent: GIVEN, web_search_enabled: true, web_search_on_from: null };
+      await user.click(agree());
+      expect(await screen.findByText("The app")).toBeInTheDocument();
+      await waitFor(() => expect(called("GET", "/v1/me")).toHaveLength(before + 1));
+    });
+
+    it.each([
+      ["chose already", null],
+      ["is asked for texts that do not", "2027-02-08"],
+    ])("says nothing of it to someone who %s", async (_, from) => {
+      account = { ...ME, consent: ASKED, web_search_on_from: from };
+      setup();
+      await screen.findAllByRole("checkbox");
+      expect(screen.queryByText(COMING)).not.toBeInTheDocument();
+    });
   });
 
   it("offers a new account signing out or deleting it, and no work to open", async () => {
