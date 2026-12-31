@@ -242,7 +242,7 @@ function ItemContent({ item }: { item: LibraryItem }) {
           <dt className="eulen-visually-hidden">
             {intl.formatMessage({ id: "library.item.details" })}
           </dt>
-          <dd dir="auto">{authors}</dd>
+          <dd>{authors}</dd>
         </div>
       )}
       {reference.venue === null ? null : (

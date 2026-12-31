@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { type IntlShape, useIntl } from "react-intl";
 import { Button } from "../../components/button";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { isPlainClick } from "../../lib/layout/click";
 import { ApiError } from "../../lib/api";
 import type { CardSet } from "../cards/api";
@@ -24,6 +25,8 @@ interface Hit {
   id: string;
   title: string;
   detail: string | null;
+  /** A paper known to have been retracted. */
+  retracted?: boolean;
   href: string;
 }
 
@@ -90,6 +93,7 @@ const itemHit = (intl: IntlShape, item: LibraryItem): Hit => ({
     item.created_at === null
       ? null
       : dated(intl, "history.search.added", new Date(item.created_at)),
+  retracted: item.source_retracted,
   href: `/library/${encodeURIComponent(item.id)}`,
 });
 
@@ -221,8 +225,10 @@ function Group({ found }: { found: Found }) {
                     ? intl.formatMessage({ id: "history.search.untitled" })
                     : hit.title}
                 </span>
-                {hit.detail === null ? null : (
-                  <span className="eulen-history-details">{hit.detail}</span>
+                {hit.detail === null && !hit.retracted ? null : (
+                  <span className="eulen-history-details">
+                    {hit.retracted ? <RetractedBadge /> : null} {hit.detail}
+                  </span>
                 )}
               </a>
             </li>

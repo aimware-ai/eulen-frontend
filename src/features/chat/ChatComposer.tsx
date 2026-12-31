@@ -89,7 +89,7 @@ import { detailKey as councilKey, startCouncil } from "../council/api";
 import { conveneCouncil, conveneState } from "./convene";
 import { courseOfRun, type MadeThread, type OpenThread, threadForRun } from "./run-thread";
 import { startResearch } from "../research/api";
-import { PICKER_RESULTS, SCOPE_RESULTS, useLibraryScope } from "../library/scope";
+import { PICKER_RESULTS, SCOPE_RESULTS, type ScopeItem, useLibraryScope } from "../library/scope";
 import { useDocumentScope } from "../writer/scope";
 import { courseLabel, languageOf, nameIn } from "../courses/api";
 import { useCourse, useCourseSearch, useMyCourses, useSettledQuery } from "../courses/queries";
@@ -199,8 +199,9 @@ function withoutSource(scope: DraftScope | null, id: string): DraftScope | null 
   return items.length === 0 ? null : { kind: scope.kind, items };
 }
 
-/** An item's kind, as the `@` list names it. */
-function scopeKindWords(kind: string): MessageId {
+/** What an item is, as the `@` list and the Sources panel name it: its kind, or a retracted paper. */
+function scopeKindWords({ kind, retracted }: ScopeItem): MessageId {
+  if (retracted) return "source.retracted";
   if (kind === "upload") return "library.scope.kind.upload";
   if (kind === "pinned_passage") return "library.scope.kind.passage";
   return "library.scope.kind.reference";
@@ -960,7 +961,7 @@ export function ChatComposer({
         ...libraryMatches.items.map((item) => ({
           id: `${LIBRARY_ROW}${item.id}`,
           label: item.title,
-          description: t("library.scope.row", { kind: t(scopeKindWords(item.kind)) }),
+          description: t("library.scope.row", { kind: t(scopeKindWords(item)) }),
         })),
         ...documentMatches.items
           .filter((item) =>
@@ -1358,7 +1359,7 @@ export function ChatComposer({
                     results: pickerMatches.items.map((item) => ({
                       id: item.id,
                       label: item.title,
-                      description: t(scopeKindWords(item.kind)),
+                      description: t(scopeKindWords(item)),
                     })),
                     waiting: pickerMatches.waiting,
                     pending: pickerMatches.pending,

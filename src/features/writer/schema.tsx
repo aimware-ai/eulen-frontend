@@ -9,6 +9,7 @@ import {
   useReadOnly,
 } from "platejs/react";
 import { asInline, ClosedPlugin, endsClosed, typeOf } from "./closed";
+import { CopyPlugin } from "./copying";
 import { isListNode, isTextBlock } from "./commands";
 import { type Citation, citationSchema, isInline, type ReferenceElement } from "./content";
 import { DiagramPicture } from "./DiagramPicture";
@@ -501,4 +502,5 @@ export const WRITER_PLUGINS = [
   }),
   Normalizer,
   ClosedPlugin,
+  CopyPlugin,
 ];

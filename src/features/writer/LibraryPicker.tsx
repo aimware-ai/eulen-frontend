@@ -12,10 +12,11 @@ import { useLibraryItems } from "../library/queries";
 import { flatten } from "./queries";
 import { useT } from "./words";
 
-/** An item chosen from the Library: what is sent, and what it is called here. */
+/** An item chosen from the Library: what is sent, and what is said of it here, chosen or not. */
 export interface LibraryChoice {
   id: string;
   title: string;
+  description?: string | undefined;
 }
 
 /**
@@ -75,8 +76,8 @@ export function LibraryPicker({
   });
   const found = flatten(items.data).filter((item) => from === "references" || readable(item));
   const chosen = new Set(value.map((each) => each.id));
-  const rows = [
-    ...value.map((each) => ({ ...each, description: undefined as string | undefined })),
+  const rows: LibraryChoice[] = [
+    ...value,
     ...found
       .filter((item) => !chosen.has(item.id))
       .map((item) => ({ id: item.id, title: item.title, description: details(item, retracted) })),
@@ -113,7 +114,7 @@ export function LibraryPicker({
         disabled={disabled}
         onValueChange={(id) => {
           const row = rows.find((each) => each.id === id);
-          if (row !== undefined) onChange([{ id: row.id, title: row.title }]);
+          if (row !== undefined) onChange([row]);
         }}
       >
         {rows.map((row) => (
@@ -135,14 +136,13 @@ export function LibraryPicker({
           <li key={row.id}>
             <Checkbox
               label={<bdi>{row.title}</bdi>}
+              {...(row.description === undefined
+                ? {}
+                : { description: <bdi>{row.description}</bdi> })}
               checked={chosen.has(row.id)}
               disabled={disabled || (full && !chosen.has(row.id))}
               onCheckedChange={(checked) =>
-                onChange(
-                  checked
-                    ? [...value, { id: row.id, title: row.title }]
-                    : value.filter((each) => each.id !== row.id),
-                )
+                onChange(checked ? [...value, row] : value.filter((each) => each.id !== row.id))
               }
             />
           </li>

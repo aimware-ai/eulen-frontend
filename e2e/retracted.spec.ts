@@ -274,7 +274,31 @@ for (const locale of ["en", "ar"] as const) {
       await sound(page);
       await page.getByRole("link", { name: new RegExp(TITLE) }).click();
       await expect(page.getByText(detail)).toBeVisible();
+      // The authors, then the year, along the interface's own direction.
+      const at = await page.locator("dd", { hasText: "2021" }).evaluate((line) => {
+        const text = [...line.childNodes].map((node) => node.textContent).join("");
+        return ["Hale", "Osei", "2021"].map((word) => {
+          const range = document.createRange();
+          const node = line.firstChild;
+          if (node === null) return 0;
+          range.setStart(node, text.indexOf(word));
+          range.setEnd(node, text.indexOf(word) + word.length);
+          return range.getBoundingClientRect().left;
+        });
+      });
+      expect(at).toEqual(at.toSorted((a, b) => (ar ? b - a : a - b)));
       await sound(page);
+    });
+
+    test("is said where a source is chosen for a message", async ({ page, browserName }) => {
+      await open(page, browserName, `/chat/${THREAD}`, locale);
+      const field = page.getByRole("textbox").or(page.getByRole("combobox")).last();
+      await field.click({ timeout: 20_000 });
+      await field.pressSequentially("@sleep");
+      await expect(page.getByRole("option", { name: TITLE })).toContainText(label);
+      await expect(page.getByRole("option", { name: "Spacing and memory" })).not.toContainText(
+        label,
+      );
     });
 
     test("is said on cards made from it", async ({ page, browserName }) => {
@@ -300,6 +324,21 @@ for (const locale of ["en", "ar"] as const) {
       // The list's hanging indent stops at the label, whose words were drawn over its icon.
       await expect(entry).toHaveCSS("text-indent", "0px");
       await sound(page);
+      // What is copied is the student's text: none of the words Eulen says about it.
+      await page.locator(".eulen-writer-h1").click();
+      await page.keyboard.press("ControlOrMeta+a");
+      const copied = await page.locator("[data-slate-editor]").evaluate((editor) => {
+        const event = new ClipboardEvent("copy", {
+          clipboardData: new DataTransfer(),
+          bubbles: true,
+          cancelable: true,
+        });
+        editor.dispatchEvent(event);
+        return ["text/plain", "text/html"].map((type) => event.clipboardData?.getData(type));
+      });
+      expect(copied[0]).toContain("as others say (Hale & Osei, 2021).\n");
+      expect(copied[0]).toContain(`\nHale, R., & Osei, K. (2021). ${TITLE}.\n`);
+      for (const each of copied) expect(each).not.toContain(label);
     });
   });
 }

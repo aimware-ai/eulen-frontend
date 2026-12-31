@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1159,6 +1159,23 @@ describe("NewSetScreen", () => {
       "true",
     );
     expect(screen.getAllByRole("textbox", { name: "Question" })).toHaveLength(3);
+  });
+
+  it("says a source was retracted before a set is made from it, picked or linked", async () => {
+    const withdrawn = { id: ITEM, kind: "bookmark", title: "Withdrawn", source_retracted: true };
+    on("GET", "/v1/library/items", () =>
+      json(200, [withdrawn, { id: OTHER, kind: "bookmark", title: "Standing" }]),
+    );
+    on("GET", `/v1/library/items/${ITEM}`, () => json(200, withdrawn));
+    setup(() => <NewSetScreen search={{}} />, "/cards/new");
+    expect(await screen.findByRole("radio", { name: "Withdrawn" })).toHaveAccessibleDescription(
+      "Retracted paper",
+    );
+    expect(screen.getByRole("radio", { name: "Standing" })).not.toHaveAccessibleDescription();
+    cleanup();
+    setup(() => <NewSetScreen search={{ from: "library_item", id: ITEM }} />, "/cards/new");
+    expect(await screen.findByText("Retracted paper")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
   });
 
   it("asks for a source before making, from the Library's items", async () => {
