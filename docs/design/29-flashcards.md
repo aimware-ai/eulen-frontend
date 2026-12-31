@@ -94,6 +94,8 @@ Heading: the date; "{score} of {total}", what it covered. Each card: the prompt,
 
 Under an answer, wherever one is shown: **Why**, a sentence or two on why it is right; then the source's own words as a quotation, "From {title}" and **See page {n}**, which opens the reader there (in a new tab during a session, so looking a page up never ends it). A file the student no longer has keeps the words and loses the link. A card with neither shows nothing: no empty label, no "no source".
 
+**From a retracted paper** (founders, 2026-12-31): the "Retracted paper" badge stands after the title, here and after "Made from {title}" (§4.2), as `eulen-backend` reports it (`components/Source.md`).
+
 ### 4.9 Going over misses (`/cards/review?missed=true`)
 
 The cards whose last answer was wrong, whenever each is next due, most recent first, titled "Cards you last got wrong". It does not ask how much time there is: the list is already short and chosen. It is saved and scheduled as any review is, and a card answered right leaves the list. A course's page opens it for that course alone.

@@ -17,6 +17,8 @@ import { Formula } from "../answer/Formula";
 import { Entries } from "./objects";
 import type { KindViews } from "./views";
 import { isolate } from "../../lib/i18n/isolate";
+import { RetractedMark } from "../../components/source/Retracted";
+import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
 /**
@@ -29,14 +31,16 @@ import { useT } from "./words";
 
 function RunView({ run }: { run: Run }) {
   const t = useT();
+  const retracted = useRetractedSources().has(run.citation?.chunk_id ?? "");
   let node: ReactNode = run.math ? <Formula tex={run.text} /> : run.text;
   if (run.bold) node = <strong>{node}</strong>;
   if (run.italic) node = <em>{node}</em>;
   if (run.citation) {
     const { quote, page } = run.citation;
     node = (
-      <span className="eulen-writer-cited">
+      <span className="eulen-writer-cited" data-retracted={retracted ? "" : undefined}>
         {node}
+        {retracted ? <RetractedMark /> : null}
         <span className="eulen-visually-hidden">
           {page === null || page === undefined
             ? t("writer.cited", { quote: isolate(quote) })

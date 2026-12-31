@@ -13,6 +13,7 @@ import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { InlineRename } from "../../components/inline-rename";
 import { Placeholder } from "../../components/placeholder";
+import { RetractedNote } from "../../components/source/Retracted";
 import { SourcePassage } from "../../components/source/SourcePassage";
 import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
@@ -389,6 +390,7 @@ function ItemPage() {
         <p className="eulen-library-muted" dir="auto">
           {detailLine(item, intl, { long: true })}
         </p>
+        {item.source_retracted ? <RetractedNote /> : null}
         {usable && refused ? <FreeAnswerUsed /> : null}
         <div className="eulen-library-actions">
           {usable ? (

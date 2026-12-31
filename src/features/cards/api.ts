@@ -22,6 +22,8 @@ const sourceSchema = z.object({
   /** The pages the set was made from, both ends included; null for the whole of the source. */
   first_page: z.number().int().positive().nullable().default(null),
   last_page: z.number().int().positive().nullable().default(null),
+  /** The Library item is a paper known to have been retracted. False says nothing about it. */
+  source_retracted: z.boolean().default(false),
 });
 export type SetSource = z.output<typeof sourceSchema>;
 
@@ -58,6 +60,8 @@ const evidenceSchema = z.object({
   title: z.string().nullable().default(null),
   /** The student's own file the words are in, only while they can open it. */
   file: z.object({ kind: z.string(), id: z.uuid() }).nullable().default(null),
+  /** The words are from a paper known to have been retracted. False says nothing about it. */
+  source_retracted: z.boolean().default(false),
 });
 export type CardEvidence = z.output<typeof evidenceSchema>;
 

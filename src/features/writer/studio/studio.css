@@ -528,6 +528,21 @@
   overflow-wrap: anywhere;
 }
 
+.eulen-studio-retracted {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-status-warning);
+}
+
+.eulen-studio-retracted > svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
 .eulen-studio-width {
   flex: none;
   margin-inline-start: auto;

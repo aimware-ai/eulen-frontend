@@ -81,6 +81,8 @@ At the inline end, 22 rem, behind a hairline: **Ask Eulen**, **Feedback** or the
 
 Under the page, quiet: the **word count** at the start, the **cited passage** under the cursor in the middle (it was a line under the toolbar), and **Page width** at the end. On a narrow screen the save status joins it. Where the rail is beside the page, the strip is exactly as tall as the rail's account block, so its top hairline and the account's are one line across the workspace, at any text size; where the rail is a sheet, the strip is its own compact height (2.25 rem).
 
+**A cited paper that was retracted** (founders, 2026-12-31; `retracted_sources`): the strip says "Cites a retracted paper" for as long as the document does, and each place is marked: a wavy line in the warning color under words that rest on it, the triangle after its reference in the text, the badge after its entry in the list, and the badge beside the cited passage while the cursor is on it. The reference picker names it in a choice's details. It is read with each save, and never stops one.
+
 ## 5. Behavior
 
 - Everything in `32-writer.md` §5 holds: nothing is applied without a decision, every action that needs the backend to hold the page saves first, the shortcuts are by physical key.

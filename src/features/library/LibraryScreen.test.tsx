@@ -186,6 +186,14 @@ describe("the Library's list", () => {
     expect(asked?.getAll("kind")).toEqual(["upload"]);
   });
 
+  it("says which saved papers were retracted, and nothing of the others", async () => {
+    answers["GET /v1/library/items"] = [{ ...item(1), source_retracted: true }, item(2)];
+    setup();
+    const [first, second] = await screen.findAllByRole("listitem");
+    expect(first).toHaveTextContent("Retracted paper");
+    expect(second).not.toHaveTextContent("Retracted paper");
+  });
+
   it("adds what is selected to a course at once, and undoes only what it added", async () => {
     for (const n of [1, 3]) {
       const path = `/v1/library/items/${item(n).id}/courses/${CELLS.id}`;

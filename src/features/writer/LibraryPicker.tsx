@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Placeholder } from "../../components/placeholder";
@@ -25,10 +26,13 @@ const readable = (item: LibraryItem) =>
   item.kind !== "reference_import" &&
   (item.ingest_status === null || item.ingest_status === "ready");
 
-function details(item: LibraryItem): string | undefined {
+function details(item: LibraryItem, retracted: string): string | undefined {
   const reference = item.reference;
-  if (reference === null) return undefined;
-  const parts = [reference.authors.slice(0, 3).join(", "), reference.year ?? ""];
+  const parts = [
+    item.source_retracted ? retracted : "",
+    reference?.authors.slice(0, 3).join(", ") ?? "",
+    reference?.year ?? "",
+  ];
   return parts.filter((part) => part !== "").join(" · ") || undefined;
 }
 
@@ -59,6 +63,7 @@ export function LibraryPicker({
   error?: string | undefined;
 }) {
   const t = useT();
+  const retracted = useIntl().formatMessage({ id: "source.retracted" });
   const renderLink = useRouterAnchor();
   const [typed, setTyped] = useState("");
   const q = useSettledQuery(typed);
@@ -74,7 +79,7 @@ export function LibraryPicker({
     ...value.map((each) => ({ ...each, description: undefined as string | undefined })),
     ...found
       .filter((item) => !chosen.has(item.id))
-      .map((item) => ({ id: item.id, title: item.title, description: details(item) })),
+      .map((item) => ({ id: item.id, title: item.title, description: details(item, retracted) })),
   ];
   const full = value.length >= max;
 

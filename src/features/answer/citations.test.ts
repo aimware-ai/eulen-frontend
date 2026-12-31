@@ -12,6 +12,7 @@ function citation(id: string, title = "Cell Biology"): Citation {
     bbox: null,
     char_start: 0,
     char_end: 16,
+    source_retracted: false,
   };
 }
 

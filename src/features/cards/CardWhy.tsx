@@ -1,5 +1,6 @@
 import { useIntl } from "react-intl";
 import { LinkButton } from "../../components/button";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { isolate } from "../../lib/i18n/isolate";
 import { useRouterAnchor } from "../chat/anchor";
 import { readerHref } from "../reader/file";
@@ -51,6 +52,7 @@ export function CardWhy({
           <blockquote dir="auto">{evidence.quote}</blockquote>
           <figcaption className="eulen-cards-muted">
             {title === "" ? null : <span>{t("cards.source.from", { title: isolate(title) })}</span>}
+            {evidence.source_retracted ? <RetractedBadge /> : null}
             {href === null ? (
               evidence.page === null ? null : (
                 <span>{t("cards.set.source.page", { page: evidence.page })}</span>

@@ -97,6 +97,7 @@ const CITATIONS: Citation[] = [
     bbox: null,
     char_start: 0,
     char_end: PITS.length,
+    source_retracted: false,
   },
   {
     id: "1c9e8e2f-5c2b-4d4a-8b62-7e2a7a7a1b12",
@@ -106,6 +107,7 @@ const CITATIONS: Citation[] = [
     bbox: null,
     char_start: 0,
     char_end: SCALDING.length,
+    source_retracted: false,
   },
   // A run cites each passage on its own: passage 1, then passage 2, the same guide's two copies.
   {
@@ -116,6 +118,7 @@ const CITATIONS: Citation[] = [
     bbox: null,
     char_start: 0,
     char_end: FACTORS.length,
+    source_retracted: false,
   },
   {
     id: "3ebfa041-7e4d-4f6c-8d84-904c9c9c3d34",
@@ -125,6 +128,7 @@ const CITATIONS: Citation[] = [
     bbox: null,
     char_start: 0,
     char_end: FACTORS.length,
+    source_retracted: false,
   },
 ];
 

@@ -13,6 +13,7 @@ const CITATION: Citation = {
   bbox: null,
   char_start: 0,
   char_end: 12,
+  source_retracted: false,
 };
 const PICTURE = "https://storage.eulen.test/page.webp";
 

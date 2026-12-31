@@ -846,8 +846,14 @@ const en = {
 
   "source.list": "Sources",
   "source.count": "{count, plural, one {# source} other {# sources}}",
+  // A paper withdrawn after it was published. Said only where the backend knows it.
+  "source.count.retracted":
+    "{count, plural, one {# source, retracted} other {# sources, {retracted, plural, other {# retracted}}}}",
   "source.hide": "Hide sources",
   "source.page": "Page {page}",
+  "source.retracted": "Retracted paper",
+  "source.retracted.detail":
+    "This paper was retracted after it was published, so its findings may not be reliable. Find out why before you rely on it or cite it.",
 
   "run.research": "Deep research",
   "run.council": "Council",
@@ -2071,8 +2077,13 @@ const ar: Record<MessageId, string> = {
   "source.list": "المصادر",
   "source.count":
     "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+  "source.count.retracted":
+    "{count, plural, zero {لا مصادر} one {مصدر واحد مسحوب} two {مصدران، {retracted, plural, one {أحدهما مسحوب} other {كلاهما مسحوب}}} few {# مصادر، منها {retracted, plural, one {مصدر مسحوب} two {مصدران مسحوبان} few {# مصادر مسحوبة} many {# مصدرًا مسحوبًا} other {# مصدر مسحوب}}} many {# مصدرًا، منها {retracted, plural, one {مصدر مسحوب} two {مصدران مسحوبان} few {# مصادر مسحوبة} many {# مصدرًا مسحوبًا} other {# مصدر مسحوب}}} other {# مصدر، منها {retracted, plural, one {مصدر مسحوب} two {مصدران مسحوبان} few {# مصادر مسحوبة} many {# مصدرًا مسحوبًا} other {# مصدر مسحوب}}}}",
   "source.hide": "إخفاء المصادر",
   "source.page": "صفحة {page}",
+  "source.retracted": "بحث مسحوب",
+  "source.retracted.detail":
+    "سُحب هذا البحث بعد نشره، وقد لا تكون نتائجه موثوقة. اعرف سبب سحبه قبل أن تعتمد عليه أو تستشهد به.",
 
   "run.research": "بحث معمّق",
   "run.council": "المجلس",

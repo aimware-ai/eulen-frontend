@@ -42,6 +42,7 @@ const DOCUMENT: WriterDocument = {
   version: 4,
   updated_at: "2026-12-20T09:00:00Z",
   course_id: null,
+  retracted_sources: [],
 };
 
 function feedback(overrides: Record<string, unknown> = {}) {

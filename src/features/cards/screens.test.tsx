@@ -579,6 +579,32 @@ describe("a set's cards", () => {
   const FIRST = servedCard(OTHER, "Osmosis", "Water across a membrane");
   const SECOND = servedCard(FRESH, "Mitosis", "Division of the nucleus");
 
+  it("says that a set's source, and a card's words, are from a retracted paper", async () => {
+    const evidence = {
+      quote: "Water moves towards the solute.",
+      page: null,
+      title: "A withdrawn study",
+      file: null,
+    };
+    serveCards(
+      { source: { kind: "library_item", id: ITEM, thread_id: null, source_retracted: true } },
+      () => [
+        servedCard(OTHER, "Osmosis", "Water", {
+          evidence: { ...evidence, source_retracted: true },
+        }),
+        servedCard(FRESH, "Mitosis", "Division", { evidence }),
+      ],
+    );
+    on("GET", `/v1/library/items/${ITEM}`, () =>
+      json(200, { id: ITEM, kind: "bookmark", title: "A withdrawn study" }),
+    );
+    setup(Due, `/cards/${SET}`);
+    const link = await screen.findByRole("link", { name: /A withdrawn study/ });
+    expect(link.parentElement).toHaveTextContent("Retracted paper");
+    // The set's source and the first card; the second says nothing.
+    expect(screen.getAllByText("Retracted paper")).toHaveLength(2);
+  });
+
   it("shows why and where from, and says which pages the set was made from", async () => {
     serveCards(
       {

@@ -24,6 +24,7 @@ import {
   Row,
   Table,
 } from "./objects";
+import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
 /**
@@ -114,6 +115,7 @@ function CitedLeaf(props: PlateLeafProps) {
     "citation" in leaf && typeof leaf.citation === "object" && leaf.citation !== null
       ? citationSchema.safeParse(leaf.citation).data
       : undefined;
+  const retracted = useRetractedSources().has(citation?.chunk_id ?? "");
   return (
     <PlateLeaf
       {...props}
@@ -121,6 +123,7 @@ function CitedLeaf(props: PlateLeafProps) {
       attributes={{
         ...props.attributes,
         ...(citation === undefined ? {} : { "data-quote": citation.quote }),
+        ...(retracted ? { "data-retracted": "" } : {}),
       }}
     />
   );

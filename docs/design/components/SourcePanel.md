@@ -15,7 +15,7 @@ Inside the frame's panel or sheet, under the source's title (which the frame dra
 
 ## API
 
-`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading", width, height } | { status: "ready", src, width?, height?, highlight? } | { status: "failed", retrying?, onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08), `document?` (added 2026-12-10).
+`title`, `page?`, `quote?`, `retracted?` (the paper is known to have been retracted: `RetractedNote` above the quote, `Source.md`; added 2027-01-01), `picture: { status: "none" } | { status: "loading", width, height } | { status: "ready", src, width?, height?, highlight? } | { status: "failed", retrying?, onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08), `document?` (added 2026-12-10).
 
 - `highlight` (added 2026-12-10, `35-reader.md` §4.5): the passage's rectangle as fractions of the page, top-left origin (`CitationResponse.bbox`), drawn over the picture as a 2 px Royal Blue edge around a 16% Royal Blue tint, hidden from assistive technology (the quote is the text).
 - `document` (added 2026-12-10, `35-reader.md` §4.2): the student's own file, open at the passage (the Reader), in place of the picture. The panel becomes a column; the quote shows its first four lines; the document takes the height left, at least 24 rem.
