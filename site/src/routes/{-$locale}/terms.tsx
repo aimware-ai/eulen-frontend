@@ -5,5 +5,5 @@ import { TermsPage } from "../../pages/LegalPages";
 
 export const Route = createFileRoute("/{-$locale}/terms")({
   head: ({ params }) => pageHead("/terms", localeOf(params.locale) ?? "en"),
-  component: TermsPage,
+  component: () => <TermsPage />,
 });

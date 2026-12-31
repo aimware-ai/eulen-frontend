@@ -1,4 +1,6 @@
+import { DAY_IN_FORCE, dayOf, type LegalDay, type LegalPath, versionPath } from "../legal-days";
 import { localePath, type SiteLocale, type SitePath } from "../locales";
+import { longDate } from "./long-date";
 
 /** Where the site is served: a page's language links are whole addresses. */
 const ORIGIN = "https://eulen.ai";
@@ -99,5 +101,22 @@ export function pageHead(path: SitePath, locale: SiteLocale) {
       { rel: "alternate", hrefLang: "ar", href: address("ar") },
       { rel: "alternate", hrefLang: "x-default", href: address("en") },
     ],
+  };
+}
+
+/**
+ * The head of one version of a legal text. Search engines are kept to the version in force: an earlier or a
+ * coming one, found on its own, would be taken for it.
+ */
+export function versionHead(path: LegalPath, day: LegalDay, locale: SiteLocale) {
+  const { title, description } = HEADS[path][locale];
+  const address = day === DAY_IN_FORCE ? path : versionPath(path, day);
+  return {
+    meta: [
+      { title: title.replace(" | ", ` (${longDate(locale, dayOf(day))}) | `) },
+      { name: "description", content: description },
+      { name: "robots", content: "noindex" },
+    ],
+    links: [{ rel: "canonical", href: new URL(localePath(locale, address), ORIGIN).href }],
   };
 }
