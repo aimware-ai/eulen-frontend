@@ -33,13 +33,16 @@ export const CopyPlugin = createPlatePlugin({ key: "writerCopy" }).overrideEdito
         setFragmentData(data, origin);
         const html = data.getData("text/html");
         if (html === "") return;
-        const copied = new DOMParser().parseFromString(html, "text/html").body;
+        // A template, unlike a page, keeps a table's cells copied without their table.
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        const copied = template.content;
         for (const each of copied.querySelectorAll(SAID)) each.remove();
-        data.setData("text/html", copied.innerHTML);
+        data.setData("text/html", template.innerHTML);
         // Measured in the page, unseen, since a block is known by how it is drawn.
         const held = document.createElement("div");
         held.hidden = true;
-        held.append(...copied.childNodes);
+        held.append(copied);
         document.body.append(held);
         data.setData("text/plain", plainText(held));
         held.remove();

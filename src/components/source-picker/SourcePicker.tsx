@@ -213,7 +213,12 @@ export function SourcePicker({
   const rows = (kind: ListedKind, offered: readonly SourceOption[]) => {
     const picked = value?.kind === kind ? value.items : [];
     const ids = new Set(picked.map((item) => item.id));
-    return [...picked, ...offered.filter((option) => !ids.has(option.id))];
+    // What is said of a source now, where it is still listed; else what was said when it was chosen.
+    const listed = new Map(offered.map((option) => [option.id, option.description]));
+    return [
+      ...picked.map((item) => ({ ...item, description: listed.get(item.id) ?? item.description })),
+      ...offered.filter((option) => !ids.has(option.id)),
+    ];
   };
 
   const list = (kind: ListedKind, options: readonly SourceOption[], label: string) => {

@@ -299,6 +299,15 @@ for (const locale of ["en", "ar"] as const) {
       await expect(page.getByRole("option", { name: "Spacing and memory" })).not.toContainText(
         label,
       );
+      // And in the Sources panel, before and after it is ticked.
+      await field.fill("");
+      await page.getByRole("button", { name: ar ? "المصادر" : "Sources", exact: true }).click();
+      await page.getByRole("tab", { name: ar ? "المكتبة" : "Library" }).click();
+      const choice = page.getByRole("checkbox", { name: TITLE });
+      await expect(choice).toHaveAccessibleDescription(label);
+      await choice.click();
+      await expect(choice).toBeChecked();
+      await expect(choice).toHaveAccessibleDescription(label);
     });
 
     test("is said on cards made from it", async ({ page, browserName }) => {

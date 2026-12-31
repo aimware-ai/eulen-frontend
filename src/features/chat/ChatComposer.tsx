@@ -1349,7 +1349,11 @@ export function ChatComposer({
                                 ? null
                                 : {
                                     kind: scope.kind,
-                                    items: scope.items.map(({ id, label }) => ({ id, label })),
+                                    items: scope.items.map(({ id, label, description }) => ({
+                                      id,
+                                      label,
+                                      description,
+                                    })),
                                   },
                     })),
                   files,
