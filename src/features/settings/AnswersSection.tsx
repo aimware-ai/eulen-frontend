@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Select, type SelectOption } from "../../components/select";
@@ -53,6 +54,7 @@ export function AnswersSection({ me }: { me: Me }) {
   const setThinking = useSetAccountPreference("reasoning_default");
   const setCouncilThinking = useSetAccountPreference("council_reasoning_default");
   const setWebSearch = useSetAccountPreference("web_search_enabled");
+  const webSearch = useRef<HTMLInputElement>(null);
   const setTimeZone = useSetAccountPreference("timezone");
   const setAutoResume = useSetAccountPreference("auto_resume");
   const options = useLevelOptions(
@@ -98,7 +100,32 @@ export function AnswersSection({ me }: { me: Me }) {
         description={t("settings.webSearch.description")}
         checked={me.web_search_enabled}
         onCheckedChange={(checked) => setWebSearch(checked)}
+        inputRef={webSearch}
       />
+      {typeof me.web_search_on_from === "string" ? (
+        <div className="eulen-settings-row">
+          <p className="eulen-settings-said">
+            {t("settings.webSearch.turnsOn", {
+              date: intl.formatDate(`${me.web_search_on_from}T00:00:00Z`, {
+                dateStyle: "long",
+                timeZone: "UTC",
+              }),
+            })}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              // Off already, and now by their choice: the line goes once it is saved, and this button
+              // with it, so focus goes to the switch that says so.
+              setWebSearch(false);
+              webSearch.current?.focus();
+            }}
+          >
+            {t("settings.webSearch.keepOff")}
+          </Button>
+        </div>
+      ) : null}
       {me.auto_resume === undefined ? null : (
         <Switch
           label={t("settings.autoResume.label")}

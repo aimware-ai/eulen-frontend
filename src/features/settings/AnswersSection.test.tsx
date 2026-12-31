@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
-import type { Me } from "../preferences";
+import { type Me, useMe } from "../preferences";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -48,6 +48,7 @@ const ME: Me = {
 
 const fetchMock = vi.fn<typeof fetch>();
 const patches: unknown[] = [];
+let account: Me = ME;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -63,9 +64,14 @@ beforeEach(() => {
     if (init?.method === "PATCH" && url.endsWith("/v1/me/preferences")) {
       const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       patches.push(body);
-      return json(typeof body === "object" && body !== null ? { ...ME, ...body } : ME);
+      // A choice made about web search ends what was coming by default.
+      return json(
+        typeof body === "object" && body !== null
+          ? { ...ME, ...body, web_search_on_from: null }
+          : ME,
+      );
     }
-    if (url.endsWith("/v1/me")) return json(ME);
+    if (url.endsWith("/v1/me")) return json(account);
     return json({ error: { code: "not_found", message: null } }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -76,7 +82,14 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
+/** The section with the account as it is held now, as the Settings screen draws it. */
+function Current() {
+  const { data } = useMe();
+  return data === undefined ? null : <AnswersSection me={data} />;
+}
+
 function renderSection(me: Me) {
+  account = me;
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -91,7 +104,7 @@ function renderSection(me: Me) {
   render(
     <ApiProvider client={client} queryClient={queryClient}>
       <I18nProvider locale="en">
-        <AnswersSection me={me} />
+        <Current />
       </I18nProvider>
     </ApiProvider>,
   );
@@ -116,5 +129,25 @@ describe("auto-resume in Settings", () => {
     expect(
       screen.getByRole("switch", { name: "Search the web when it helps" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("web search in Settings", () => {
+  const COMING = "From February 8, 2027, I’ll search the web unless you keep this off.";
+
+  it("says when web search turns on, and keeps it off for good when asked", async () => {
+    renderSection({ ...ME, web_search_on_from: "2027-02-08" });
+    expect(screen.getByText(COMING)).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Search the web when it helps" });
+    await userEvent.click(screen.getByRole("button", { name: "Keep it off" }));
+    await waitFor(() => expect(patches).toEqual([{ web_search_enabled: false }]));
+    await waitFor(() => expect(screen.queryByText(COMING)).not.toBeInTheDocument());
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it.each([null, undefined])("says nothing where nothing is coming (%s)", (from) => {
+    renderSection({ ...ME, web_search_on_from: from });
+    expect(screen.queryByRole("button", { name: "Keep it off" })).not.toBeInTheDocument();
   });
 });

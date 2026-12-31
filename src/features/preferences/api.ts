@@ -62,6 +62,12 @@ export const meSchema = z.object({
   profile_missing: z.array(z.enum(PROFILE_FIELDS)),
   preferred_language: z.enum(["en", "ar"]),
   web_search_enabled: z.boolean(),
+  /**
+   * The day web search turns on for someone who never chose (eulen-backend §32.160), or null where it
+   * changes nothing for them: they chose, or those texts are already in force. Absent from a backend that
+   * has not published it: nothing is coming.
+   */
+  web_search_on_from: z.iso.date().nullish(),
   sounds_enabled: z.boolean(),
   reduce_motion: z.boolean(),
   /**
