@@ -57,6 +57,7 @@ export function CitedAnswer({ exchange }: { exchange: CitedExchange }) {
             bbox: null,
             char_start: 0,
             char_end: exchange.quote.length,
+            source_retracted: false,
           },
         ]}
         citationMarkers={citationMarkers(exchange.answer)}
