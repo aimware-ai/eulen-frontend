@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, IntlProvider, useIntl } from "react-intl";
 import { Button } from "../../components/button";
@@ -126,8 +126,12 @@ function Step({
     }
   }
 
+  // Agreeing waits for "Keep it off" to be saved: agreeing first would turn web search on until it was.
+  const choosing = useIsMutating({ mutationKey: ["preferences", "web_search_enabled"] }) > 0;
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (choosing) return;
     const missing = STATEMENTS.find((statement) => !given.has(statement));
     if (missing === undefined) {
       void accept();
@@ -197,7 +201,7 @@ function Step({
           variant="primary"
           size="lg"
           fullWidth
-          loading={pending}
+          loading={pending || choosing}
           loadingLabel={t("consent.accepting")}
         >
           {t("consent.accept")}

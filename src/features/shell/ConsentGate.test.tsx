@@ -244,6 +244,29 @@ describe("ConsentGate", () => {
       expect(recorded).toEqual([]);
     });
 
+    it("does not take their agreement while that is being saved", async () => {
+      account = { ...ME, consent: ASKED, web_search_on_from: ASKED.version };
+      const user = setup();
+      await tickAll(user);
+      const usual = fetchMock.getMockImplementation();
+      let answerSave: (() => void) | undefined;
+      fetchMock.mockImplementation((input, init) =>
+        init?.method === "PATCH"
+          ? new Promise((resolve) => {
+              answerSave = () => resolve(json({ ...account, web_search_on_from: null }));
+            })
+          : (usual?.(input, init) ?? Promise.reject(new Error("no answer"))),
+      );
+      await user.click(screen.getByRole("button", { name: "Keep it off" }));
+      const waiting = await screen.findByRole("button", { name: "Saving" });
+      await user.click(waiting);
+      expect(recorded).toEqual([]);
+
+      act(() => answerSave?.());
+      await user.click(await screen.findByRole("button", { name: "Agree and continue" }));
+      await waitFor(() => expect(recorded).toHaveLength(1));
+    });
+
     it("reads the account again once they agree, which is what turned it on", async () => {
       account = { ...ME, consent: ASKED, web_search_on_from: ASKED.version };
       const user = setup();
