@@ -16,6 +16,18 @@
   color: var(--color-text-secondary);
 }
 
+.eulen-consent-change {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.eulen-consent-change output:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-link);
+}
+
 .eulen-consent-link {
   color: inherit;
   font-weight: var(--weight-semibold);

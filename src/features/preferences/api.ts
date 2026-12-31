@@ -63,9 +63,9 @@ export const meSchema = z.object({
   preferred_language: z.enum(["en", "ar"]),
   web_search_enabled: z.boolean(),
   /**
-   * The day web search turns on for someone who never chose (eulen-backend §32.160), or null where it
-   * changes nothing for them: they chose, or those texts are already in force. Absent from a backend that
-   * has not published it: nothing is coming.
+   * The day of the texts that turn web search on, for someone who never chose and has not accepted them
+   * (eulen-backend §32.160): Settings says it is coming, and the consent step that it comes with agreeing.
+   * Null where it changes nothing for them. Absent from a backend that has not published it.
    */
   web_search_on_from: z.iso.date().nullish(),
   sounds_enabled: z.boolean(),

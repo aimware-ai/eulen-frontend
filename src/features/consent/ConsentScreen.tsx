@@ -10,7 +10,7 @@ import { useAuth } from "../../lib/auth";
 import { useLocale } from "../../lib/i18n/preference";
 import { AuthNotice, AuthPanel } from "../auth/AuthPanel";
 import type { Consent, Me } from "../preferences/api";
-import { ME_KEY } from "../preferences/usePreferences";
+import { ME_KEY, useSetAccountPreference } from "../preferences/usePreferences";
 import { focusMain } from "../shell/focus-main";
 import { DeleteAccount } from "../settings/DeleteAccountSection";
 import { acceptTexts } from "./api";
@@ -24,6 +24,40 @@ type Statement = (typeof STATEMENTS)[number];
 function useT() {
   const intl = useIntl();
   return (id: MessageId) => intl.formatMessage({ id });
+}
+
+/**
+ * What agreeing turns on, for someone who never chose (`web_search_on_from`): said before they agree, with
+ * the way to keep it off, which holds once they have agreed.
+ */
+function WebSearch({ me, version }: { me: Me; version: string }) {
+  const t = useT();
+  const setWebSearch = useSetAccountPreference("web_search_enabled");
+  const from = me.web_search_on_from;
+  const coming = typeof from === "string" && from <= version;
+  const [told] = useState(coming);
+  const words = useRef<HTMLOutputElement>(null);
+  if (!told) return null;
+  return (
+    <div className="eulen-consent-change">
+      <output ref={words} tabIndex={-1}>
+        {t(coming ? "consent.webSearch" : "consent.webSearch.kept")}
+      </output>
+      {coming ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setWebSearch(false);
+            // The button goes once this is saved: focus stays with the words that then say so.
+            words.current?.focus();
+          }}
+        >
+          {t("consent.webSearch.keepOff")}
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 export interface ConsentScreenProps {
@@ -67,6 +101,8 @@ function Step({
       queryClient.setQueryData<Me>(ME_KEY, (current) =>
         current === undefined ? current : { ...current, consent: recorded },
       );
+      // Agreeing can change more of the account than its consent: web search turns on with some texts.
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
       onAccepted(consent.version);
     } catch (error) {
       const refused = error instanceof ApiError ? error : null;
@@ -144,6 +180,7 @@ function Step({
       }
     >
       <form className="eulen-consent" onSubmit={submit} noValidate>
+        <WebSearch me={me} version={consent.version} />
         <div className="eulen-consent-statements">
           {box("texts")}
           {box("abroad", t("consent.abroad.note"))}

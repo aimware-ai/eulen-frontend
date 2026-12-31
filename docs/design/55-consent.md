@@ -21,6 +21,8 @@ Three boxes, none ticked in advance, and one button.
 
 Agreeing with a box unticked marks each one left and moves focus to the first. If the version or the language changes while the step is open, nothing stays ticked. What is recorded is the version, the language the texts were shown in, and the server's time.
 
+**What agreeing turns on.** The texts of 8 February 2027 turn web search on for whoever never chose (founder decision of 2026-12-31). While the version asked for does that for this person (`web_search_on_from`), the step says so above the boxes, with **Keep it off**: it saves "off" as their choice, which agreeing does not change, and the line then says that. Agreeing reads the account again, so Settings shows what is now on.
+
 ## 3. Words
 
 `src/features/consent/messages.ts`, English and Arabic. Jordan is named, a founder-instructed exception to `CLAUDE.md` §6.2 (`53` §2).
