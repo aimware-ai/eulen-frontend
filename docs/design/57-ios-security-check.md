@@ -15,9 +15,9 @@ The sign-in server needs a security check's token for email sign-up, email sign-
 | `{type: "token", token}` | Passed | Use the token once, within five minutes, and close the web view |
 | `{type: "unavailable"}` | The check could not load or run | Show the web view: it says so and offers Try again. Or offer that in the app |
 
-3. For another token, load the page again.
+3. Each load gives one answer, `token` or `unavailable`, and the check is then taken off the page. For another token, load it again.
 
-Usually the check passes unseen, so the app can keep the web view hidden, but in the window, until `interaction` or `unavailable`.
+Usually the check passes unseen, so the app can keep the web view out of sight, but in the window, until `interaction` or `unavailable`. That it passes while out of sight has not been tried on a device: try it first, and show the web view from the start if it does not.
 
 ## Decisions
 
@@ -29,4 +29,4 @@ Usually the check passes unseen, so the app can keep the web view hidden, but in
 
 ## Accessibility
 
-One `h1`; each step is announced in a status, a failure in an alert; Try again is a full-size button. axe (WCAG 2.2 AA) runs in both languages and every appearance (`e2e/app/a11y.spec.ts`, `security-check.spec.ts`).
+One `h1`; each step is announced in a status, a failure in an alert; Try again is a full-size button. axe (WCAG 2.2 AA) runs on the asking and failed steps and the browser notice in both languages, light, dark and with more contrast, and on the passed step in both languages (`e2e/app/security-check.spec.ts`, `a11y.spec.ts`). The page holds at 200% text and 320 px. VoiceOver has not been tried.

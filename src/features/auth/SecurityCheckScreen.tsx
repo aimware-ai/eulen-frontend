@@ -16,42 +16,47 @@ const LEAD = {
   passed: "securityCheck.passed",
 } as const;
 
-/** The check itself: run at once, its token handed to the app, which closes the page. */
-function Check({ tell }: { tell: (message: SecurityCheckMessage) => void }) {
-  const t = useT();
-  const [step, setStep] = useState<Step>("checking");
-  const captcha = useCaptcha(() => {
-    setStep("asking");
+type Tell = (message: SecurityCheckMessage) => void;
+
+/** The check itself, run at once for one token. It is drawn only until it answers. */
+function Check({ onStep, tell }: { onStep: (step: Step) => void; tell: Tell }) {
+  const { widget, token } = useCaptcha(() => {
+    onStep("asking");
     tell({ type: "interaction" });
   });
-
-  const { token } = captcha;
   useEffect(() => {
     let gone = false;
     token().then(
       (passed) => {
         if (gone) return;
-        setStep("passed");
+        onStep("passed");
         tell({ type: "token", token: passed });
       },
       () => {
         if (gone) return;
-        setStep("unavailable");
+        onStep("unavailable");
         tell({ type: "unavailable" });
       },
     );
     return () => {
       gone = true;
     };
-  }, [token, tell]);
+  }, [token, onStep, tell]);
+  return widget;
+}
 
+/** The page inside the app. Once the check has answered it is taken away: left there, it would try
+ * again by itself, after a failure or when its token expired, with nobody waiting for the answer. */
+function InApp({ tell }: { tell: Tell }) {
+  const t = useT();
+  const [step, setStep] = useState<Step>("checking");
   return (
     <main className="eulen-security-check">
       <AuthPanel
         title={t("securityCheck.title")}
         lead={step === "unavailable" ? undefined : <output>{t(LEAD[step])}</output>}
       >
-        {captcha.widget}
+        {step === "checking" || step === "asking" ? <Check onStep={setStep} tell={tell} /> : null}
         {step === "unavailable" ? (
           <>
             <AuthNotice tone="failure">{t("securityCheck.unavailable")}</AuthNotice>
@@ -73,7 +78,7 @@ function Check({ tell }: { tell: (message: SecurityCheckMessage) => void }) {
 export function SecurityCheckScreen() {
   const t = useT();
   const [tell] = useState(iosApp);
-  if (tell !== null) return <Check tell={tell} />;
+  if (tell !== null) return <InApp tell={tell} />;
   return (
     <PublicLayout>
       <AuthPanel title={t("securityCheck.title")} lead={<p>{t("securityCheck.browser")}</p>}>

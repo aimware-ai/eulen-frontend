@@ -103,6 +103,14 @@ describe("the security check", () => {
       await act(async () => check.options?.callback("token-2"));
       expect(answering).toHaveBeenCalledWith("token-2");
       expect(later).toHaveBeenCalledWith("token-2");
+
+      // A question left unanswered brings a new check, which may itself never finish.
+      const left = await ask();
+      act(() => check.options?.["before-interactive-callback"]());
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      act(() => check.options?.["timeout-callback"]());
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(left).toHaveBeenCalledWith(expect.any(CaptchaUnavailable));
     } finally {
       vi.useRealTimers();
     }

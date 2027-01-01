@@ -15,6 +15,11 @@ declare global {
   interface Window {
     /** What the page told the app, kept by the stand-in below. */
     told: Told[];
+    /** The options the page gave the staged check, or null once it took the check away. */
+    check?: {
+      "before-interactive-callback": () => void;
+      "error-callback": (code: string) => void;
+    } | null;
   }
 }
 
@@ -48,6 +53,71 @@ for (const [lang, dir, done] of [
     await expect(page.locator("html")).toHaveAttribute("dir", dir);
     expect(await told()).toEqual([{ type: "token", token: expect.stringMatching(/./) }]);
     expect(await wcagViolations(page)).toEqual([]);
+  });
+}
+
+/** Stands in for the check's script, so a test decides what it does (`window.check`). */
+async function stagedCheck(page: Page) {
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `window.turnstile = {
+        render(element, options) { window.check = options; return "staged"; },
+        reset() {},
+        remove() { window.check = null; },
+      };`,
+    }),
+  );
+}
+
+for (const [lang, asks, failed] of [
+  ["en", "Complete the step below to continue.", "The security check didn’t load."],
+  ["ar", "أكمل الخطوة أدناه للمتابعة.", "لم يُحمَّل التحقق الأمني."],
+] as const) {
+  test(`asks, then fails for good, in every appearance and at large text (${lang})`, async ({
+    page,
+    browserName,
+  }) => {
+    await guardFirefoxAriaReflection(page, browserName);
+    const told = await insideTheApp(page);
+    await stagedCheck(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/security-check?lang=${lang}`);
+
+    const passes = async (step: string) => {
+      for (const appearance of ["light", "dark"]) {
+        for (const contrast of ["standard", "more"]) {
+          await page.evaluate(
+            ([look, more]) => {
+              document.documentElement.dataset["appearance"] = look;
+              document.documentElement.dataset["contrast"] = more;
+            },
+            [appearance, contrast] as const,
+          );
+          expect(await wcagViolations(page), `${step}, ${appearance}, ${contrast}`).toEqual([]);
+        }
+      }
+      const sideways = await page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.fontSize = "200%";
+        const wide = root.scrollWidth > root.clientWidth;
+        root.style.fontSize = "";
+        return wide;
+      });
+      expect(sideways, step).toBe(false);
+    };
+
+    await page.waitForFunction(() => Boolean(window.check));
+    await page.evaluate(() => window.check?.["before-interactive-callback"]());
+    await expect(page.getByRole("status")).toHaveText(asks);
+    await passes("asking");
+
+    await page.evaluate(() => window.check?.["error-callback"]("300010"));
+    await expect(page.getByRole("alert")).toContainText(failed);
+    await passes("failed");
+    // The check is gone with its answer, so it cannot start again with nobody waiting.
+    await page.waitForFunction(() => window.check === null);
+    expect(await told()).toEqual([{ type: "interaction" }, { type: "unavailable" }]);
   });
 }
 
