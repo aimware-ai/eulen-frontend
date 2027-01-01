@@ -24,7 +24,14 @@ const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
 });
 vi.mock("../../components/toast/toast", () => ({ toast }));
 
-vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
+const signOuts = new Set<() => void>();
+const auth = {
+  onSignOut: (listener: () => void) => {
+    signOuts.add(listener);
+    return () => signOuts.delete(listener);
+  },
+};
+vi.mock("../../lib/auth", () => ({ useAuth: () => auth }));
 
 const { FeedbackPanel, useAskingFeedback } = await import("./FeedbackPanel");
 const { WriterI18n } = await import("./WriterI18n");
@@ -74,7 +81,7 @@ function feedback(overrides: Record<string, unknown> = {}) {
 
 const fetchMock = vi.fn<typeof fetch>();
 let given: unknown[] = [];
-let answer: () => Response = () => json(201, feedback());
+let answer: () => Response | Promise<Response> = () => json(201, feedback());
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -113,6 +120,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   toast.mockClear();
+  signOuts.clear();
   setDeviceLocale("en");
 });
 
@@ -121,14 +129,14 @@ const bodyOf = (init: RequestInit | undefined): unknown =>
   JSON.parse(typeof init?.body === "string" ? init.body : "null");
 
 /** The screen, which can be left and come back to. */
-function Visits({ children }: { children: ReactNode }) {
+function Visits({ children }: { children: (visit: number) => ReactNode }) {
   const [visit, setVisit] = useState(0);
   return (
     <>
       <button type="button" onClick={() => setVisit(visit + 1)}>
         Leave and come back
       </button>
-      <Fragment key={visit}>{children}</Fragment>
+      <Fragment key={visit}>{children(visit)}</Fragment>
     </>
   );
 }
@@ -137,10 +145,13 @@ function setup({
   flush = () => Promise.resolve(true),
   onShowQuote = () => true,
   locale = "en",
+  documents = [],
 }: {
   flush?: () => Promise<boolean>;
   onShowQuote?: (quote: string) => boolean;
   locale?: "en" | "ar";
+  /** What is open at each visit, where it is not the one document: null for no panel. */
+  documents?: (WriterDocument | null)[];
 } = {}) {
   setDeviceLocale(locale);
   const client = createApiClient({
@@ -151,11 +162,11 @@ function setup({
     },
     language: () => locale,
   });
-  function Area() {
-    const asking = useAskingFeedback(DOC, flush);
+  function Area({ document }: { document: WriterDocument }) {
+    const asking = useAskingFeedback(document, flush);
     return (
       <FeedbackPanel
-        document={DOCUMENT}
+        document={document}
         asking={asking}
         onShowQuote={onShowQuote}
         onClose={() => undefined}
@@ -167,7 +178,10 @@ function setup({
       component: () => (
         <WriterI18n>
           <Visits>
-            <Area />
+            {(visit) => {
+              const open = documents[visit];
+              return open === null ? null : <Area document={open ?? DOCUMENT} />;
+            }}
           </Visits>
         </WriterI18n>
       ),
@@ -181,6 +195,18 @@ function setup({
       </ApiProvider>
     </I18nProvider>,
   );
+}
+
+/** A save that lasts until `arrive`, and with it everything asked for after it. */
+function holding() {
+  const waiting: (() => void)[] = [];
+  return {
+    held: () =>
+      new Promise<boolean>((resolve) => {
+        waiting.push(() => resolve(true));
+      }),
+    arrive: () => waiting.shift()?.(),
+  };
 }
 
 describe("feedback on a document", () => {
@@ -213,6 +239,91 @@ describe("feedback on a document", () => {
     expect(shown).toHaveBeenCalledWith("In conclusion, trade grew.");
     expect(toast).not.toHaveBeenCalled();
     expect(screen.getByText("Levels are guidance from Eulen, not a mark.")).toBeInTheDocument();
+  });
+
+  it("starts the reading at its heading as it arrives, and leaves someone who kept writing where they are", async () => {
+    // A slow screen: what waits for its next frame comes after whatever is done meanwhile.
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    const { held, arrive } = holding();
+    setup({ flush: held });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(screen.getByRole("heading", { name: "Feedback" })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    const elsewhere = screen.getByRole("button", { name: "Leave and come back" });
+    expect(toast).not.toHaveBeenCalled();
+    elsewhere.focus();
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(elsewhere).toHaveFocus();
+    // Nothing else would say so, to someone who does not see the panel change.
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      status: "success",
+      title: "Your feedback on \u2068Essay\u2069 is ready",
+      id: `writer-feedback-${DOC}`,
+    });
+
+    // The panel closed and opened again meanwhile, and waited in: its heading is another one by then.
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(elsewhere);
+    screen.getByRole("textbox", { name: "Instructions (optional)" }).focus();
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(screen.getByRole("heading", { name: "Feedback" })).toHaveFocus();
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("tells someone who waits in another document's panel, and takes them nowhere", async () => {
+    const { held, arrive } = holding();
+    setup({
+      flush: held,
+      documents: [DOCUMENT, { ...DOCUMENT, id: SECOND, title: "Report" }],
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    const close = screen.getByRole("button", { name: "Close feedback" });
+    close.focus();
+    arrive();
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce());
+    expect(close).toHaveFocus();
+  });
+
+  it("says nothing of a document once its student has signed out", async () => {
+    const { held, arrive } = holding();
+    answer = () => held().then(() => json(201, feedback()));
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    screen.getByRole("button", { name: "Leave and come back" }).focus();
+    for (const signOut of signOuts) signOut();
+    arrive();
+    // Long enough for an answer to be read and told.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("tells a student who closed the panel that the feedback did not come", async () => {
+    const { held, arrive } = holding();
+    answer = () => json(422, { error: { code: "invalid_scope", message: null } });
+    setup({ flush: held, documents: [DOCUMENT, null] });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    arrive();
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith({
+        status: "failure",
+        title: "Your feedback on \u2068Essay\u2069 didn’t arrive",
+        description: "Open Feedback in the document to see why and to ask again.",
+        id: `writer-feedback-${DOC}`,
+      }),
+    );
   });
 
   it("says so when the quoted words were rewritten since", async () => {

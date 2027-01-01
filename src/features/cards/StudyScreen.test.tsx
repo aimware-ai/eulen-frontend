@@ -726,6 +726,8 @@ describe("going over what was missed", () => {
     setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
     await screen.findByText("Prompt 2");
     expect(screen.queryByText(/The nucleus/)).toBeNull();
+    // Where the layer puts it as it opens: words typed before that would go there.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
     await user.type(screen.getByRole("textbox"), "Answer 2");
     await user.click(screen.getByRole("button", { name: /^Check/ }));
     expect(await screen.findByText(/Last time you answered/)).toHaveTextContent(

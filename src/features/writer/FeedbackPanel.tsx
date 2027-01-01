@@ -38,14 +38,39 @@ const LEVELS = {
   strong: ["writer.feedback.level.strong", "success"],
 } as const satisfies Record<FeedbackLevel, readonly [string, BadgeVariant]>;
 
+/** The heading of one document's panel: by the time its feedback arrives, another's may be open. */
+const titleId = (documentId: string) => `eulen-writer-feedback-${documentId}`;
+
+/**
+ * Takes a student who waits in the panel to the start of what arrived; false for one who is elsewhere.
+ * The form goes, with whatever in it had focus, so this is done at once: a frame later, they may have
+ * asked for a quote to be shown.
+ */
+function startReading(documentId: string): boolean {
+  const title = document.getElementById(titleId(documentId));
+  const active = document.activeElement;
+  const waiting =
+    active === null ||
+    active === document.body ||
+    title?.closest("section")?.contains(active) === true;
+  if (title === null || !waiting) return false;
+  title.focus();
+  return true;
+}
+
 /**
  * Asking for feedback. The document is saved first, and stays open to be written in: the answer says
- * which version it read.
+ * which version it read. Whoever is not in the panel when it arrives is told that it has,
+ * and whoever closed the panel, that it did not.
  */
-export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
+export function useAskingFeedback(
+  { id: documentId, title }: Pick<WriterDocument, "id" | "title">,
+  flush: () => Promise<boolean>,
+) {
+  const t = useT();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { busy, waiting, failure, form, run, clear } = useAsking("feedback", documentId);
+  const { busy, waiting, failure, form, run, clear, hasFailed } = useAsking("feedback", documentId);
 
   const ask = async (
     instructions: string,
@@ -66,12 +91,28 @@ export function useAskingFeedback(documentId: string, flush: () => Promise<boole
     if (given === null) {
       // It may have been finished all the same.
       void queryClient.invalidateQueries({ queryKey: feedbackKey(documentId) });
+      // The panel says why, where it is open.
+      if (hasFailed() && document.getElementById(titleId(documentId)) === null) {
+        toast({
+          status: "failure",
+          title: t("writer.feedback.missed", { title: isolate(title) }),
+          description: t("writer.feedback.missed.next"),
+          id: `writer-feedback-${documentId}`,
+        });
+      }
       return null;
     }
     queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
       given,
       ...before.filter((each) => each.id !== given.id),
     ]);
+    if (!startReading(documentId)) {
+      toast({
+        status: "success",
+        title: t("writer.feedback.ready", { title: isolate(title) }),
+        id: `writer-feedback-${documentId}`,
+      });
+    }
     return given.id;
   };
   return { busy, waiting, failure, form, ask, clear };
@@ -307,7 +348,6 @@ export function FeedbackPanel({
   const all = query.data ?? [];
   const [chosen, setChosen] = useState<string | null>(null);
   const [again, setAgain] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
   const shown = all.find((each) => each.id === chosen) ?? all[0] ?? null;
   // Feedback that came after all says more than that it did not come.
   const cameAfterAll =
@@ -348,8 +388,6 @@ export function FeedbackPanel({
             if (given === null) return;
             setChosen(given);
             setAgain(false);
-            // The form is gone with the button that had focus: reading starts at the panel's heading.
-            requestAnimationFrame(() => heading.current?.focus());
           });
         }}
         onBack={
@@ -430,15 +468,10 @@ export function FeedbackPanel({
   return (
     <section
       className="eulen-writer-panel eulen-writer-feedback"
-      aria-labelledby="eulen-writer-feedback-title"
+      aria-labelledby={titleId(document.id)}
     >
       <div className="eulen-studio-panel-head">
-        <h2
-          id="eulen-writer-feedback-title"
-          ref={heading}
-          tabIndex={-1}
-          className="eulen-writer-panel-title"
-        >
+        <h2 id={titleId(document.id)} tabIndex={-1} className="eulen-writer-panel-title">
           {t("writer.feedback.title")}
         </h2>
         <Tooltip label={t("writer.feedback.close")} side="bottom">

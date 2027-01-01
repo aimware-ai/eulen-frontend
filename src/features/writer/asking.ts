@@ -84,6 +84,8 @@ class Asking {
           throw error;
         },
       );
+      // An answer already on its way when this was stopped: whoever waited may have signed out.
+      signal.throwIfAborted();
       this.#pending = null;
       this.store.setState({ form: null });
       return answer;
@@ -160,6 +162,8 @@ export function useAsking(what: "suggestion" | "feedback", documentId: string) {
     ...useStore(asking.store),
     /** Whether one is being asked for at this moment, for work that has waited since it was drawn. */
     isBusy: () => asking.store.getState().busy,
+    /** Whether the last one failed, likewise; being stopped is no failure. */
+    hasFailed: () => asking.store.getState().failure !== null,
     run,
     stop,
     fail,

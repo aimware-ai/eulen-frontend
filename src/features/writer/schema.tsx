@@ -25,6 +25,7 @@ import {
   Row,
   Table,
 } from "./objects";
+import { PasteHtmlPlugin, PastePlugin } from "./pasting";
 import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
@@ -206,6 +207,12 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
             { type: "p", children: [{ text: "" }] },
             { at: [editor.children.length] },
           );
+          return;
+        }
+        // A block pasted with no type is a paragraph; inside another, only its words.
+        if (path.length > 0 && type === undefined && "children" in node) {
+          if (path.length === 1) editor.tf.setNodes({ type: "p" }, { at: path });
+          else editor.tf.unwrapNodes({ at: path });
           return;
         }
         if (path.length === 1) {
@@ -432,6 +439,8 @@ export const WRITER_PLUGINS = [
             { validNodeName: ["STRONG", "B"] },
             { validStyle: { fontWeight: ["600", "700", "800", "900", "bold"] } },
           ],
+          // Google Docs puts all it copies in a `b` whose own style says it is not bold.
+          query: ({ element }) => !/^(normal|[1-5]00)$/.test(element.style.fontWeight),
         },
       },
     },
@@ -444,6 +453,7 @@ export const WRITER_PLUGINS = [
       html: {
         deserializer: {
           rules: [{ validNodeName: ["EM", "I"] }, { validStyle: { fontStyle: "italic" } }],
+          query: ({ element }) => element.style.fontStyle !== "normal",
         },
       },
     },
@@ -501,6 +511,8 @@ export const WRITER_PLUGINS = [
     node: { isElement: true, isVoid: true, component: Bibliography },
   }),
   Normalizer,
+  PasteHtmlPlugin,
+  PastePlugin,
   ClosedPlugin,
   CopyPlugin,
 ];

@@ -1,8 +1,9 @@
 /**
  * Eulen's one Trusted Types policy (FRONTEND_TECH_STACK.md §8.2, "Content Security Policy"). The
  * production policy sends `require-trusted-types-for 'script'` and `trusted-types eulen`, so a string
- * reaches an injection sink (a script's address, raw HTML) only through this module, and only for the
- * exact values it names. Model output needs no rule here: its renderer (`src/features/answer`) turns
+ * reaches an injection sink (a script's address, raw HTML) only through this module: an address only if
+ * it is one of those named here, and HTML only to be read, in a document where nothing runs
+ * (`inertDocument`). Model output needs no rule here: its renderer (`src/features/answer`) turns
  * it into elements, never into an HTML string, and its one library that would parse markup through
  * the DOM is given a parser that does not (vite.config.ts, `withoutHtmlSinks`; §3.6).
  */
@@ -36,15 +37,16 @@ export type WorkerName = keyof typeof WORKER_URLS;
 
 const ALLOWED = new Set<string>([...SCRIPT_URLS, ...Object.values(WORKER_URLS)]);
 
-interface ScriptUrlPolicy {
+interface Policy {
   createScriptURL(url: string): string;
+  createHTML(html: string): string;
 }
 
 interface TrustedTypesFactory {
-  createPolicy(name: string, rules: { createScriptURL: (url: string) => string }): ScriptUrlPolicy;
+  createPolicy(name: string, rules: Policy): Policy;
 }
 
-let policy: ScriptUrlPolicy | null = null;
+let policy: Policy | null = null;
 
 declare global {
   interface Window {
@@ -64,14 +66,32 @@ export function trustedScriptUrl(url: string): string {
   return policyFor(types).createScriptURL(url);
 }
 
-function policyFor(types: TrustedTypesFactory): ScriptUrlPolicy {
+function policyFor(types: TrustedTypesFactory): Policy {
   policy ??= types.createPolicy("eulen", {
     createScriptURL: (value) => {
       if (!ALLOWED.has(value)) throw new TypeError("This script address is not allowed");
       return value;
     },
+    // Any HTML, so what this makes never leaves this module: `inertDocument` alone uses it.
+    createHTML: (value) => value,
   });
   return policy;
+}
+
+/**
+ * `html` (what a paste carries) as a document to read: no script in it runs, no handler is live and
+ * nothing it names is fetched. Read from it; never put its elements in the page.
+ */
+export function inertDocument(html: string): Document {
+  const types = window.trustedTypes;
+  const trusted = types === undefined ? html : policyFor(types).createHTML(html);
+  const read = new DOMParser().parseFromString(trusted, "text/html");
+  // The page's policy drops inline styles as they are parsed, in Chromium and WebKit, and bold words
+  // copied from a word processor are often told only by one.
+  for (const each of read.querySelectorAll<HTMLElement>("[style]")) {
+    each.style.cssText = each.getAttribute("style") ?? "";
+  }
+  return read;
 }
 
 /**

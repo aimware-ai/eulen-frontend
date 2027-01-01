@@ -50,6 +50,9 @@ const en = {
     "The document, its instructions and the rubric are too long for one reading. Shorten the instructions, or choose a shorter rubric.",
   "writer.feedback.gone": "The rubric isn’t in your Library anymore. Choose another, or remove it.",
   "writer.feedback.failed": "We couldn’t get feedback on this document.",
+  "writer.feedback.ready": "Your feedback on {title} is ready",
+  "writer.feedback.missed": "Your feedback on {title} didn’t arrive",
+  "writer.feedback.missed.next": "Open Feedback in the document to see why and to ask again.",
   "writer.feedback.notReady": "Your feedback still isn’t ready. Ask again in a few minutes.",
 
   "writer.ask.sources": "Write from your Library",
@@ -113,6 +116,9 @@ const ar: Record<FeedbackMessageId, string> = {
     "المستند وتعليماته ومعاييره أطول من أن تُقرأ مرة واحدة. اختصر التعليمات، أو اختر ملف معايير أقصر.",
   "writer.feedback.gone": "لم يعد ملف المعايير في مكتبتك. اختر غيره، أو أزله.",
   "writer.feedback.failed": "تعذّر الحصول على ملاحظات على هذا المستند.",
+  "writer.feedback.ready": "ملاحظاتك على {title} جاهزة",
+  "writer.feedback.missed": "لم تصل ملاحظاتك على {title}",
+  "writer.feedback.missed.next": "افتح الملاحظات في المستند لتعرف السبب وتطلبها من جديد.",
   "writer.feedback.notReady": "ما زالت ملاحظاتك غير جاهزة. اطلبها مجددًا بعد بضع دقائق.",
 
   "writer.ask.sources": "اكتب من مكتبتك",
