@@ -792,14 +792,15 @@ const en = {
 
   "source.list": "Sources",
   "source.count": "{count, plural, one {# source} other {# sources}}",
-  // A paper withdrawn after it was published. Said only where the backend knows it.
+  // A paper withdrawn after it was published. Said only where the backend knows it. The source can be
+  // the paper or a file headed by it, such as a student's own summary, so no sentence says it is one.
   "source.count.retracted":
     "{count, plural, one {# source, retracted} other {# sources, {retracted, plural, other {# retracted}}}}",
   "source.hide": "Hide sources",
   "source.page": "Page {page}",
   "source.retracted": "Retracted paper",
   "source.retracted.detail":
-    "This paper was retracted after it was published, so its findings may not be reliable. Find out why before you rely on it or cite it.",
+    "The paper in this source was retracted after it was published, so its findings may not be reliable. Find out why before you rely on it or cite it.",
 
   "run.research": "Deep research",
   "run.council": "Council",
@@ -1976,7 +1977,7 @@ const ar: Record<MessageId, string> = {
   "source.page": "صفحة {page}",
   "source.retracted": "بحث مسحوب",
   "source.retracted.detail":
-    "سُحب هذا البحث بعد نشره، وقد لا تكون نتائجه موثوقة. اعرف سبب سحبه قبل أن تعتمد عليه أو تستشهد به.",
+    "سُحب البحث الوارد في هذا المصدر بعد نشره، وقد لا تكون نتائجه موثوقة. اعرف سبب سحبه قبل أن تعتمد عليه أو تستشهد به.",
 
   "run.research": "بحث معمّق",
   "run.council": "المجلس",

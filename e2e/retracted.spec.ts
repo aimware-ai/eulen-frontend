@@ -250,7 +250,9 @@ async function sound(page: Page): Promise<void> {
 for (const locale of ["en", "ar"] as const) {
   const ar = locale === "ar";
   const label = ar ? "بحث مسحوب" : "Retracted paper";
-  const detail = ar ? /^سُحب هذا البحث بعد نشره/u : /^This paper was retracted after/u;
+  const detail = ar
+    ? /^سُحب البحث الوارد في هذا المصدر بعد نشره/u
+    : /^The paper in this source was retracted after/u;
   test.describe(`a retracted paper, in ${locale}`, () => {
     test("is said under the answer, beside its title and in its panel", async ({
       page,

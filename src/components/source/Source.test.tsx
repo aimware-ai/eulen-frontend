@@ -70,7 +70,9 @@ describe("a retracted paper", () => {
       picture: { status: "none" },
     } as const;
     const view = renderIn(<SourcePanel {...panel} retracted />);
-    expect(screen.getByText(/^This paper was retracted after it was published/)).toBeVisible();
+    expect(
+      screen.getByText(/^The paper in this source was retracted after it was published/),
+    ).toBeVisible();
     view.unmount();
     renderIn(<SourcePanel {...panel} />);
     expect(screen.queryByText(/retracted/i)).toBeNull();
