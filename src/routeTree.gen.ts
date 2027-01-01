@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as KeyRouteImport } from './routes/key'
+import { Route as SecurityCheckRouteImport } from './routes/security-check'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
 import { Route as AppActivateRouteImport } from './routes/_app.activate'
 import { Route as AppArchivedRouteImport } from './routes/_app.archived'
@@ -78,6 +79,11 @@ const JoinRoute = JoinRouteImport.update({
 const KeyRoute = KeyRouteImport.update({
   id: '/key',
   path: '/key',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecurityCheckRoute = SecurityCheckRouteImport.update({
+  id: '/security-check',
+  path: '/security-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppChatRoute = AppChatRouteImport.update({
@@ -326,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
   '/key': typeof KeyRoute
+  '/security-check': typeof SecurityCheckRoute
   '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
   '/dashboard': typeof AppDashboardRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
   '/key': typeof KeyRoute
+  '/security-check': typeof SecurityCheckRoute
   '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
   '/dashboard': typeof AppDashboardRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/join': typeof JoinRoute
   '/key': typeof KeyRoute
+  '/security-check': typeof SecurityCheckRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
   '/_app/activate': typeof AppActivateRoute
   '/_app/archived': typeof AppArchivedRoute
@@ -485,6 +494,7 @@ export interface FileRouteTypes {
     | '/'
     | '/join'
     | '/key'
+    | '/security-check'
     | '/activate'
     | '/archived'
     | '/dashboard'
@@ -536,6 +546,7 @@ export interface FileRouteTypes {
     | '/'
     | '/join'
     | '/key'
+    | '/security-check'
     | '/activate'
     | '/archived'
     | '/dashboard'
@@ -588,6 +599,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/join'
     | '/key'
+    | '/security-check'
     | '/_app/_chat'
     | '/_app/activate'
     | '/_app/archived'
@@ -643,6 +655,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   JoinRoute: typeof JoinRoute
   KeyRoute: typeof KeyRoute
+  SecurityCheckRoute: typeof SecurityCheckRoute
   PreviewAnswerStreamRoute: typeof PreviewAnswerStreamRoute
   PreviewEngineRoute: typeof PreviewEngineRoute
   PreviewReaderRoute: typeof PreviewReaderRoute
@@ -678,6 +691,13 @@ declare module '@tanstack/react-router' {
       path: '/key'
       fullPath: '/key'
       preLoaderRoute: typeof KeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/security-check': {
+      id: '/security-check'
+      path: '/security-check'
+      fullPath: '/security-check'
+      preLoaderRoute: typeof SecurityCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_chat': {
@@ -1136,6 +1156,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   JoinRoute: JoinRoute,
   KeyRoute: KeyRoute,
+  SecurityCheckRoute: SecurityCheckRoute,
   PreviewAnswerStreamRoute: PreviewAnswerStreamRoute,
   PreviewEngineRoute: PreviewEngineRoute,
   PreviewReaderRoute: PreviewReaderRoute,

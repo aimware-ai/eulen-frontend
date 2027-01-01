@@ -45,6 +45,7 @@
 | `/reset-password` | a recovery session | Choose a new password, after a reset link | none: without the recovery session it says the link no longer works |
 | `/verify` | anyone | Where email links land (confirmation, reset, sign-in, an email change): finishes the link once; the link's own `type` names its flow | none |
 | `/auth/callback` | anyone | Where Google and Facebook return: finishes the sign-in once | none |
+| `/security-check` | the iOS app, in a web view | Runs the security check and hands the app its token; opened in a browser, says where to go instead (`57-ios-security-check.md`) | none |
 | any other | anyone | "This page doesn't exist", with the way home | none |
 
 `next` is a path inside the app only: another origin, a protocol-relative address or an auth address is ignored (`src/lib/auth/redirect.ts`, `safeReturnPath`). OAuth keeps it in the tab for the provider's round trip, so the redirect address stays exactly what the sign-in server allows.

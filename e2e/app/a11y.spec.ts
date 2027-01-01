@@ -21,6 +21,7 @@ const PUBLIC = [
   "/forgot-password",
   "/reset-password",
   "/verify",
+  "/security-check",
   "/no-such-page",
 ];
 

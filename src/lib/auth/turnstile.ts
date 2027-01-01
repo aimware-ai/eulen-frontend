@@ -19,6 +19,8 @@ export interface TurnstileOptions {
   "error-callback": (code: string) => boolean | void;
   "expired-callback": () => void;
   "timeout-callback": () => void;
+  /** The check could not pass the person unseen, and is about to ask something of them. */
+  "before-interactive-callback": () => void;
   theme: "light" | "dark";
   language: string;
   size: "flexible" | "compact";
