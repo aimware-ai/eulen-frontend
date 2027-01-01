@@ -9,7 +9,6 @@ import {
   useReadOnly,
 } from "platejs/react";
 import { asInline, ClosedPlugin, endsClosed, typeOf } from "./closed";
-import { PastePlugin } from "./pasting";
 import { isListNode, isTextBlock } from "./commands";
 import { type Citation, citationSchema, isInline, type ReferenceElement } from "./content";
 import { DiagramPicture } from "./DiagramPicture";
@@ -25,6 +24,7 @@ import {
   Row,
   Table,
 } from "./objects";
+import { PastePlugin } from "./pasting";
 import { useT } from "./words";
 
 /**
@@ -504,6 +504,6 @@ export const WRITER_PLUGINS = [
     node: { isElement: true, isVoid: true, component: Bibliography },
   }),
   Normalizer,
-  ClosedPlugin,
   PastePlugin,
+  ClosedPlugin,
 ];
