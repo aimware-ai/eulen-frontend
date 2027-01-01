@@ -60,13 +60,14 @@ const references = {
     { reference: REFERENCE, runs: [{ text: "Hale & Osei. Sleep and rest." }], listed: true },
   ],
 };
+const content: { blocks: unknown[] } = { blocks: [...blocks, references] };
 const essay = {
   id: ESSAY,
   kind: "doc",
   title: "Essay on sleep",
   version: 2,
   updated_at: AT,
-  content: { blocks: [...blocks, references] },
+  content,
 };
 const answers: Record<string, unknown> = {
   "GET /v1/capabilities": {
@@ -264,4 +265,83 @@ test("another page's text is pasted with its structure, and nothing in it runs",
   // WebKit alone reports the inline style it drops as it reads one; the reader puts it back.
   const reported = browserName === "webkit" ? /^style-src-attr/ : /^$/;
   expect(broken.filter((what) => !reported.test(what))).toEqual([]);
+});
+
+/** The caret's place in an object of a kind. */
+const place = (kind: string) => `.eulen-writer-${kind} [data-slate-zero-width]`;
+/** The same words as plain text and as HTML. */
+const both = (words: string) => [words, words];
+
+/** What each object of a document says in another app, copied alone and with the words before it. */
+test("an object copied from Writer says in another app what it says here", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "As above");
+  const held = content.blocks;
+  content.blocks = [
+    {
+      type: "paragraph",
+      runs: [
+        { text: "See " },
+        { text: "(Hale & Osei, 2021)", reference: REFERENCE },
+        { text: " and " },
+        { text: "E=mc^2", math: true },
+        { text: " here." },
+      ],
+    },
+    { type: "math", tex: "x^2" },
+    { type: "diagram", format: "mermaid", spec: "graph TD; A-->B" },
+    { type: "of_a_later_version" },
+    { type: "paragraph", runs: [{ text: "End." }] },
+    references,
+  ];
+  try {
+    await open(page, browserName);
+    await expect(page.locator(".katex")).toHaveCount(2);
+    await page.evaluate(() => {
+      document.addEventListener(
+        "paste",
+        (event) => {
+          const copied = event.clipboardData;
+          document.body.dataset["plain"] = copied?.getData("text/plain") ?? "";
+          document.body.dataset["html"] = copied?.getData("text/html") ?? "";
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        },
+        { capture: true },
+      );
+    });
+    const reader = await page.context().newPage();
+    await page.bringToFront();
+    const said = async (first: string, last: string) => {
+      await copyBetween(page, first, last);
+      await page.keyboard.press("ControlOrMeta+v");
+      const [plain, html] = await page.evaluate(() => {
+        const copied = document.body.dataset;
+        return [copied["plain"] ?? "", copied["html"] ?? ""] as const;
+      });
+      const words = await reader.evaluate(
+        (copied) => new DOMParser().parseFromString(copied, "text/html").body.textContent,
+        html,
+      );
+      return [plain.trim(), words.replaceAll("\uFEFF", "").trim()];
+    };
+    const formula =
+      '[class*="eulen-writer-inline"]:not(.eulen-writer-reference) [data-slate-zero-width]';
+    expect(await said(place("reference"), place("reference"))).toEqual(both("(Hale & Osei, 2021)"));
+    expect(await said(formula, formula)).toEqual(both("E=mc^2"));
+    expect(await said(place("math"), place("math"))).toEqual(both("x^2"));
+    expect(await said(place("diagram"), place("diagram"))).toEqual(both("graph TD; A-->B"));
+    expect(await said(place("bibliography"), place("bibliography"))).toEqual(
+      both("Hale & Osei. Sleep and rest."),
+    );
+    expect(await said(place("other"), place("other"))).toEqual(both(""));
+    expect(await said(place("reference"), formula)).toEqual(both("(Hale & Osei, 2021) and E=mc^2"));
+    expect(await said("[data-slate-string]", formula)).toEqual(
+      both("See (Hale & Osei, 2021) and E=mc^2"),
+    );
+  } finally {
+    content.blocks = held;
+  }
 });

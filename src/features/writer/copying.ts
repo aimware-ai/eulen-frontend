@@ -1,7 +1,26 @@
 import { createPlatePlugin } from "platejs/react";
 
-/** What the editor says about the text rather than what the student wrote: unseen words, and badges. */
-const SAID = ".eulen-visually-hidden, .eulen-source-retracted-mark, .eulen-badge";
+/** What the editor says about the text rather than what the student wrote: unseen words, badges, notes. */
+const SAID =
+  ".eulen-visually-hidden, .eulen-source-retracted-mark, .eulen-badge, .eulen-writer-muted";
+
+/**
+ * Leaves in `copied` what another app should read. A formula is its TeX, as the student wrote it: drawn,
+ * it is the same formula three times over, two of them unseen here. A diagram is its source, without the
+ * words of its controls: its picture is the server's, in two colours, one of them unseen.
+ */
+function asWritten(copied: Element): void {
+  for (const each of copied.querySelectorAll(SAID)) each.remove();
+  for (const formula of copied.querySelectorAll(".eulen-formula")) {
+    const tex = formula.querySelector("annotation") ?? formula;
+    (formula.closest("button") ?? formula).replaceWith(tex.textContent);
+  }
+  for (const diagram of copied.querySelectorAll(".eulen-writer-diagram-figure")) {
+    const source = document.createElement("pre");
+    source.textContent = diagram.querySelector("textarea")?.defaultValue ?? "";
+    diagram.replaceWith(source);
+  }
+}
 
 /**
  * The words under `node`, a line for each block as it is drawn. The editor's own rules (slate-dom's
@@ -33,9 +52,12 @@ function plainText(node: Node): string {
  * The HTML also carries the text as the editor holds it, which a paste in Firefox is read from
  * (`pasting.ts`). Where the selection ends in an object, a citation among them, the editor marks a
  * copy it then throws away, so the mark is put back.
+ *
+ * Where the selection starts in an object, the editor copies from the caret's place in it, which here
+ * comes after what the object shows: the object would say nothing in another app, so it is copied whole.
  */
 export const CopyPlugin = createPlatePlugin({ key: "writerCopy" }).overrideEditor(
-  ({ tf: { setFragmentData } }) => ({
+  ({ editor, tf: { setFragmentData } }) => ({
     transforms: {
       setFragmentData(data, origin) {
         let held: Element | null = null;
@@ -45,7 +67,14 @@ export const CopyPlugin = createPlatePlugin({ key: "writerCopy" }).overrideEdito
             if (type === "application/x-slate-fragment") fragment = value;
             if (type === "text/html" && document.body.lastElementChild?.innerHTML === value) {
               held = document.body.lastElementChild;
-              for (const each of held.querySelectorAll(SAID)) each.remove();
+              const at = editor.selection && editor.api.start(editor.selection);
+              const first = at ? editor.api.void({ at }) : undefined;
+              const whole = first && editor.api.toDOMNode(first[0])?.cloneNode(true);
+              if (whole instanceof Element) {
+                for (const each of whole.querySelectorAll("[data-slate-zero-width]")) each.remove();
+                held.querySelector('[data-slate-void="true"]')?.replaceWith(whole);
+              }
+              asWritten(held);
               if (held.querySelector("[data-slate-fragment]") === null) {
                 held.firstElementChild?.setAttribute("data-slate-fragment", fragment);
               }
