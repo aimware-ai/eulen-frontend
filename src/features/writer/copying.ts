@@ -29,17 +29,26 @@ function plainText(node: Node): string {
  * They are taken out of the editor's own copy, which it holds unseen at the end of the page while it
  * writes the clipboard (slate-dom's `setFragmentData`). Reading its HTML back would be refused: the
  * page's policy lets no string become HTML (`lib/security/trusted-types.ts`).
+ *
+ * The HTML also carries the text as the editor holds it, which a paste in Firefox is read from
+ * (`pasting.ts`). Where the selection ends in an object, a citation among them, the editor marks a
+ * copy it then throws away, so the mark is put back.
  */
 export const CopyPlugin = createPlatePlugin({ key: "writerCopy" }).overrideEditor(
   ({ tf: { setFragmentData } }) => ({
     transforms: {
       setFragmentData(data, origin) {
         let held: Element | null = null;
+        let fragment = "";
         const clipboard = {
           setData(type: string, value: string) {
+            if (type === "application/x-slate-fragment") fragment = value;
             if (type === "text/html" && document.body.lastElementChild?.innerHTML === value) {
               held = document.body.lastElementChild;
               for (const each of held.querySelectorAll(SAID)) each.remove();
+              if (held.querySelector("[data-slate-fragment]") === null) {
+                held.firstElementChild?.setAttribute("data-slate-fragment", fragment);
+              }
               data.setData(type, held.innerHTML);
             } else if (type === "text/plain" && held !== null) {
               data.setData(type, plainText(held));

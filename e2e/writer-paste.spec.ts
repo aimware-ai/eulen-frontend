@@ -53,13 +53,20 @@ const blocks = [
   },
   { type: "paragraph", runs: [{ text: "End." }] },
 ];
+/** What the essay ends in, after the caret: an object. */
+const references = {
+  type: "bibliography",
+  entries: [
+    { reference: REFERENCE, runs: [{ text: "Hale & Osei. Sleep and rest." }], listed: true },
+  ],
+};
 const essay = {
   id: ESSAY,
   kind: "doc",
   title: "Essay on sleep",
   version: 2,
   updated_at: AT,
-  content: { blocks },
+  content: { blocks: [...blocks, references] },
 };
 const answers: Record<string, unknown> = {
   "GET /v1/capabilities": {
@@ -86,6 +93,11 @@ const answers: Record<string, unknown> = {
   [`GET /v1/documents/${ESSAY}/proposals`]: [],
   [`GET /v1/documents/${ESSAY}/feedback`]: [],
 };
+
+async function afterTheText(page: Page): Promise<void> {
+  await page.getByText("End.", { exact: true }).first().click({ timeout: 20_000 });
+  await page.keyboard.press("End");
+}
 
 /** The essay open, with the caret after its last words: what is saved of it, and what broke the policy. */
 async function open(page: Page, browserName: string) {
@@ -137,8 +149,7 @@ async function open(page: Page, browserName: string) {
     );
   });
   await page.goto(`/writer/${ESSAY}`);
-  await page.getByText("End.", { exact: true }).click({ timeout: 20_000 });
-  await page.keyboard.press("ControlOrMeta+End");
+  await afterTheText(page);
   return { broken, saved: () => saved };
 }
 
@@ -149,14 +160,24 @@ test("text copied in Writer is pasted there as it was", async ({ page, browserNa
     "Playwright's WebKit does not reach the clipboard from the keyboard on every system",
   );
   const { broken, saved } = await open(page, browserName);
-  await page.keyboard.press("ControlOrMeta+a");
+  // All of it, to the object it ends in and no further: there the editor makes its copy anew.
+  await page.getByRole("textbox", { name: "Document text" }).evaluate((editor) => {
+    const first = editor.querySelector("[data-slate-string]")?.firstChild;
+    const objects = editor.querySelectorAll("[data-slate-void] [data-slate-zero-width]");
+    const last = [...objects].at(-1)?.firstChild;
+    if (first && last) getSelection()?.setBaseAndExtent(first, 0, last, 0);
+  });
+  // The editor reads a selection made for it up to 100 ms later, and says nothing when it has.
+  await page.waitForTimeout(300);
   await page.keyboard.press("ControlOrMeta+c");
-  await page.keyboard.press("ControlOrMeta+End");
+  await afterTheText(page);
   await page.keyboard.press("Enter");
   await page.keyboard.press("ControlOrMeta+v");
   await expect(page.getByText("First", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Something went wrong")).toBeHidden();
-  await expect.poll(saved).toMatchObject({ content: { blocks: [...blocks, ...blocks] } });
+  await expect.poll(saved).toMatchObject({
+    content: { blocks: [...blocks, ...blocks, references, references] },
+  });
   expect(broken).toEqual([]);
 });
 
@@ -167,9 +188,9 @@ test("another page's text is pasted with its structure, and nothing in it runs",
   const { broken, saved } = await open(page, browserName);
   const fetched: string[] = [];
   page.on("request", (request) => fetched.push(new URL(request.url()).pathname));
-  await page.keyboard.press("Enter");
   const html = `<h2>From the web</h2><p>Some <span style="font-weight:700">bold</span> words, <a href="https://example.org/">a link</a>.</p><ul><li>One</li></ul><img src="/stolen.png" onerror="document.title='ran'"><script>document.title='ran'</script>`;
   if (browserName === "webkit") {
+    await page.keyboard.press("Enter");
     // The event the editor reads there, as the keyboard does not reach the clipboard.
     await page.getByRole("textbox", { name: "Document text" }).evaluate((editor, copied) => {
       const clipboardData = new DataTransfer();
@@ -189,7 +210,8 @@ test("another page's text is pasted with its structure, and nothing in it runs",
     }, html);
     await page.keyboard.press("Shift+ArrowLeft");
     await page.keyboard.press("ControlOrMeta+c");
-    await page.keyboard.press("ArrowRight");
+    await afterTheText(page);
+    await page.keyboard.press("Enter");
     await page.keyboard.press("ControlOrMeta+v");
   }
   await expect(page.getByRole("heading", { name: "From the web" })).toBeVisible();
@@ -209,11 +231,13 @@ test("another page's text is pasted with its structure, and nothing in it runs",
           ],
         },
         { type: "bullet_list", items: [[{ text: "One" }]] },
+        references,
       ],
     },
   });
   expect(fetched).not.toContain("/stolen.png");
   expect(await page.title()).not.toBe("ran");
-  // WebKit reports the inline style it drops as it reads one; the reader puts it back.
-  expect(broken.filter((what) => !what.startsWith("style-src-attr"))).toEqual([]);
+  // WebKit alone reports the inline style it drops as it reads one; the reader puts it back.
+  const reported = browserName === "webkit" ? /^style-src-attr/ : /^$/;
+  expect(broken.filter((what) => !reported.test(what))).toEqual([]);
 });

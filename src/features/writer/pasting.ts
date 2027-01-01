@@ -1,4 +1,4 @@
-import { AstPlugin, type Descendant, HtmlPlugin } from "platejs";
+import { AstPlugin, type Descendant, HtmlPlugin, TextApi } from "platejs";
 import { toPlatePlugin } from "platejs/react";
 import { z } from "../../lib/api/zod";
 import { inertDocument } from "../../lib/security/trusted-types";
@@ -16,6 +16,10 @@ const text = z.object({
   citation: citationSchema.optional(),
 });
 const texts = z.array(text).min(1);
+/** What a reference says, whose links are held to what a link in the text is. */
+const referenceRuns = z
+  .array(runSchema.refine(({ link }) => link == null || isLinkAddress(link)))
+  .min(1);
 const inline = z.union([
   text,
   z.object({ type: z.literal("a"), url: z.string().refine(isLinkAddress), children: texts }),
@@ -28,7 +32,7 @@ const inline = z.union([
     .object({
       type: z.literal("reference"),
       reference: z.uuid(),
-      runs: z.array(runSchema).min(1),
+      runs: referenceRuns,
       style: z.string().optional(),
       children: texts,
     })
@@ -67,7 +71,7 @@ const fragmentSchema = z
       }),
       z.object({
         type: z.literal("bibliography"),
-        entries: z.array(entrySchema),
+        entries: z.array(entrySchema.extend({ runs: referenceRuns })),
         style: z.string().optional(),
         children: texts,
       }),
@@ -90,9 +94,34 @@ function fragmentIn(encoded: string): Descendant[] | undefined {
   }
 }
 
-/** The fragment copied HTML carries (slate-dom's `data-slate-fragment`): base64, so never escaped. */
-function carriedBy(html: string): string {
-  return /\sdata-slate-fragment="([\w+/=]+)"/.exec(html)?.[1] ?? "";
+/** Every object the editor draws whole (`isVoid` in `schema.tsx`): the page shows more than its text. */
+const OBJECTS = new Set(["formula", "reference", "diagram", "math", "bibliography", "other"]);
+
+/** The words the student typed in `nodes`, without what an object in them says. */
+function wordsOf(nodes: readonly Descendant[]): string {
+  return nodes
+    .map((node) => {
+      if (TextApi.isText(node)) return node.text;
+      return OBJECTS.has(node.type) ? "" : wordsOf(node.children);
+    })
+    .join("");
+}
+
+/** `words` without their spaces, which a browser may change in HTML, and the editor's unseen ones. */
+const unspaced = (words: string) => words.replace(/[\s\u200B\uFEFF]/g, "");
+
+/**
+ * The fragment copied HTML carries (slate-dom's `data-slate-fragment`), where the HTML still says what it
+ * does. Another page's editor keeps the mark on text pasted there, and a copy from it also holds what was
+ * written, changed or deleted around it, so the fragment alone would lose that without a word.
+ */
+function carriedBy(html: string): Descendant[] | undefined {
+  const { body } = inertDocument(html);
+  const mark = body.querySelector("[data-slate-fragment]");
+  const fragment = fragmentIn(mark?.getAttribute("data-slate-fragment") ?? "");
+  if (fragment === undefined) return undefined;
+  for (const each of body.querySelectorAll('[data-slate-void="true"]')) each.remove();
+  return unspaced(body.textContent) === unspaced(wordsOf(fragment)) ? fragment : undefined;
 }
 
 /**
@@ -124,7 +153,7 @@ export const PastePlugin = toPlatePlugin(
     parser: {
       format: ["application/x-slate-fragment", "text/html"],
       deserialize: ({ data, mimeType }) =>
-        fragmentIn(mimeType === "text/html" ? carriedBy(data) : data),
+        mimeType === "text/html" ? carriedBy(data) : fragmentIn(data),
     },
   }),
 ).overrideEditor(() => ({

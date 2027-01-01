@@ -69,6 +69,27 @@ describe("pasting", () => {
     ]);
   });
 
+  it("takes as bold or italic what its own style does not call plain", () => {
+    const pasted = paste(
+      "<b style='font-weight:normal'><p><span style='font-weight:400'>Plain </span><span style='font-weight:700'>bold</span></p><p><i style='font-style:normal'>upright</i> <strong style='font-weight:400'>light</strong></p></b>",
+    );
+    expect(pasted.blocks).toEqual([
+      { type: "paragraph", runs: [{ text: "Plain " }, { text: "bold", bold: true }] },
+      { type: "paragraph", runs: [{ text: "upright light" }] },
+    ]);
+  });
+
+  it.each([
+    ["added before it", (copied: string) => `<p>Dear prof,</p>${copied}`, ["Dear prof,", "Sleep"]],
+    ["added after it", (copied: string) => `${copied}<p>Thanks.</p>`, ["Sleep", "Thanks."]],
+    ["changed in it", (copied: string) => copied.replace("Sleep", "Rest"), ["Rest"]],
+    ["taken out of it", (copied: string) => copied.replace("Sleep", "Sl"), ["Sl"]],
+  ])("pastes what another page holds where words were %s", (_, elsewhere, words) => {
+    const fragment = fragmentOf([{ type: "p", children: [{ text: "Sleep" }] }]);
+    const pasted = paste(elsewhere(line("Sleep", ` data-slate-fragment="${fragment}"`)));
+    expect(pasted.blocks).toEqual(words.map((text) => ({ type: "paragraph", runs: [{ text }] })));
+  });
+
   it("keeps a link the backend would drop as its words", () => {
     const pasted = paste("<p>Run <a href='javascript:alert(1)'>this</a>.</p>");
     expect(pasted.blocks).toEqual([{ type: "paragraph", runs: [{ text: "Run this." }] }]);
@@ -91,7 +112,10 @@ describe("pasting", () => {
     const fragment = fragmentOf(toEditor({ blocks }));
     const pasted = paste(
       line("One.", OURS) +
-        line("As (Hale, 2021) say.", `${OURS} data-slate-fragment="${fragment}"`),
+        line(
+          'As <span data-slate-inline="true" data-slate-void="true">(Hale, 2021)</span> say.',
+          `${OURS} data-slate-fragment="${fragment}"`,
+        ),
     );
     expect(pasted.blocks).toEqual(blocks);
   });
@@ -112,7 +136,8 @@ describe("pasting", () => {
       { type: "code", text: "x = 1" },
     ];
     const fragment = fragmentOf(toEditor({ blocks }).slice(0, 2));
-    expect(paste(`<td data-slate-fragment="${fragment}">Cell a</td>`).blocks).toEqual(blocks);
+    const copied = `<table data-slate-fragment="${fragment}"><tr><td>Cell a</td><td>Cell b</td></tr></table><pre>x = 1</pre>`;
+    expect(paste(copied).blocks).toEqual(blocks);
   });
 
   it("puts another editor's words in the cell they are pasted into", () => {
@@ -132,6 +157,23 @@ describe("pasting", () => {
     ["not written in base64", "%%%"],
     ["not a list", fragmentOf({ type: "p", children: empty })],
     ["empty", fragmentOf([])],
+    [
+      "a reference whose words link to a script",
+      fragmentOf(
+        inP({
+          type: "reference",
+          reference: "0b9d5c52-2a4e-4b57-8f0e-1c9f6f0f7a10",
+          runs: [
+            {
+              text: "(Hale)",
+              reference: "0b9d5c52-2a4e-4b57-8f0e-1c9f6f0f7a10",
+              link: "javascript:alert(1)",
+            },
+          ],
+          children: empty,
+        }),
+      ),
+    ],
     ["a reference without its words", fragmentOf(inP({ type: "reference", children: empty }))],
     ["a link without an address", fragmentOf(inP({ type: "a", children: [{ text: "x" }] }))],
     [

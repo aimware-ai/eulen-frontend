@@ -439,6 +439,8 @@ export const WRITER_PLUGINS = [
             { validNodeName: ["STRONG", "B"] },
             { validStyle: { fontWeight: ["600", "700", "800", "900", "bold"] } },
           ],
+          // Google Docs puts all it copies in a `b` whose own style says it is not bold.
+          query: ({ element }) => !/^(normal|[1-5]00)$/.test(element.style.fontWeight),
         },
       },
     },
@@ -451,6 +453,7 @@ export const WRITER_PLUGINS = [
       html: {
         deserializer: {
           rules: [{ validNodeName: ["EM", "I"] }, { validStyle: { fontStyle: "italic" } }],
+          query: ({ element }) => element.style.fontStyle !== "normal",
         },
       },
     },
