@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
+import { underPolicy } from "./policy";
 import { API_ORIGIN, signedIn } from "./session";
 
 /**
@@ -184,9 +185,16 @@ const answers: Record<string, unknown> = {
   [`GET /v1/documents/${ESSAY}/feedback`]: [],
 };
 
+/** What the page broke of the policy production sends: nothing, in any of these. */
+let broken: string[] = [];
+test.afterEach(() => {
+  expect(broken).toEqual([]);
+});
+
 async function open(page: Page, browserName: string, path: string, locale: "en" | "ar") {
   await guardFirefoxAriaReflection(page, browserName);
   await signedIn(page);
+  broken = await underPolicy(page);
   const me = {
     id: ME,
     email: "student@eulen.test",
@@ -348,6 +356,9 @@ for (const locale of ["en", "ar"] as const) {
       expect(copied[0]).toContain("as others say (Hale & Osei, 2021).\n");
       expect(copied[0]).toContain(`\nHale, R., & Osei, K. (2021). ${TITLE}.\n`);
       for (const each of copied) expect(each).not.toContain(label);
+      // Cutting it takes it out of the text too.
+      await page.keyboard.press("ControlOrMeta+x");
+      await expect(page.locator("[data-slate-editor]")).not.toContainText(TITLE);
     });
   });
 }

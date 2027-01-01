@@ -25,27 +25,31 @@ function plainText(node: Node): string {
  * Copying and cutting take the student's text alone. The editor copies what the page holds, so the words
  * Eulen adds to it ("Retracted paper", "Edit formula") would be pasted into the student's essay
  * elsewhere, some of them never seen on the page.
+ *
+ * They are taken out of the editor's own copy, which it holds unseen at the end of the page while it
+ * writes the clipboard (slate-dom's `setFragmentData`). Reading its HTML back would be refused: the
+ * page's policy lets no string become HTML (`lib/security/trusted-types.ts`).
  */
 export const CopyPlugin = createPlatePlugin({ key: "writerCopy" }).overrideEditor(
   ({ tf: { setFragmentData } }) => ({
     transforms: {
       setFragmentData(data, origin) {
-        setFragmentData(data, origin);
-        const html = data.getData("text/html");
-        if (html === "") return;
-        // A template, unlike a page, keeps a table's cells copied without their table.
-        const template = document.createElement("template");
-        template.innerHTML = html;
-        const copied = template.content;
-        for (const each of copied.querySelectorAll(SAID)) each.remove();
-        data.setData("text/html", template.innerHTML);
-        // Measured in the page, unseen, since a block is known by how it is drawn.
-        const held = document.createElement("div");
-        held.hidden = true;
-        held.append(copied);
-        document.body.append(held);
-        data.setData("text/plain", plainText(held));
-        held.remove();
+        let held: Element | null = null;
+        const clipboard = {
+          setData(type: string, value: string) {
+            if (type === "text/html" && document.body.lastElementChild?.innerHTML === value) {
+              held = document.body.lastElementChild;
+              for (const each of held.querySelectorAll(SAID)) each.remove();
+              data.setData(type, held.innerHTML);
+            } else if (type === "text/plain" && held !== null) {
+              data.setData(type, plainText(held));
+            } else {
+              data.setData(type, value);
+            }
+          },
+        };
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the editor only writes to it.
+        setFragmentData(clipboard as DataTransfer, origin);
       },
     },
   }),
