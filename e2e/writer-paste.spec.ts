@@ -229,7 +229,7 @@ test("text changed in another page keeps its structure", async ({ page, browserN
       header: true,
       rows: [
         [[{ text: "Hours" }], [{ text: "Score" }]],
-        [[{ text: "8" }], [{ text: "90" }]],
+        [[{ text: "8" }], []],
       ],
     },
     { type: "code", text: "a = 1\nb = 2" },
@@ -247,6 +247,9 @@ test("text changed in another page keeps its structure", async ({ page, browserN
     await expect(field).toContainText("End.");
     await other.keyboard.press("ControlOrMeta+End");
     await other.keyboard.type(" Changed.");
+    // Written where the editor held only the caret.
+    await field.locator("td, th").last().click();
+    await other.keyboard.type("90");
     await other.keyboard.press("ControlOrMeta+a");
     await other.keyboard.press("ControlOrMeta+c");
     await other.close();
@@ -256,7 +259,7 @@ test("text changed in another page keeps its structure", async ({ page, browserN
     await page.keyboard.press("ControlOrMeta+v");
     await expect(page.getByText("Changed.")).toBeVisible();
     // A citation comes back as its words: they are all the other page could change.
-    const [heading, said, ...rest] = kinds;
+    const [heading, said, list, table, code] = kinds;
     const words = {
       type: "paragraph",
       runs: [...(said?.runs?.slice(0, 4) ?? []), { text: " (Hale & Osei, 2021)." }],
@@ -267,7 +270,15 @@ test("text changed in another page keeps its structure", async ({ page, browserN
           ...all,
           heading,
           words,
-          ...rest,
+          list,
+          {
+            ...table,
+            rows: [
+              [[{ text: "Hours" }], [{ text: "Score" }]],
+              [[{ text: "8" }], [{ text: "90" }]],
+            ],
+          },
+          code,
           { type: "paragraph", runs: [{ text: "End. Changed." }] },
         ],
       },

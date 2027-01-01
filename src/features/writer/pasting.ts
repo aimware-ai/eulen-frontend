@@ -137,6 +137,83 @@ function carriedBy(html: string): Descendant[] | undefined {
 }
 
 /**
+ * Takes an editor's marks out of `body`. Plate takes what has them for its own and reads it by no rule of
+ * ours: the headings, lists and tables of Writer's text changed in another page became one line, and a
+ * citation, or any element with its class name, an object with nothing in it.
+ */
+function withoutMarks(body: HTMLElement): void {
+  // What holds the caret in an empty line, unless another page's words were written in it.
+  for (const each of body.querySelectorAll("[data-slate-spacer], [data-slate-zero-width]")) {
+    if (unspaced(each.textContent) === "") each.remove();
+  }
+  for (const each of body.querySelectorAll("*")) {
+    for (const name of each.getAttributeNames())
+      if (name.startsWith("data-slate-")) each.removeAttribute(name);
+    each.classList.remove(...[...each.classList].filter((name) => name.startsWith("slate-")));
+  }
+}
+
+/** Elements that only draw a box, each on lines of its own, and every element that does. */
+const BOXES =
+  "address, article, aside, center, dd, div, dl, dt, fieldset, figcaption, figure, footer, form, header, main, nav, section";
+const BLOCKS = `${BOXES}, blockquote, h1, h2, h3, h4, h5, h6, li, ol, p, pre, table, ul`;
+
+const isBlock = (node: Node) =>
+  node instanceof Element && (node.matches(BLOCKS) || node.querySelector(BLOCKS) !== null);
+const hasWords = (node: Node) =>
+  !(node instanceof Comment) && unspaced(node.textContent ?? "") !== "";
+
+/**
+ * Keeps the lines of `body` apart where the page marks them as boxes, as mail programs and code do: no
+ * rule reads a box, so its words ran into the next one's. Each becomes a paragraph, or a line of the item,
+ * cell or code it stands in, which hold no paragraphs.
+ */
+function inLines(body: HTMLElement): void {
+  const page = body.ownerDocument;
+  const paragraphs = (box: Element) => {
+    let line: Node[] = [];
+    const end = () => {
+      if (line.some(hasWords)) {
+        const paragraph = page.createElement("p");
+        line[0]?.parentNode?.insertBefore(paragraph, line[0]);
+        paragraph.append(...line);
+      } else {
+        for (const each of line) if (each instanceof Element) each.remove();
+      }
+      line = [];
+    };
+    // Taken before any of them moves.
+    for (const node of Array.from(box.childNodes)) {
+      if (isBlock(node)) end();
+      else line.push(node);
+    }
+    end();
+  };
+  if ([...body.children].some(isBlock)) paragraphs(body);
+  for (const box of body.querySelectorAll(BOXES)) {
+    const within = box.closest("pre, li, td, th");
+    if (within === null) {
+      paragraphs(box);
+    } else {
+      const line = () => (within.matches("pre") ? "\n" : page.createElement("br"));
+      if (box.previousSibling !== null && hasWords(box.previousSibling)) box.before(line());
+      const next = box.nextSibling;
+      if (next !== null && !(next instanceof Text && next.data.startsWith("\n"))) box.after(line());
+    }
+    box.replaceWith(...box.childNodes);
+  }
+  // A browser ends a line with a break it does not draw: what is pasted would gain an empty line.
+  for (const block of body.querySelectorAll("h1, h2, h3, h4, h5, h6, li, p, td, th")) {
+    const last = [...block.querySelectorAll("br")].at(-1);
+    if (last === undefined || block.lastChild === null || !hasWords(block)) continue;
+    const after = page.createRange();
+    after.setStartAfter(last);
+    after.setEndAfter(block.lastChild);
+    if (unspaced(after.toString()) === "") last.remove();
+  }
+}
+
+/**
  * Another page's HTML, read by Plate. Its own reader parses the string itself, which the policy
  * production sends refuses, so there nothing was pasted.
  */
@@ -148,16 +225,8 @@ export const PasteHtmlPlugin = toPlatePlugin(
         // Code and styles are not words of the page.
         for (const each of body.querySelectorAll("script, style, noscript, template"))
           each.remove();
-        // Plate takes what has an editor's marks for its own and reads it by no rule of ours: the
-        // headings, lists and tables of Writer's text changed in another page became one line, and a
-        // citation, or any element with its class name, an object with nothing in it.
-        for (const each of body.querySelectorAll("[data-slate-spacer], [data-slate-zero-width]"))
-          each.remove();
-        for (const each of body.querySelectorAll("*")) {
-          for (const name of each.getAttributeNames())
-            if (name.startsWith("data-slate-")) each.removeAttribute(name);
-          each.classList.remove(...[...each.classList].filter((name) => name.startsWith("slate-")));
-        }
+        withoutMarks(body);
+        inLines(body);
         return api.html.deserialize({ element: body });
       },
     },

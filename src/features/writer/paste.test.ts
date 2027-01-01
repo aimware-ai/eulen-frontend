@@ -30,6 +30,12 @@ function paste(
 /** A paragraph as the editor's HTML has it. */
 const line = (words: string, attributes = "") =>
   `<p data-slate-node="element"${attributes}><span data-slate-node="text"><span data-slate-leaf="true"><span data-slate-string="true">${words}</span></span></span></p>`;
+/** A line the editor holds only the caret in, and what another page wrote there. */
+const caretLine = (words: string) =>
+  `<span data-slate-node="text"><span data-slate-leaf="true"><span data-slate-zero-width="n">\uFEFF${words}<br></span></span></span>`;
+const lines = (...words: string[]) =>
+  words.map((text) => ({ type: "paragraph", runs: [{ text }] }));
+const said = (html: string) => paste(html).blocks;
 const fragmentOf = (nodes: unknown) => btoa(encodeURIComponent(JSON.stringify(nodes)));
 const inP = (child: unknown) => [{ type: "p", children: [{ text: "" }, child, { text: "" }] }];
 const OURS = ' class="slate-p eulen-writer-p"';
@@ -78,6 +84,46 @@ describe("pasting", () => {
         expect(pasted.blocks).toEqual([{ type: "paragraph", runs: [{ text: "See this." }] }]);
       }
     }
+  });
+
+  it("keeps words written in another page where the editor held only the caret", () => {
+    const pasted = paste(
+      `<p data-slate-node="element">${caretLine("New line")}</p><ul data-slate-node="element"><li data-slate-node="element">${caretLine("New item")}</li></ul><p data-slate-node="element">${caretLine("")}</p>${line("End")}`,
+    );
+    expect(pasted.blocks).toEqual([
+      { type: "paragraph", runs: [{ text: "New line" }] },
+      { type: "bullet_list", items: [[{ text: "New item" }]] },
+      { type: "paragraph", runs: [{ text: "" }] },
+      { type: "paragraph", runs: [{ text: "End" }] },
+    ]);
+  });
+
+  it("keeps lines apart that a page marks as boxes", () => {
+    expect(said("<div>One</div><div>Two</div>")).toEqual(lines("One", "Two"));
+    // As mail programs write it: the first line outside any box, and an empty one as a break.
+    expect(said("<div>One<div>Two</div><div><br></div><div>Three</div></div>")).toEqual(
+      lines("One", "Two", "Three"),
+    );
+    expect(said("<section><h2>Head</h2><div>Body <b>x</b></div></section>")).toEqual([
+      { type: "heading", level: 2, text: "Head" },
+      { type: "paragraph", runs: [{ text: "Body " }, { text: "x", bold: true }] },
+    ]);
+    expect(said("<pre><div>a = 1</div><div>b = 2</div>\n<div>c = 3</div></pre>")).toEqual([
+      { type: "code", text: "a = 1\nb = 2\nc = 3" },
+    ]);
+    expect(said("<ul><li><div>One</div></li><li><div>Two</div></li></ul>")).toEqual([
+      { type: "bullet_list", items: [[{ text: "One" }], [{ text: "Two" }]] },
+    ]);
+    expect(
+      said("<table><tr><td><div>a</div></td><td><div>b</div></td></tr></table>"),
+    ).toMatchObject([{ type: "table", rows: [[[{ text: "a" }], [{ text: "b" }]]] }]);
+  });
+
+  it("drops the break a browser adds at the end of a line", () => {
+    expect(paste("<ul><li>One<br></li><li>Two</li></ul><p>End<br></p>").blocks).toEqual([
+      { type: "bullet_list", items: [[{ text: "One" }], [{ text: "Two" }]] },
+      { type: "paragraph", runs: [{ text: "End" }] },
+    ]);
   });
 
   it("takes as bold or italic what its own style does not call plain", () => {
