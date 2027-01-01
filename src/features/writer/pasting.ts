@@ -273,7 +273,8 @@ function inLines(body: HTMLElement): void {
   for (const box of body.querySelectorAll<HTMLElement>(BOXES)) {
     inParagraphs(box);
     for (const each of box.children) {
-      if (each instanceof HTMLElement && each.style.whiteSpace === "")
+      // A `pre` has a value of its own, and takes none from its box.
+      if (each instanceof HTMLElement && !each.matches("pre") && each.style.whiteSpace === "")
         each.style.whiteSpace = box.style.whiteSpace;
     }
     box.replaceWith(...box.childNodes);

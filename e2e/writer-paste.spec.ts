@@ -290,6 +290,36 @@ test("text changed in another page keeps its structure", async ({ page, browserN
   }
 });
 
+test("code copied from another page keeps its lines", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "As above");
+  const { broken, saved } = await open(page, browserName);
+  const other = await page.context().newPage();
+  await other.setContent(
+    "<p>Try this:</p><div><div><pre><code>def f():\n    if x:\n\n        return 1</code></pre></div></div><p>After.</p>",
+  );
+  await other.getByText("Try this:").click();
+  await other.keyboard.press("ControlOrMeta+a");
+  await other.keyboard.press("ControlOrMeta+c");
+  await other.close();
+  await page.bringToFront();
+  await afterTheText(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByText("After.", { exact: true })).toBeVisible();
+  await expect.poll(saved).toMatchObject({
+    content: {
+      blocks: [
+        ...blocks,
+        { type: "paragraph", runs: [{ text: "Try this:" }] },
+        { type: "code", text: "def f():\n    if x:\n\n        return 1" },
+        { type: "paragraph", runs: [{ text: "After." }] },
+        references,
+      ],
+    },
+  });
+  expect(broken).toEqual([]);
+});
+
 test("another page's text is pasted with its structure, and nothing in it runs", async ({
   page,
   browserName,
