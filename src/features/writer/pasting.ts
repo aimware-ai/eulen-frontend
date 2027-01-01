@@ -155,62 +155,120 @@ function withoutMarks(body: HTMLElement): void {
 
 /** Elements that only draw a box, each on lines of its own, and every element that does. */
 const BOXES =
-  "address, article, aside, center, dd, div, dl, dt, fieldset, figcaption, figure, footer, form, header, main, nav, section";
-const BLOCKS = `${BOXES}, blockquote, h1, h2, h3, h4, h5, h6, li, ol, p, pre, table, ul`;
+  "address, article, aside, center, dd, details, div, dl, dt, fieldset, figcaption, figure, footer, form, header, hgroup, legend, main, nav, section, summary";
+const BLOCKS = `${BOXES}, blockquote, h1, h2, h3, h4, h5, h6, li, ol, p, pre, table, td, th, tr, ul`;
 
 const isBlock = (node: Node) =>
   node instanceof Element && (node.matches(BLOCKS) || node.querySelector(BLOCKS) !== null);
 const hasWords = (node: Node) =>
   !(node instanceof Comment) && unspaced(node.textContent ?? "") !== "";
 
+/** Whether the spaces of `words` are drawn as written, as in code. */
+function keepsSpaces(words: Text): boolean {
+  for (let at = words.parentElement; at !== null; at = at.parentElement) {
+    if (at.style.whiteSpace !== "") return /^(pre|break-spaces)/.test(at.style.whiteSpace);
+    if (at.matches("pre, textarea")) return true;
+  }
+  return false;
+}
+
+/** Puts each run of `box` that stands beside a block in a paragraph, and leaves out those with no words. */
+function inParagraphs(box: HTMLElement): void {
+  let line: ChildNode[] = [];
+  const end = () => {
+    if (line.some(hasWords)) {
+      const paragraph = box.ownerDocument.createElement("p");
+      paragraph.style.whiteSpace = box.style.whiteSpace;
+      line[0]?.before(paragraph);
+      paragraph.append(...line);
+    } else {
+      for (const each of line) each.remove();
+    }
+    line = [];
+  };
+  // Taken before any of them moves.
+  for (const node of Array.from(box.childNodes)) {
+    if (isBlock(node)) end();
+    else line.push(node);
+  }
+  end();
+}
+
+/**
+ * Leaves the breaks under `body` that a browser draws, out of its own and the `added` ones at the edges of
+ * boxes. An edge breaks a line only where something stands on it, and a break at the end of a block draws
+ * nothing, so each is held until something follows it.
+ */
+function drawnBreaks(body: HTMLElement, added: ReadonlySet<Element>): void {
+  let held: Element | null = null;
+  let begun = false;
+  const edge = () => {
+    held?.remove();
+    held = null;
+    begun = false;
+  };
+  const visit = (node: ChildNode) => {
+    if (node instanceof Text) {
+      const exact = keepsSpaces(node);
+      if (exact ? node.data === "" : !hasWords(node)) {
+        // The page's own layout, which would begin the next line with a space.
+        if (!begun) node.remove();
+        return;
+      }
+      if (exact && node.data.startsWith("\n")) held?.remove();
+      held = null;
+      begun = !(exact && node.data.endsWith("\n"));
+    } else if (node instanceof Element && node.tagName === "BR") {
+      if (added.has(node) && !begun) {
+        node.remove();
+        return;
+      }
+      held = node;
+      begun = false;
+    } else if (node instanceof Element) {
+      const block = node.matches(BLOCKS);
+      if (block) edge();
+      for (const each of Array.from(node.childNodes)) visit(each);
+      if (block) edge();
+    }
+  };
+  for (const each of Array.from(body.childNodes)) visit(each);
+  edge();
+  // Plate makes an empty paragraph of a break that stands between elements, but not of one in a `span`.
+  for (const each of body.querySelectorAll("br")) {
+    const line = body.ownerDocument.createElement("span");
+    each.replaceWith(line);
+    line.append(each);
+  }
+}
+
 /**
  * Keeps the lines of `body` apart where the page marks them as boxes, as mail programs and code do: no
  * rule reads a box, so its words ran into the next one's. Each becomes a paragraph, or a line of the item,
- * cell or code it stands in, which hold no paragraphs.
+ * cell, code or link it stands in, which hold no paragraphs.
  */
 function inLines(body: HTMLElement): void {
   const page = body.ownerDocument;
-  const paragraphs = (box: Element) => {
-    let line: Node[] = [];
-    const end = () => {
-      if (line.some(hasWords)) {
-        const paragraph = page.createElement("p");
-        line[0]?.parentNode?.insertBefore(paragraph, line[0]);
-        paragraph.append(...line);
-      } else {
-        for (const each of line) if (each instanceof Element) each.remove();
-      }
-      line = [];
-    };
-    // Taken before any of them moves.
-    for (const node of Array.from(box.childNodes)) {
-      if (isBlock(node)) end();
-      else line.push(node);
-    }
-    end();
-  };
-  if ([...body.children].some(isBlock)) paragraphs(body);
-  for (const box of body.querySelectorAll(BOXES)) {
-    const within = box.closest("pre, li, td, th");
-    if (within === null) {
-      paragraphs(box);
-    } else {
-      const line = () => (within.matches("pre") ? "\n" : page.createElement("br"));
-      if (box.previousSibling !== null && hasWords(box.previousSibling)) box.before(line());
-      const next = box.nextSibling;
-      if (next !== null && !(next instanceof Text && next.data.startsWith("\n"))) box.after(line());
+  const added = new Set<Element>();
+  for (const box of body.querySelectorAll<HTMLElement>(BOXES)) {
+    if (box.closest("pre, li, td, th, a") === null) continue;
+    const edges = [page.createElement("br"), page.createElement("br")] as const;
+    for (const each of edges) added.add(each);
+    const line = page.createElement("span");
+    line.style.whiteSpace = box.style.whiteSpace;
+    line.append(...box.childNodes);
+    box.replaceWith(edges[0], line, edges[1]);
+  }
+  if ([...body.children].some(isBlock)) inParagraphs(body);
+  for (const box of body.querySelectorAll<HTMLElement>(BOXES)) {
+    inParagraphs(box);
+    for (const each of box.children) {
+      if (each instanceof HTMLElement && each.style.whiteSpace === "")
+        each.style.whiteSpace = box.style.whiteSpace;
     }
     box.replaceWith(...box.childNodes);
   }
-  // A browser ends a line with a break it does not draw: what is pasted would gain an empty line.
-  for (const block of body.querySelectorAll("h1, h2, h3, h4, h5, h6, li, p, td, th")) {
-    const last = [...block.querySelectorAll("br")].at(-1);
-    if (last === undefined || block.lastChild === null || !hasWords(block)) continue;
-    const after = page.createRange();
-    after.setStartAfter(last);
-    after.setEndAfter(block.lastChild);
-    if (unspaced(after.toString()) === "") last.remove();
-  }
+  drawnBreaks(body, added);
 }
 
 /**
@@ -247,7 +305,16 @@ export const PastePlugin = toPlatePlugin(
         mimeType === "text/html" ? carriedBy(data) : fragmentIn(data),
     },
   }),
-).overrideEditor(() => ({
-  // slate-dom's own reader, asked where no other took the paste, checks nothing either.
-  transforms: { insertFragmentData: () => false },
+).overrideEditor(({ editor, tf: { insertData } }) => ({
+  transforms: {
+    // slate-dom's own reader, asked where no other took the paste, checks nothing either.
+    insertFragmentData: () => false,
+    insertData(data) {
+      // Code takes the plain text: HTML says its spaces and empty lines in too many ways.
+      const plain = data.getData("text/plain").replaceAll(/\r\n?/g, "\n");
+      if (plain !== "" && editor.api.above({ match: { type: "code" } }))
+        editor.tf.insertText(plain);
+      else insertData(data);
+    },
+  },
 }));
