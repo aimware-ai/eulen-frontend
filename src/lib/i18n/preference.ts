@@ -29,13 +29,15 @@ export function browserLocale(languages: readonly string[] = navigator.languages
   return "en";
 }
 
-/** The addresses the marketing site links into: only these read `?lang=`. */
-const FROM_SITE = /^\/sign-(?:in|up)\/?$/;
+/** The addresses opened from outside the app in a chosen language, by the marketing site (sign-in and
+ * sign-up) or the iOS app (the security check): only these read `?lang=`. */
+const FROM_OUTSIDE = /^\/(?:sign-(?:in|up)|security-check)\/?$/;
 
 /**
  * The language a link from the marketing site asks for with `?lang=` (`en` or `ar`), or null: the
  * site's links to sign-in and sign-up carry the language the visitor was reading it in
- * (38-site-structure.md Q8), so sign-up and everything after it open in that language. It is taken as
+ * (38-site-structure.md Q8), so sign-up and everything after it open in that language; the iOS app
+ * names its own on the security check. It is taken as
  * this device's choice. No other address is read (the design playground's pages use `?lang=` for their
  * own switch); the boot script in `index.html` also takes it out of the address.
  */
@@ -43,7 +45,7 @@ export function addressLocale(
   search: string = window.location.search,
   path: string = window.location.pathname,
 ): Locale | null {
-  if (!FROM_SITE.test(path)) return null;
+  if (!FROM_OUTSIDE.test(path)) return null;
   const asked = new URLSearchParams(search).get("lang");
   return isLocale(asked) ? asked : null;
 }

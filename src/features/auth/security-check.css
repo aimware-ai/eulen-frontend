@@ -1,0 +1,8 @@
+/* The security check as the iOS app shows it, in a sheet of its own: no bar, only the column, centered
+   in whatever room the sheet gives (docs/design/57-ios-security-check.md). */
+.eulen-security-check {
+  display: grid;
+  align-items: center;
+  min-block-size: 100dvh;
+  padding: var(--space-4);
+}
