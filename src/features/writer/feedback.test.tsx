@@ -24,7 +24,14 @@ const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
 });
 vi.mock("../../components/toast/toast", () => ({ toast }));
 
-vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
+const signOuts = new Set<() => void>();
+const auth = {
+  onSignOut: (listener: () => void) => {
+    signOuts.add(listener);
+    return () => signOuts.delete(listener);
+  },
+};
+vi.mock("../../lib/auth", () => ({ useAuth: () => auth }));
 
 const { FeedbackPanel, useAskingFeedback } = await import("./FeedbackPanel");
 const { WriterI18n } = await import("./WriterI18n");
@@ -74,7 +81,7 @@ function feedback(overrides: Record<string, unknown> = {}) {
 
 const fetchMock = vi.fn<typeof fetch>();
 let given: unknown[] = [];
-let answer: () => Response = () => json(201, feedback());
+let answer: () => Response | Promise<Response> = () => json(201, feedback());
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -113,6 +120,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   toast.mockClear();
+  signOuts.clear();
   setDeviceLocale("en");
 });
 
@@ -142,8 +150,8 @@ function setup({
   flush?: () => Promise<boolean>;
   onShowQuote?: (quote: string) => boolean;
   locale?: "en" | "ar";
-  /** What is open at each visit, where it is not the one document. */
-  documents?: WriterDocument[];
+  /** What is open at each visit, where it is not the one document: null for no panel. */
+  documents?: (WriterDocument | null)[];
 } = {}) {
   setDeviceLocale(locale);
   const client = createApiClient({
@@ -169,7 +177,12 @@ function setup({
     routeTree: createRootRoute({
       component: () => (
         <WriterI18n>
-          <Visits>{(visit) => <Area document={documents[visit] ?? DOCUMENT} />}</Visits>
+          <Visits>
+            {(visit) => {
+              const open = documents[visit];
+              return open === null ? null : <Area document={open ?? DOCUMENT} />;
+            }}
+          </Visits>
         </WriterI18n>
       ),
     }),
@@ -277,6 +290,40 @@ describe("feedback on a document", () => {
     arrive();
     await waitFor(() => expect(toast).toHaveBeenCalledOnce());
     expect(close).toHaveFocus();
+  });
+
+  it("says nothing of a document once its student has signed out", async () => {
+    const { held, arrive } = holding();
+    answer = () => held().then(() => json(201, feedback()));
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    screen.getByRole("button", { name: "Leave and come back" }).focus();
+    for (const signOut of signOuts) signOut();
+    arrive();
+    // Long enough for an answer to be read and told.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("tells a student who closed the panel that the feedback did not come", async () => {
+    const { held, arrive } = holding();
+    answer = () => json(422, { error: { code: "invalid_scope", message: null } });
+    setup({ flush: held, documents: [DOCUMENT, null] });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    arrive();
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith({
+        status: "failure",
+        title: "Your feedback on \u2068Essay\u2069 didn’t arrive",
+        description: "Open Feedback in the document to see why and to ask again.",
+        id: `writer-feedback-${DOC}`,
+      }),
+    );
   });
 
   it("says so when the quoted words were rewritten since", async () => {

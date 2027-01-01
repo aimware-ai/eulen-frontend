@@ -60,7 +60,8 @@ function startReading(documentId: string): boolean {
 
 /**
  * Asking for feedback. The document is saved first, and stays open to be written in: the answer says
- * which version it read. Whoever is not in the panel when it arrives is told that it has.
+ * which version it read. Whoever is not in the panel when it arrives is told that it has,
+ * and whoever closed the panel, that it did not.
  */
 export function useAskingFeedback(
   { id: documentId, title }: Pick<WriterDocument, "id" | "title">,
@@ -69,7 +70,7 @@ export function useAskingFeedback(
   const t = useT();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { busy, waiting, failure, form, run, clear } = useAsking("feedback", documentId);
+  const { busy, waiting, failure, form, run, clear, hasFailed } = useAsking("feedback", documentId);
 
   const ask = async (
     instructions: string,
@@ -90,6 +91,15 @@ export function useAskingFeedback(
     if (given === null) {
       // It may have been finished all the same.
       void queryClient.invalidateQueries({ queryKey: feedbackKey(documentId) });
+      // The panel says why, where it is open.
+      if (hasFailed() && document.getElementById(titleId(documentId)) === null) {
+        toast({
+          status: "failure",
+          title: t("writer.feedback.missed", { title: isolate(title) }),
+          description: t("writer.feedback.missed.next"),
+          id: `writer-feedback-${documentId}`,
+        });
+      }
       return null;
     }
     queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
