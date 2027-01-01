@@ -215,6 +215,30 @@ describe("feedback on a document", () => {
     expect(screen.getByText("Levels are guidance from Eulen, not a mark.")).toBeInTheDocument();
   });
 
+  it("starts the reading at its heading as it arrives, and leaves someone who kept writing where they are", async () => {
+    // A slow screen: what waits for its next frame comes after whatever is done meanwhile.
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    const waiting: (() => void)[] = [];
+    const held = () =>
+      new Promise<boolean>((resolve) => {
+        waiting.push(() => resolve(true));
+      });
+    const arrive = () => waiting.shift()?.();
+    setup({ flush: held });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(screen.getByRole("heading", { name: "Feedback" })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    const elsewhere = screen.getByRole("button", { name: "Leave and come back" });
+    elsewhere.focus();
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(elsewhere).toHaveFocus();
+  });
+
   it("says so when the quoted words were rewritten since", async () => {
     given = [feedback()];
     setup({ onShowQuote: () => false });

@@ -181,7 +181,7 @@ Each block resolves its own direction and its script's reading sizes; the interf
 
 - The editor is a labeled multi-line textbox ("Document text"); headings, lists and links keep their semantics inside it; the toolbar is an ARIA toolbar with pressed states and `aria-keyshortcuts`; Tab moves past it and out of the text.
 - Each change in a review is a `fieldset` named "Change {n} of {total}"; added and removed text is `ins`/`del` with "Added"/"Removed" said; decisions are pressed buttons with ✓/✗ and words.
-- The save status is quiet; offline, refusal and conflict banners are announced once. The Ask panel's field takes focus when it opens; closing returns focus to the text.
+- The save status is quiet; offline, refusal and conflict banners are announced once. The Ask panel's field takes focus when it opens; closing returns focus to the text. When feedback arrives, focus goes to its panel's heading, unless the student is working elsewhere by then.
 - Targets at least 44 px; the panel moves above the text below 56 rem and everything reflows at 320 px and 200% text.
 - Forced colors: tracked changes keep their lines in `CanvasText`, the current history entry and pressed toolbar controls an outline in `Highlight`.
 

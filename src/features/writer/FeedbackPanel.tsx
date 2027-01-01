@@ -348,8 +348,17 @@ export function FeedbackPanel({
             if (given === null) return;
             setChosen(given);
             setAgain(false);
-            // The form is gone with the button that had focus: reading starts at the panel's heading.
-            requestAnimationFrame(() => heading.current?.focus());
+            // The form goes, with the button that had focus: reading starts at the panel's heading. Now and
+            // not a frame later, when the quote may have been asked for; and not for someone who went on
+            // writing, as they were told they can.
+            const title = heading.current;
+            const active = title?.ownerDocument.activeElement ?? null;
+            if (
+              active === null ||
+              active.matches("body") ||
+              title?.closest("section")?.contains(active) === true
+            )
+              title?.focus();
           });
         }}
         onBack={
