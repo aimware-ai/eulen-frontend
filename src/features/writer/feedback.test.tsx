@@ -121,14 +121,14 @@ const bodyOf = (init: RequestInit | undefined): unknown =>
   JSON.parse(typeof init?.body === "string" ? init.body : "null");
 
 /** The screen, which can be left and come back to. */
-function Visits({ children }: { children: ReactNode }) {
+function Visits({ children }: { children: (visit: number) => ReactNode }) {
   const [visit, setVisit] = useState(0);
   return (
     <>
       <button type="button" onClick={() => setVisit(visit + 1)}>
         Leave and come back
       </button>
-      <Fragment key={visit}>{children}</Fragment>
+      <Fragment key={visit}>{children(visit)}</Fragment>
     </>
   );
 }
@@ -137,10 +137,13 @@ function setup({
   flush = () => Promise.resolve(true),
   onShowQuote = () => true,
   locale = "en",
+  documents = [],
 }: {
   flush?: () => Promise<boolean>;
   onShowQuote?: (quote: string) => boolean;
   locale?: "en" | "ar";
+  /** What is open at each visit, where it is not the one document. */
+  documents?: WriterDocument[];
 } = {}) {
   setDeviceLocale(locale);
   const client = createApiClient({
@@ -151,11 +154,11 @@ function setup({
     },
     language: () => locale,
   });
-  function Area() {
-    const asking = useAskingFeedback(DOC, flush);
+  function Area({ document }: { document: WriterDocument }) {
+    const asking = useAskingFeedback(document, flush);
     return (
       <FeedbackPanel
-        document={DOCUMENT}
+        document={document}
         asking={asking}
         onShowQuote={onShowQuote}
         onClose={() => undefined}
@@ -166,9 +169,7 @@ function setup({
     routeTree: createRootRoute({
       component: () => (
         <WriterI18n>
-          <Visits>
-            <Area />
-          </Visits>
+          <Visits>{(visit) => <Area document={documents[visit] ?? DOCUMENT} />}</Visits>
         </WriterI18n>
       ),
     }),
@@ -181,6 +182,18 @@ function setup({
       </ApiProvider>
     </I18nProvider>,
   );
+}
+
+/** A save that lasts until `arrive`, and with it everything asked for after it. */
+function holding() {
+  const waiting: (() => void)[] = [];
+  return {
+    held: () =>
+      new Promise<boolean>((resolve) => {
+        waiting.push(() => resolve(true));
+      }),
+    arrive: () => waiting.shift()?.(),
+  };
 }
 
 describe("feedback on a document", () => {
@@ -218,12 +231,7 @@ describe("feedback on a document", () => {
   it("starts the reading at its heading as it arrives, and leaves someone who kept writing where they are", async () => {
     // A slow screen: what waits for its next frame comes after whatever is done meanwhile.
     vi.stubGlobal("requestAnimationFrame", () => 0);
-    const waiting: (() => void)[] = [];
-    const held = () =>
-      new Promise<boolean>((resolve) => {
-        waiting.push(() => resolve(true));
-      });
-    const arrive = () => waiting.shift()?.();
+    const { held, arrive } = holding();
     setup({ flush: held });
     await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
     arrive();
@@ -233,10 +241,42 @@ describe("feedback on a document", () => {
     await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
     await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
     const elsewhere = screen.getByRole("button", { name: "Leave and come back" });
+    expect(toast).not.toHaveBeenCalled();
     elsewhere.focus();
     arrive();
     await screen.findByText("A clear start.");
     expect(elsewhere).toHaveFocus();
+    // Nothing else would say so, to someone who does not see the panel change.
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      status: "success",
+      title: "Your feedback on \u2068Essay\u2069 is ready",
+      id: `writer-feedback-${DOC}`,
+    });
+
+    // The panel closed and opened again meanwhile, and waited in: its heading is another one by then.
+    await userEvent.click(screen.getByRole("button", { name: "Get feedback again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(elsewhere);
+    screen.getByRole("textbox", { name: "Instructions (optional)" }).focus();
+    arrive();
+    await screen.findByText("A clear start.");
+    expect(screen.getByRole("heading", { name: "Feedback" })).toHaveFocus();
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("tells someone who waits in another document's panel, and takes them nowhere", async () => {
+    const { held, arrive } = holding();
+    setup({
+      flush: held,
+      documents: [DOCUMENT, { ...DOCUMENT, id: SECOND, title: "Report" }],
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Get feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave and come back" }));
+    const close = screen.getByRole("button", { name: "Close feedback" });
+    close.focus();
+    arrive();
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce());
+    expect(close).toHaveFocus();
   });
 
   it("says so when the quoted words were rewritten since", async () => {
