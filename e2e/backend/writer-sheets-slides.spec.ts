@@ -476,22 +476,27 @@ for (const width of [1280, 420]) {
     const notes = page.getByRole("textbox", { name: "Speaker notes" });
     await expect(notes).toBeFocused();
     await expect(notes).toBeInViewport();
-    const shown = await notes.evaluate((field) => {
-      if (!(field instanceof HTMLTextAreaElement)) throw new TypeError("not the notes");
-      const line = Number.parseFloat(getComputedStyle(field).lineHeight);
-      return {
-        selected: field.value.slice(field.selectionStart, field.selectionEnd),
-        // The words are the 41st line of the notes.
-        from: 40 * line - field.scrollTop,
-        top: field.getBoundingClientRect().top,
-        room: field.clientHeight,
-        line,
-      };
-    });
-    expect(shown.selected).toBe(words.slice(0, -1));
-    expect(shown.from).toBeGreaterThanOrEqual(0);
-    expect(shown.from + shown.line).toBeLessThanOrEqual(shown.room);
-    expect(shown.top + shown.from).toBeGreaterThanOrEqual(0);
-    expect(shown.top + shown.from + shown.line).toBeLessThanOrEqual(800);
+    // The page moves the words into sight over a frame or more, so it is asked until it has.
+    const shown = () =>
+      notes.evaluate((field) => {
+        if (!(field instanceof HTMLTextAreaElement)) throw new TypeError("not the notes");
+        const line = Number.parseFloat(getComputedStyle(field).lineHeight);
+        return {
+          selected: field.value.slice(field.selectionStart, field.selectionEnd),
+          // The words are the 41st line of the notes.
+          from: 40 * line - field.scrollTop,
+          top: field.getBoundingClientRect().top,
+          room: field.clientHeight,
+          line,
+        };
+      });
+    await expect(async () => {
+      const { selected, from, top, room, line } = await shown();
+      expect(selected).toBe(words.slice(0, -1));
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(from + line).toBeLessThanOrEqual(room);
+      expect(top + from).toBeGreaterThanOrEqual(0);
+      expect(top + from + line).toBeLessThanOrEqual(800);
+    }).toPass({ timeout: 5_000 });
   });
 }
