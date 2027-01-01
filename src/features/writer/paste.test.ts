@@ -11,7 +11,12 @@ import { WRITER_PLUGINS } from "./schema";
 
 function paste(
   html: string,
-  { into = [], at = [0], own = "" }: { into?: Block[]; at?: number[]; own?: string } = {},
+  {
+    into = [],
+    at = [0],
+    own = "",
+    plain = "",
+  }: { into?: Block[]; at?: number[]; own?: string; plain?: string } = {},
 ) {
   const editor = createPlateEditor({ plugins: WRITER_PLUGINS, value: toEditor({ blocks: into }) });
   editor.tf.select(editor.api.end(at));
@@ -19,7 +24,7 @@ function paste(
     types: ["text/html", "text/plain"],
     files: [],
     getData: (type: string) =>
-      type === "text/html" ? html : type === "application/x-slate-fragment" ? own : "",
+      ({ "text/html": html, "application/x-slate-fragment": own, "text/plain": plain })[type] ?? "",
   };
   // A clipboard's data, as the browser hands it over; only what Plate reads of it is given.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stand-in for the browser's DataTransfer, which jsdom lacks.
@@ -36,6 +41,12 @@ const caretLine = (words: string) =>
 const lines = (...words: string[]) =>
   words.map((text) => ({ type: "paragraph", runs: [{ text }] }));
 const said = (html: string) => paste(html).blocks;
+const item = (html: string) => said(`<ul><li>${html}</li></ul>`);
+const list = (...items: string[]) => [
+  { type: "bullet_list", items: items.map((text) => [{ text }]) },
+];
+const code = (html: string) => said(`<pre>${html}</pre>`);
+const coded = (words: string) => [{ type: "code", text: words }];
 const fragmentOf = (nodes: unknown) => btoa(encodeURIComponent(JSON.stringify(nodes)));
 const inP = (child: unknown) => [{ type: "p", children: [{ text: "" }, child, { text: "" }] }];
 const OURS = ' class="slate-p eulen-writer-p"';
@@ -117,6 +128,30 @@ describe("pasting", () => {
     expect(
       said("<table><tr><td><div>a</div></td><td><div>b</div></td></tr></table>"),
     ).toMatchObject([{ type: "table", rows: [[[{ text: "a" }], [{ text: "b" }]]] }]);
+  });
+
+  it("breaks a line where a browser would, and only there", () => {
+    expect(item("<div>One</div><ul><li>Two</li></ul>")).toEqual(list("One", "Two"));
+    expect(item("<div><div>One</div></div><div><div>Two</div></div>")).toEqual(list("One\nTwo"));
+    expect(item("\n  <div>One</div>\n  <div>Two</div>\n")).toEqual(list("One\nTwo"));
+    expect(item("<div>One</div><div><br></div><div>Two</div>")).toEqual(list("One\n\nTwo"));
+    expect(item("<a href='#'><div>One</div></a><a href='#'><div>Two</div></a>")).toEqual(
+      list("One\nTwo"),
+    );
+    expect(item("<span>One</span><br><span>Two</span>")).toEqual(list("One\nTwo"));
+    expect(code("<code><div>a</div><div><br></div><div>b</div></code>")).toEqual(coded("a\n\nb"));
+    expect(code("x\n<div>a</div><div>b</div>")).toEqual(coded("x\na\nb"));
+    expect(code("<div>a\n</div><div>b</div>")).toEqual(coded("a\nb"));
+  });
+
+  it("keeps the indentation of code copied from an editor", () => {
+    const html =
+      "<div style='white-space: pre;'><div><span>def f(x):</span></div><div><span>    </span><span>if</span><span> x:</span></div><div><span>        return 1</span></div><br><div><span>f(1)</span></div></div>";
+    expect(said(html)).toEqual(lines("def f(x):", "    if x:", "        return 1", "f(1)"));
+    const plain = "def f(x):\r\n    if x:\r\n        return 1\r\n\r\nf(1)";
+    expect(paste(html, { into: [{ type: "code", text: "" }], plain }).blocks).toEqual([
+      { type: "code", text: "def f(x):\n    if x:\n        return 1\n\nf(1)" },
+    ]);
   });
 
   it("drops the break a browser adds at the end of a line", () => {
