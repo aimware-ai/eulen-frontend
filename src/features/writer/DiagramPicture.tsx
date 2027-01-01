@@ -68,7 +68,14 @@ export function DiagramPicture({
       ) : preview.data?.status === "invalid" ? (
         <figcaption className="eulen-writer-muted">{t("writer.diagram.notDrawn")}</figcaption>
       ) : null}
-      <details className="eulen-writer-diagram-source" open={preview.data?.status === "invalid"}>
+      <details
+        className="eulen-writer-diagram-source"
+        open={preview.data?.status === "invalid"}
+        // The mark of an editor within a document's: the document's leaves what is done in it alone.
+        // Without it, a click in the source put the caret back in the document, and Backspace there
+        // deleted the diagram.
+        data-slate-editor
+      >
         <summary>{t("writer.diagram.source")}</summary>
         <label htmlFor={sourceId} className="eulen-visually-hidden">
           {t("writer.diagram.source")}

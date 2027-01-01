@@ -104,6 +104,7 @@ async function afterTheText(page: Page): Promise<void> {
 async function copyBetween(page: Page, first: string, last: string): Promise<void> {
   await page.getByRole("textbox", { name: "Document text" }).evaluate(
     (editor, [from, to]) => {
+      if (editor instanceof HTMLElement) editor.focus();
       const start = editor.querySelector(from)?.firstChild;
       const end = [...editor.querySelectorAll(to)].at(-1)?.firstChild;
       if (!(start instanceof Text) || !(end instanceof Text)) throw new Error("No such place");
@@ -358,7 +359,15 @@ test("the source of a diagram is the document's again after an undo", async ({
     await open(page, browserName);
     await page.getByText("Diagram source").first().click();
     const source = page.getByRole("textbox", { name: "Diagram source" });
-    await source.fill("graph TD; A-->C");
+    // With the mouse and the keys: a click once put the caret back in the document.
+    await source.click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("C");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("C-->D");
+    await expect(source).toHaveValue("graph TD; A-->C\nC-->D");
     await page.getByRole("button", { name: "Update diagram" }).click();
     await expect(page.getByRole("button", { name: "Update diagram" })).toBeDisabled();
     await afterTheText(page);
