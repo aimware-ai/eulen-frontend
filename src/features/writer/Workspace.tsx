@@ -135,7 +135,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
     proposal !== null ||
     state.kind === "conflict";
 
-  const feedback = useAskingFeedback(document.id, () =>
+  const feedback = useAskingFeedback(document, () =>
     autosave.flush().then((ok) => ok || autosave.isClean()),
   );
 
