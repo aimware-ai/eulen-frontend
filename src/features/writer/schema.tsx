@@ -25,7 +25,7 @@ import {
   Row,
   Table,
 } from "./objects";
-import { PastePlugin } from "./pasting";
+import { PasteHtmlPlugin, PastePlugin } from "./pasting";
 import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
@@ -508,6 +508,7 @@ export const WRITER_PLUGINS = [
     node: { isElement: true, isVoid: true, component: Bibliography },
   }),
   Normalizer,
+  PasteHtmlPlugin,
   PastePlugin,
   ClosedPlugin,
   CopyPlugin,

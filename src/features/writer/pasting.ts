@@ -1,6 +1,7 @@
-import { AstPlugin, type Descendant } from "platejs";
+import { AstPlugin, type Descendant, HtmlPlugin } from "platejs";
 import { toPlatePlugin } from "platejs/react";
 import { z } from "../../lib/api/zod";
+import { inertDocument } from "../../lib/security/trusted-types";
 import { citationSchema, entrySchema, otherSchema, runSchema } from "./content";
 import { isLinkAddress } from "./commands";
 
@@ -89,13 +90,28 @@ function fragmentIn(encoded: string): Descendant[] | undefined {
   }
 }
 
-/** The fragment copied HTML carries (slate-dom's `data-slate-fragment`). */
+/** The fragment copied HTML carries (slate-dom's `data-slate-fragment`): base64, so never escaped. */
 function carriedBy(html: string): string {
-  if (!html.includes("data-slate-fragment")) return "";
-  const page = new DOMParser().parseFromString(`<template>${html}</template>`, "text/html");
-  const held = page.querySelector("template")?.content ?? page;
-  return held.querySelector("[data-slate-fragment]")?.getAttribute("data-slate-fragment") ?? "";
+  return /\sdata-slate-fragment="([\w+/=]+)"/.exec(html)?.[1] ?? "";
 }
+
+/**
+ * Another page's HTML, read by Plate. Its own reader parses the string itself, which the policy
+ * production sends refuses, so there nothing was pasted.
+ */
+export const PasteHtmlPlugin = toPlatePlugin(
+  HtmlPlugin.extend({
+    parser: {
+      deserialize: ({ api, data }) => {
+        const { body } = inertDocument(data);
+        // Code and styles are not words of the page.
+        for (const each of body.querySelectorAll("script, style, noscript, template"))
+          each.remove();
+        return api.html.deserialize({ element: body });
+      },
+    },
+  }),
+);
 
 /**
  * Text copied from Writer is pasted from the fragment it carries, as it was. A browser hands the editor's

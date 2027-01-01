@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+/// <reference lib="dom" />
+import { expect, type Page, test } from "@playwright/test";
 import { guardFirefoxAriaReflection } from "./axe";
+import { underPolicy } from "./policy";
 import { API_ORIGIN, signedIn } from "./session";
 
 /**
@@ -85,14 +87,11 @@ const answers: Record<string, unknown> = {
   [`GET /v1/documents/${ESSAY}/feedback`]: [],
 };
 
-// On one computer, one browser at a time (`--workers=1`): they share its clipboard.
-test("text copied in Writer is pasted there as it was", async ({ page, browserName }) => {
-  test.skip(
-    browserName === "webkit",
-    "Playwright's WebKit does not reach the clipboard from the keyboard on every system",
-  );
+/** The essay open, with the caret after its last words: what is saved of it, and what broke the policy. */
+async function open(page: Page, browserName: string) {
   await guardFirefoxAriaReflection(page, browserName);
   await signedIn(page);
+  const broken = await underPolicy(page);
   const me = {
     id: ME,
     email: "student@eulen.test",
@@ -139,6 +138,17 @@ test("text copied in Writer is pasted there as it was", async ({ page, browserNa
   });
   await page.goto(`/writer/${ESSAY}`);
   await page.getByText("End.", { exact: true }).click({ timeout: 20_000 });
+  await page.keyboard.press("ControlOrMeta+End");
+  return { broken, saved: () => saved };
+}
+
+// On one computer, one browser at a time (`--workers=1`): they share its clipboard.
+test("text copied in Writer is pasted there as it was", async ({ page, browserName }) => {
+  test.skip(
+    browserName === "webkit",
+    "Playwright's WebKit does not reach the clipboard from the keyboard on every system",
+  );
+  const { broken, saved } = await open(page, browserName);
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+c");
   await page.keyboard.press("ControlOrMeta+End");
@@ -146,5 +156,64 @@ test("text copied in Writer is pasted there as it was", async ({ page, browserNa
   await page.keyboard.press("ControlOrMeta+v");
   await expect(page.getByText("First", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Something went wrong")).toBeHidden();
-  await expect.poll(() => saved).toMatchObject({ content: { blocks: [...blocks, ...blocks] } });
+  await expect.poll(saved).toMatchObject({ content: { blocks: [...blocks, ...blocks] } });
+  expect(broken).toEqual([]);
+});
+
+test("another page's text is pasted with its structure, and nothing in it runs", async ({
+  page,
+  browserName,
+}) => {
+  const { broken, saved } = await open(page, browserName);
+  const fetched: string[] = [];
+  page.on("request", (request) => fetched.push(new URL(request.url()).pathname));
+  await page.keyboard.press("Enter");
+  const html = `<h2>From the web</h2><p>Some <span style="font-weight:700">bold</span> words, <a href="https://example.org/">a link</a>.</p><ul><li>One</li></ul><img src="/stolen.png" onerror="document.title='ran'"><script>document.title='ran'</script>`;
+  if (browserName === "webkit") {
+    // The event the editor reads there, as the keyboard does not reach the clipboard.
+    await page.getByRole("textbox", { name: "Document text" }).evaluate((editor, copied) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", copied);
+      editor.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+      );
+    }, html);
+  } else {
+    await page.evaluate((copied) => {
+      const copy = (event: ClipboardEvent) => {
+        event.clipboardData?.setData("text/html", copied);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      window.addEventListener("copy", copy, { capture: true, once: true });
+    }, html);
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ControlOrMeta+v");
+  }
+  await expect(page.getByRole("heading", { name: "From the web" })).toBeVisible();
+  await expect.poll(saved).toMatchObject({
+    content: {
+      blocks: [
+        ...blocks,
+        { type: "heading", level: 2, text: "From the web" },
+        {
+          type: "paragraph",
+          runs: [
+            { text: "Some " },
+            { text: "bold", bold: true },
+            { text: " words, " },
+            { text: "a link", link: "https://example.org/" },
+            { text: "." },
+          ],
+        },
+        { type: "bullet_list", items: [[{ text: "One" }]] },
+      ],
+    },
+  });
+  expect(fetched).not.toContain("/stolen.png");
+  expect(await page.title()).not.toBe("ran");
+  // WebKit reports the inline style it drops as it reads one; the reader puts it back.
+  expect(broken.filter((what) => !what.startsWith("style-src-attr"))).toEqual([]);
 });

@@ -162,6 +162,8 @@ A normalizer (`schema.tsx`) holds the tree to the model after any change, a past
 
 **Text copied from Writer is pasted from the fragment it carries** (`pasting.ts`), as it was, references and formulas included. The editor's own clipboard format says so where a browser hands it over; Firefox does not, and no browser does for text copied in another, so it is then read from the HTML, which holds it too. Anything can be put on a clipboard, so every piece is held to the shape the editor and a save read, in place of Plate's own reader, which checks nothing; a fragment that is damaged or in another shape is refused whole, and the copy pasted as any page's HTML is.
 
+**Another page's text** is read in a document where nothing runs or is fetched (`inertDocument`, `lib/security/trusted-types.ts`), since production's policy refuses a library that parses HTML itself, as Plate does: there, until 2027-01-01, nothing was pasted. Its inline styles, which the policy drops, are put back first: word processors tell bold words by them. Scripts and styles are not words. The tests of pasting and copying run under the policy the build wrote (`e2e/policy.ts`).
+
 ### 10.4 Blocks the editor does not edit
 
 A diagram shows the server's picture (`POST /v1/diagrams/preview`, as chat does, never drawn by the client, D19) and its source under a disclosure, editable, with **Update diagram**. Text resting on a cited passage is underlined in Eulen's evidence colour; where the cursor rests on it, the passage is said beside the text ("Cited: “…”, page …", a polite live region), and read-only views say it to assistive technology. A block of a kind this app does not know is shown as "This part can't be shown here. It's kept exactly as it is." and saved back unchanged.
