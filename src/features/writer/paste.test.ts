@@ -1,6 +1,6 @@
 import { createPlateEditor } from "platejs/react";
 import { describe, expect, it } from "vitest";
-import { fromEditor, toEditor } from "./content";
+import { type Block, fromEditor, toEditor } from "./content";
 import { WRITER_PLUGINS } from "./schema";
 
 /**
@@ -21,6 +21,12 @@ function paste(html: string) {
   editor.tf.insertData(data as unknown as DataTransfer);
   return fromEditor(editor.children);
 }
+
+/** A paragraph as the editor's HTML has it. */
+const line = (words: string, attributes = "") =>
+  `<p data-slate-node="element"${attributes}><span data-slate-node="text"><span data-slate-leaf="true"><span data-slate-string="true">${words}</span></span></span></p>`;
+const OURS = ' class="slate-p eulen-writer-p"';
+const OTHERS = ' class="slate-p"';
 
 describe("pasting", () => {
   it("keeps headings, paragraphs, lists, links and emphasis", () => {
@@ -59,5 +65,37 @@ describe("pasting", () => {
   it("keeps a link the backend would drop as its words", () => {
     const pasted = paste("<p>Run <a href='javascript:alert(1)'>this</a>.</p>");
     expect(pasted.blocks).toEqual([{ type: "paragraph", runs: [{ text: "Run this." }] }]);
+  });
+
+  // Firefox hands over no format but these two, and Plate made of them a block with no type, inside a
+  // paragraph, which crashed the page.
+  it("takes text copied from Writer as it was, where the browser gives its HTML alone", () => {
+    const blocks: Block[] = [
+      { type: "paragraph", runs: [{ text: "One." }] },
+      {
+        type: "paragraph",
+        runs: [
+          { text: "As " },
+          { text: "(Hale, 2021)", reference: "0b9d5c52-2a4e-4b57-8f0e-1c9f6f0f7a10" },
+          { text: " say." },
+        ],
+      },
+    ];
+    const fragment = btoa(encodeURIComponent(JSON.stringify(toEditor({ blocks }))));
+    const pasted = paste(
+      line("One.", OURS) +
+        line("As (Hale, 2021) say.", `${OURS} data-slate-fragment="${fragment}"`),
+    );
+    expect(pasted.blocks).toEqual(blocks);
+  });
+
+  it("makes paragraphs of another editor's blocks, whatever they are", () => {
+    const pasted = paste(
+      line("One.", OTHERS) + line("Two.", `${OTHERS} data-slate-fragment="JTVCJTVE"`),
+    );
+    expect(pasted.blocks).toEqual([
+      { type: "paragraph", runs: [{ text: "One." }] },
+      { type: "paragraph", runs: [{ text: "Two." }] },
+    ]);
   });
 });

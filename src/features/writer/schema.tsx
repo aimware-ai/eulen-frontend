@@ -9,6 +9,7 @@ import {
   useReadOnly,
 } from "platejs/react";
 import { asInline, ClosedPlugin, endsClosed, typeOf } from "./closed";
+import { PastePlugin } from "./pasting";
 import { isListNode, isTextBlock } from "./commands";
 import { type Citation, citationSchema, isInline, type ReferenceElement } from "./content";
 import { DiagramPicture } from "./DiagramPicture";
@@ -202,6 +203,12 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
             { type: "p", children: [{ text: "" }] },
             { at: [editor.children.length] },
           );
+          return;
+        }
+        // A block pasted with no type is a paragraph; inside another, only its words.
+        if (path.length > 0 && type === undefined && "children" in node) {
+          if (path.length === 1) editor.tf.setNodes({ type: "p" }, { at: path });
+          else editor.tf.unwrapNodes({ at: path });
           return;
         }
         if (path.length === 1) {
@@ -498,4 +505,5 @@ export const WRITER_PLUGINS = [
   }),
   Normalizer,
   ClosedPlugin,
+  PastePlugin,
 ];

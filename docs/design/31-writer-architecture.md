@@ -158,7 +158,9 @@ Plate (`platejs` 53.x, `FRONTEND_TECH_STACK.md` §3.9) on its core alone: no Pla
 
 ### 10.3 Keeping the tree in the model
 
-A normalizer (`schema.tsx`) holds the tree to the model after any change, a paste included: blocks at the top; a list item on its own becomes a paragraph; a list inside a list gives up its items, in order; a diagram inside a list leaves it; a block inside a paragraph or an item moves out after it as a block of its own; headings hold plain text (no link, no formatting); a link holds only text. Pasted HTML keeps headings (`H4`–`H6` as level 3), paragraphs, lists, links the backend keeps (`http`, `https`, `mailto`; any other is kept as its words), bold and italic, by each plugin's HTML rules (`paste.test.ts`).
+A normalizer (`schema.tsx`) holds the tree to the model after any change, a paste included: blocks at the top; a list item on its own becomes a paragraph; a list inside a list gives up its items, in order; a diagram inside a list leaves it; a block inside a paragraph or an item moves out after it as a block of its own; a block with no type (another editor's, pasted) is a paragraph, or its words where it stands inside one; headings hold plain text (no link, no formatting); a link holds only text. Pasted HTML keeps headings (`H4`–`H6` as level 3), paragraphs, lists, links the backend keeps (`http`, `https`, `mailto`; any other is kept as its words), bold and italic, by each plugin's HTML rules (`paste.test.ts`).
+
+**Text copied from Writer is pasted from the fragment it carries** (`pasting.ts`), as it was, references and formulas included. The editor's own clipboard format says so where a browser hands it over; Firefox does not, and no browser does for text copied in another, so it is then read from the HTML, which holds it too. Plate would read that HTML as another page's, and its blocks with no type crashed the page.
 
 ### 10.4 Blocks the editor does not edit
 
