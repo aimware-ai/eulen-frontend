@@ -69,6 +69,17 @@ describe("pasting", () => {
     ]);
   });
 
+  it("takes no element for an object of ours by its marks or its class", () => {
+    const kinds = ["reference", "formula", "math", "diagram", "bibliography", "other", "code"];
+    const marked = 'data-slate-node="element" data-slate-void="true" data-slate-inline="true"';
+    for (const kind of kinds) {
+      for (const marks of ["", marked]) {
+        const pasted = paste(`<p>See <span class="slate-${kind}" ${marks}>this</span>.</p>`);
+        expect(pasted.blocks).toEqual([{ type: "paragraph", runs: [{ text: "See this." }] }]);
+      }
+    }
+  });
+
   it("takes as bold or italic what its own style does not call plain", () => {
     const pasted = paste(
       "<b style='font-weight:normal'><p><span style='font-weight:400'>Plain </span><span style='font-weight:700'>bold</span></p><p><i style='font-style:normal'>upright</i> <strong style='font-weight:400'>light</strong></p></b>",

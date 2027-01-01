@@ -60,13 +60,14 @@ const references = {
     { reference: REFERENCE, runs: [{ text: "Hale & Osei. Sleep and rest." }], listed: true },
   ],
 };
+const content: { blocks: unknown[] } = { blocks: [...blocks, references] };
 const essay = {
   id: ESSAY,
   kind: "doc",
   title: "Essay on sleep",
   version: 2,
   updated_at: AT,
-  content: { blocks: [...blocks, references] },
+  content,
 };
 const answers: Record<string, unknown> = {
   "GET /v1/capabilities": {
@@ -203,6 +204,78 @@ test("cells copied from a table are pasted as a table", async ({ page, browserNa
     content: { blocks: [...blocks, { type: "table", rows: blocks[3]?.rows }, references] },
   });
   expect(broken).toEqual([]);
+});
+
+test("text changed in another page keeps its structure", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "As above");
+  const held = content.blocks;
+  const kinds = [
+    { type: "heading", level: 2, text: "Method" },
+    {
+      type: "paragraph",
+      runs: [
+        { text: "Rest " },
+        { text: "helps", bold: true },
+        { text: ", see " },
+        { text: "the study", link: "https://example.org/" },
+        { text: " " },
+        { text: "(Hale & Osei, 2021)", reference: REFERENCE },
+        { text: "." },
+      ],
+    },
+    { type: "numbered_list", items: [[{ text: "One" }], [{ text: "Two" }]] },
+    {
+      type: "table",
+      header: true,
+      rows: [
+        [[{ text: "Hours" }], [{ text: "Score" }]],
+        [[{ text: "8" }], [{ text: "90" }]],
+      ],
+    },
+    { type: "code", text: "a = 1\nb = 2" },
+  ];
+  const all = [...kinds, { type: "paragraph", runs: [{ text: "End." }] }];
+  content.blocks = all;
+  try {
+    const { broken, saved } = await open(page, browserName);
+    await copyBetween(page, "[data-slate-string]", "[data-slate-string]");
+    const other = await page.context().newPage();
+    await other.setContent("<div contenteditable style='min-height:20px'></div>");
+    const field = other.locator("div").first();
+    await field.click();
+    await other.keyboard.press("ControlOrMeta+v");
+    await expect(field).toContainText("End.");
+    await other.keyboard.press("ControlOrMeta+End");
+    await other.keyboard.type(" Changed.");
+    await other.keyboard.press("ControlOrMeta+a");
+    await other.keyboard.press("ControlOrMeta+c");
+    await other.close();
+    await page.bringToFront();
+    await afterTheText(page);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByText("Changed.")).toBeVisible();
+    // A citation comes back as its words: they are all the other page could change.
+    const [heading, said, ...rest] = kinds;
+    const words = {
+      type: "paragraph",
+      runs: [...(said?.runs?.slice(0, 4) ?? []), { text: " (Hale & Osei, 2021)." }],
+    };
+    await expect.poll(saved).toMatchObject({
+      content: {
+        blocks: [
+          ...all,
+          heading,
+          words,
+          ...rest,
+          { type: "paragraph", runs: [{ text: "End. Changed." }] },
+        ],
+      },
+    });
+    expect(broken).toEqual([]);
+  } finally {
+    content.blocks = held;
+  }
 });
 
 test("another page's text is pasted with its structure, and nothing in it runs", async ({
