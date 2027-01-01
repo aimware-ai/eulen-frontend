@@ -144,6 +144,23 @@ describe("pasting", () => {
     expect(code("<div>a\n</div><div>b</div>")).toEqual(coded("a\nb"));
   });
 
+  it("keeps the lines of quoted mail and of highlighted code apart", () => {
+    expect(
+      said(
+        "<blockquote type='cite'>Hello<br><blockquote type='cite'>Old<br></blockquote>Answer<br></blockquote>",
+      ),
+    ).toEqual(lines("Hello", "Old", "Answer"));
+    expect(item("Said:<br><blockquote>quote<br></blockquote>after")).toEqual(
+      list("Said:\nquote\nafter"),
+    );
+    expect(
+      code(
+        "<code><div><span>def</span><span> f():\n</span></div><div><span>    </span><span>return 1\n</span></div></code>",
+      ),
+    ).toEqual(coded("def f():\n    return 1"));
+    expect(code("<span>a\n\n</span><span>b<br>\nc</span>")).toEqual(coded("a\n\nb\n\nc"));
+  });
+
   it("keeps the indentation of code copied from an editor", () => {
     const html =
       "<div style='white-space: pre;'><div><span>def f(x):</span></div><div><span>    </span><span>if</span><span> x:</span></div><div><span>        return 1</span></div><br><div><span>f(1)</span></div></div>";

@@ -155,8 +155,8 @@ function withoutMarks(body: HTMLElement): void {
 
 /** Elements that only draw a box, each on lines of its own, and every element that does. */
 const BOXES =
-  "address, article, aside, center, dd, details, div, dl, dt, fieldset, figcaption, figure, footer, form, header, hgroup, legend, main, nav, section, summary";
-const BLOCKS = `${BOXES}, blockquote, h1, h2, h3, h4, h5, h6, li, ol, p, pre, table, td, th, tr, ul`;
+  "address, article, aside, blockquote, center, dd, details, div, dl, dt, fieldset, figcaption, figure, footer, form, header, hgroup, legend, main, nav, section, summary";
+const BLOCKS = `${BOXES}, h1, h2, h3, h4, h5, h6, li, ol, p, pre, table, td, th, tr, ul`;
 
 const isBlock = (node: Node) =>
   node instanceof Element && (node.matches(BLOCKS) || node.querySelector(BLOCKS) !== null);
@@ -200,6 +200,7 @@ function inParagraphs(box: HTMLElement): void {
  * nothing, so each is held until something follows it.
  */
 function drawnBreaks(body: HTMLElement, added: ReadonlySet<Element>): void {
+  const page = body.ownerDocument;
   let held: Element | null = null;
   let begun = false;
   const edge = () => {
@@ -210,14 +211,20 @@ function drawnBreaks(body: HTMLElement, added: ReadonlySet<Element>): void {
   const visit = (node: ChildNode) => {
     if (node instanceof Text) {
       const exact = keepsSpaces(node);
-      if (exact ? node.data === "" : !hasWords(node)) {
+      // Ends of lines written in the text, as breaks: Plate drops the last one of a block.
+      const ends = exact ? (/\n+$/.exec(node.data)?.[0].length ?? 0) : 0;
+      const breaks = Array.from({ length: ends }, () => page.createElement("br"));
+      if (exact && node.data.startsWith("\n") && held !== null && added.has(held)) held.remove();
+      node.data = node.data.slice(0, node.data.length - ends);
+      node.after(...breaks);
+      if (exact ? node.data !== "" : hasWords(node)) {
+        held = null;
+        begun = true;
+      } else if (!begun) {
         // The page's own layout, which would begin the next line with a space.
-        if (!begun) node.remove();
-        return;
+        node.remove();
       }
-      if (exact && node.data.startsWith("\n")) held?.remove();
-      held = null;
-      begun = !(exact && node.data.endsWith("\n"));
+      for (const each of breaks) visit(each);
     } else if (node instanceof Element && node.tagName === "BR") {
       if (added.has(node) && !begun) {
         node.remove();
@@ -234,9 +241,11 @@ function drawnBreaks(body: HTMLElement, added: ReadonlySet<Element>): void {
   };
   for (const each of Array.from(body.childNodes)) visit(each);
   edge();
-  // Plate makes an empty paragraph of a break that stands between elements, but not of one in a `span`.
+  // Plate makes an empty paragraph of a break with no words beside it, but not of one in a `span`.
   for (const each of body.querySelectorAll("br")) {
-    const line = body.ownerDocument.createElement("span");
+    const beside = [each.previousSibling, each.nextSibling];
+    if (beside.some((one) => one instanceof Text && one.data.trim() !== "")) continue;
+    const line = page.createElement("span");
     each.replaceWith(line);
     line.append(each);
   }
@@ -257,7 +266,8 @@ function inLines(body: HTMLElement): void {
     const line = page.createElement("span");
     line.style.whiteSpace = box.style.whiteSpace;
     line.append(...box.childNodes);
-    box.replaceWith(edges[0], line, edges[1]);
+    const held = box.style.whiteSpace === "" ? line.childNodes : [line];
+    box.replaceWith(edges[0], ...held, edges[1]);
   }
   if ([...body.children].some(isBlock)) inParagraphs(body);
   for (const box of body.querySelectorAll<HTMLElement>(BOXES)) {
