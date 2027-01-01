@@ -44,6 +44,11 @@ const blocks = [
     ],
   },
   { type: "bullet_list", items: [[{ text: "First" }], [{ text: "Second" }]] },
+  {
+    type: "table",
+    header: true,
+    rows: [[[{ text: "Hours" }], [{ text: "Score" }]]],
+  },
   { type: "paragraph", runs: [{ text: "End." }] },
 ];
 const essay = {

@@ -310,6 +310,27 @@ for (const locale of ["en", "ar"] as const) {
       await expect(choice).toHaveAccessibleDescription(label);
     });
 
+    test("is said of one chosen with @ that the panel does not list", async ({
+      page,
+      browserName,
+    }) => {
+      await open(page, browserName, `/chat/${THREAD}`, locale);
+      const field = page.getByRole("textbox").or(page.getByRole("combobox")).last();
+      await field.click({ timeout: 20_000 });
+      await field.pressSequentially("@sleep");
+      await page.getByRole("option", { name: TITLE }).click();
+      // The panel's own list, which shows a few: none of them this one.
+      await page.route(
+        (url) => url.pathname === "/v1/library/items" && !url.searchParams.has("query"),
+        (route) => route.fulfill({ json: [] }),
+      );
+      await page.getByRole("button", { name: ar ? /^المصادر/ : /^Sources/ }).click();
+      await page.getByRole("tab", { name: ar ? "المكتبة" : "Library" }).click();
+      const choice = page.getByRole("checkbox", { name: TITLE });
+      await expect(choice).toBeChecked();
+      await expect(choice).toHaveAccessibleDescription(label);
+    });
+
     test("is said on cards made from it", async ({ page, browserName }) => {
       await open(page, browserName, `/cards/${SET}`, locale);
       // The set's source, and the words the card is from.

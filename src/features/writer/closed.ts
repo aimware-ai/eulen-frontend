@@ -81,12 +81,13 @@ export function asInline(nodes: readonly Descendant[]): Descendant[] {
   const lines: Descendant[] = [];
   const visit = (node: Descendant) => {
     const type = typeOf(node);
-    if (type === undefined || isInline(type)) {
+    if (!("children" in node) || (type !== undefined && isInline(type))) {
       lines.push(node);
       return;
     }
-    const children = "children" in node && Array.isArray(node.children) ? node.children : [];
-    if (HOLDERS.has(type) && lines.length > 0) lines.push({ text: "\n" });
+    const children = Array.isArray(node.children) ? node.children : [];
+    // One with no type is another editor's paragraph.
+    if ((type === undefined || HOLDERS.has(type)) && lines.length > 0) lines.push({ text: "\n" });
     for (const child of children) visit(child);
   };
   for (const node of nodes) visit(node);

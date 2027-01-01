@@ -63,7 +63,7 @@ const codeSchema = z.object({
   text: z.string(),
 });
 const mathSchema = z.object({ type: z.literal("math"), tex: z.string() });
-const entrySchema = z.object({
+export const entrySchema = z.object({
   reference: z.uuid(),
   runs: z.array(runSchema).min(1),
   /** Listed by the student, so it stays though nothing cites it. */
@@ -115,6 +115,10 @@ const KNOWN = [
   "bibliography",
 ];
 
+export const otherSchema = z
+  .looseObject({ type: z.string() })
+  .refine((block) => !KNOWN.includes(block.type), "a known block in the wrong shape");
+
 const blockSchema = z.union([
   headingSchema,
   paragraphSchema,
@@ -124,9 +128,7 @@ const blockSchema = z.union([
   codeSchema,
   mathSchema,
   bibliographySchema,
-  z
-    .looseObject({ type: z.string() })
-    .refine((block) => !KNOWN.includes(block.type), "a known block in the wrong shape"),
+  otherSchema,
 ]);
 
 /** `DocContent`. */

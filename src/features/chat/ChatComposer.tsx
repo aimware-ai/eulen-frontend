@@ -986,11 +986,15 @@ export function ChatComposer({
             : item.id.startsWith(DOCUMENT_ROW)
               ? (["document", DOCUMENT_ROW] as const)
               : (["attachment", ""] as const);
+          const id = item.id.slice(prefix.length);
+          // Said of it in the Sources panel, which may not list it: that it was retracted, if it was.
+          const listed = kind === "library_item" && libraryMatches.items.find((it) => it.id === id);
           return {
             ...current,
             scope: withSource(current.scope, kind, {
-              id: item.id.slice(prefix.length),
+              id,
               label: item.label,
+              ...(listed ? { description: t(scopeKindWords(listed)) } : {}),
             }),
           };
         }),

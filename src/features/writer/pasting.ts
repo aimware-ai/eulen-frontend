@@ -1,20 +1,117 @@
-import { createPlatePlugin } from "platejs/react";
+import { AstPlugin, type Descendant } from "platejs";
+import { toPlatePlugin } from "platejs/react";
+import { z } from "../../lib/api/zod";
+import { citationSchema, entrySchema, otherSchema, runSchema } from "./content";
+import { isLinkAddress } from "./commands";
+
+/**
+ * The editor's tree as a copy carries it, each piece in the shape the editor and a save read. Anything
+ * can be put on a clipboard, so what is not in it is refused, and what is beside it (a block's id) left.
+ */
+const text = z.object({
+  text: z.string(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  citation: citationSchema.optional(),
+});
+const texts = z.array(text).min(1);
+const inline = z.union([
+  text,
+  z.object({ type: z.literal("a"), url: z.string().refine(isLinkAddress), children: texts }),
+  z.object({
+    type: z.literal("formula"),
+    run: runSchema.refine((run) => run.math === true),
+    children: texts,
+  }),
+  z
+    .object({
+      type: z.literal("reference"),
+      reference: z.uuid(),
+      runs: z.array(runSchema).min(1),
+      style: z.string().optional(),
+      children: texts,
+    })
+    .refine(({ reference, runs }) => runs.every((run) => run.reference === reference)),
+]);
+const inlines = z.array(inline).min(1);
+const item = z.object({ type: z.literal("li"), children: inlines });
+const cell = z.object({ type: z.literal("td"), children: inlines });
+const row = z.object({ type: z.literal("tr"), children: z.array(cell).min(1) });
+const fragmentSchema = z
+  .array(
+    z.union([
+      z.object({ type: z.literal("p"), children: inlines }),
+      z.object({ type: z.enum(["h1", "h2", "h3"]), children: texts }),
+      z.object({
+        type: z.enum(["ul", "ol"]),
+        start: z.number().int().nonnegative().optional(),
+        children: z.array(item).min(1),
+      }),
+      z.object({
+        type: z.literal("table"),
+        header: z.boolean(),
+        children: z.array(row).min(1),
+      }),
+      z.object({
+        type: z.literal("code"),
+        language: z.string().optional(),
+        children: texts,
+      }),
+      z.object({ type: z.literal("math"), tex: z.string(), children: texts }),
+      z.object({
+        type: z.literal("diagram"),
+        format: z.string(),
+        spec: z.string(),
+        children: texts,
+      }),
+      z.object({
+        type: z.literal("bibliography"),
+        entries: z.array(entrySchema),
+        style: z.string().optional(),
+        children: texts,
+      }),
+      z.object({ type: z.literal("other"), block: otherSchema, children: texts }),
+      item,
+      row,
+      cell,
+      inline,
+    ]),
+  )
+  .min(1);
+
+/** The fragment written in `encoded` as slate-dom writes it, or `undefined` if it is not one of ours. */
+function fragmentIn(encoded: string): Descendant[] | undefined {
+  try {
+    const read: unknown = JSON.parse(decodeURIComponent(atob(encoded)));
+    return fragmentSchema.safeParse(read).data;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The fragment copied HTML carries (slate-dom's `data-slate-fragment`). */
+function carriedBy(html: string): string {
+  if (!html.includes("data-slate-fragment")) return "";
+  const page = new DOMParser().parseFromString(`<template>${html}</template>`, "text/html");
+  const held = page.querySelector("template")?.content ?? page;
+  return held.querySelector("[data-slate-fragment]")?.getAttribute("data-slate-fragment") ?? "";
+}
 
 /**
  * Text copied from Writer is pasted from the fragment it carries, as it was. A browser hands the editor's
  * own clipboard format over only where it knows it: Firefox does not, and no browser does for another's.
- * The fragment is in the HTML as well (slate-dom's `data-slate-fragment`), but Plate reads HTML as
- * another page's, which loses references and formulas, and gives a block with no type.
+ * The HTML holds the fragment too, and Plate would read that HTML as another page's. In place of Plate's
+ * own reader of the format, which checks nothing. What is refused here is pasted as any page's HTML is.
  */
-export const PastePlugin = createPlatePlugin({ key: "writerPaste" }).overrideEditor(
-  ({ tf: { insertData, insertFragmentData } }) => ({
-    transforms: {
-      insertData(data) {
-        const html = data.getData("text/html");
-        const ours = html.includes("data-slate-fragment=") && html.includes("eulen-writer-");
-        if (ours && insertFragmentData(data)) return;
-        insertData(data);
-      },
+export const PastePlugin = toPlatePlugin(
+  AstPlugin.extend({
+    parser: {
+      format: ["application/x-slate-fragment", "text/html"],
+      deserialize: ({ data, mimeType }) =>
+        fragmentIn(mimeType === "text/html" ? carriedBy(data) : data),
     },
   }),
-);
+).overrideEditor(() => ({
+  // slate-dom's own reader, asked where no other took the paste, checks nothing either.
+  transforms: { insertFragmentData: () => false },
+}));

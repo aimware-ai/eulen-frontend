@@ -9,12 +9,17 @@ import { WRITER_PLUGINS } from "./schema";
  * level without gluing its items' words together, and a link the backend would drop kept as words.
  */
 
-function paste(html: string) {
-  const editor = createPlateEditor({ plugins: WRITER_PLUGINS, value: toEditor({ blocks: [] }) });
-  editor.tf.select(editor.api.start([]));
+function paste(
+  html: string,
+  { into = [], at = [0], own = "" }: { into?: Block[]; at?: number[]; own?: string } = {},
+) {
+  const editor = createPlateEditor({ plugins: WRITER_PLUGINS, value: toEditor({ blocks: into }) });
+  editor.tf.select(editor.api.end(at));
   const data = {
     types: ["text/html", "text/plain"],
-    getData: (type: string) => (type === "text/html" ? html : ""),
+    files: [],
+    getData: (type: string) =>
+      type === "text/html" ? html : type === "application/x-slate-fragment" ? own : "",
   };
   // A clipboard's data, as the browser hands it over; only what Plate reads of it is given.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stand-in for the browser's DataTransfer, which jsdom lacks.
@@ -25,6 +30,8 @@ function paste(html: string) {
 /** A paragraph as the editor's HTML has it. */
 const line = (words: string, attributes = "") =>
   `<p data-slate-node="element"${attributes}><span data-slate-node="text"><span data-slate-leaf="true"><span data-slate-string="true">${words}</span></span></span></p>`;
+const fragmentOf = (nodes: unknown) => btoa(encodeURIComponent(JSON.stringify(nodes)));
+const inP = (child: unknown) => [{ type: "p", children: [{ text: "" }, child, { text: "" }] }];
 const OURS = ' class="slate-p eulen-writer-p"';
 const OTHERS = ' class="slate-p"';
 
@@ -81,7 +88,7 @@ describe("pasting", () => {
         ],
       },
     ];
-    const fragment = btoa(encodeURIComponent(JSON.stringify(toEditor({ blocks }))));
+    const fragment = fragmentOf(toEditor({ blocks }));
     const pasted = paste(
       line("One.", OURS) +
         line("As (Hale, 2021) say.", `${OURS} data-slate-fragment="${fragment}"`),
@@ -97,5 +104,53 @@ describe("pasting", () => {
       { type: "paragraph", runs: [{ text: "One." }] },
       { type: "paragraph", runs: [{ text: "Two." }] },
     ]);
+  });
+
+  it("keeps the cells of a row apart, and code as code", () => {
+    const blocks: Block[] = [
+      { type: "table", header: false, rows: [[[{ text: "Cell a" }], [{ text: "Cell b" }]]] },
+      { type: "code", text: "x = 1" },
+    ];
+    const fragment = fragmentOf(toEditor({ blocks }).slice(0, 2));
+    expect(paste(`<td data-slate-fragment="${fragment}">Cell a</td>`).blocks).toEqual(blocks);
+  });
+
+  it("puts another editor's words in the cell they are pasted into", () => {
+    const pasted = paste(line("Two.", `${OTHERS} data-slate-fragment="JTVCJTVE"`), {
+      into: [{ type: "table", header: false, rows: [[[{ text: "One." }], [{ text: "Side" }]]] }],
+      at: [0, 0, 0],
+    });
+    expect(pasted.blocks).toMatchObject([
+      { type: "table", rows: [[[{ text: "One.Two." }], [{ text: "Side" }]]] },
+    ]);
+  });
+
+  const empty = [{ text: "" }];
+
+  it.each<[string, string]>([
+    ["cut short", fragmentOf([{ type: "p", children: [{ text: "Lost" }] }]).slice(0, 21)],
+    ["not written in base64", "%%%"],
+    ["not a list", fragmentOf({ type: "p", children: empty })],
+    ["empty", fragmentOf([])],
+    ["a reference without its words", fragmentOf(inP({ type: "reference", children: empty }))],
+    ["a link without an address", fragmentOf(inP({ type: "a", children: [{ text: "x" }] }))],
+    [
+      "a link that runs a script",
+      fragmentOf(inP({ type: "a", url: "javascript:alert(1)", children: [{ text: "x" }] })),
+    ],
+    ["a formula without its TeX", fragmentOf([{ type: "math", children: empty }])],
+    ["a reference list without entries", fragmentOf([{ type: "bibliography", children: empty }])],
+    [
+      "a reference list of something else",
+      fragmentOf([{ type: "bibliography", entries: [{ no: 1 }], children: empty }]),
+    ],
+    ["a citation of nothing", fragmentOf(inP({ text: "x", citation: { chunk_id: "1" } }))],
+    ["a block of no kind", fragmentOf([{ type: "evil", children: [{ text: "x" }] }])],
+  ])("pastes the words where the fragment is %s, from either format", (_, fragment) => {
+    const words = [{ type: "paragraph", runs: [{ text: "Words." }] }];
+    expect(paste(line("Words.", `${OURS} data-slate-fragment="${fragment}"`)).blocks).toEqual(
+      words,
+    );
+    expect(paste("<p>Words.</p>", { own: fragment }).blocks).toEqual(words);
   });
 });
