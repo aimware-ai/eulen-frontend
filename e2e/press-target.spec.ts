@@ -128,6 +128,8 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("chooses a Date Picker day", async ({ page }) => {
+    // The month the picker opens on is today's.
+    await page.clock.setFixedTime(new Date(2026, 11, 2, 10, 0));
     await openPlayground(page, "en", SLOW);
     const single = specimen(page, "date-picker", "A single date");
     await centerInView(single);
