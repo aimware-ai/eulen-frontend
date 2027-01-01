@@ -691,8 +691,8 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
           {slide.diagram ? (
             <div className="eulen-slides-diagram">
               <DiagramPicture
-                // The source being edited starts again from the slide's when it changes (an undo).
-                key={`${index}:${slide.diagram.format}:${slide.diagram.spec}`}
+                // What is typed and not put in is one slide's, not its neighbour's.
+                key={index}
                 format={slide.diagram.format}
                 spec={slide.diagram.spec}
                 readOnly={readOnly}
