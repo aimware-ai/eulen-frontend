@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// The calendar takes focus a frame after it opens (Base UI), so each test waits for it there.
 describe("DatePicker", () => {
   it("is a button named by its label and the date it holds, described by its hint", () => {
     renderIn(
@@ -59,7 +60,7 @@ describe("DatePicker", () => {
     expect(screen.getByRole("grid", { name: "December 2026" })).toBeInTheDocument();
     const todayButton = day("Wednesday, December 2, 2026");
     expect(todayButton).toHaveAttribute("aria-current", "date");
-    expect(todayButton).toHaveFocus();
+    await waitFor(() => expect(todayButton).toHaveFocus());
     expect(cue).toHaveBeenCalledWith("select");
     // Six weeks always, from Sunday in English.
     expect(within(screen.getByRole("grid")).getAllByRole("row")).toHaveLength(7);
@@ -79,7 +80,7 @@ describe("DatePicker", () => {
     const user = userEvent.setup();
     renderIn(<DatePicker label="Exam day" defaultValue="2026-12-14" />);
     await user.click(screen.getByRole("button", { name: /Exam day/ }));
-    expect(day("Monday, December 14, 2026")).toHaveFocus();
+    await waitFor(() => expect(day("Monday, December 14, 2026")).toHaveFocus());
     expect(day("Monday, December 14, 2026").closest("td")).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{ArrowRight}");
     expect(day("Tuesday, December 15, 2026")).toHaveFocus();
@@ -115,7 +116,7 @@ describe("DatePicker", () => {
     const grid = screen.getByRole("grid");
     expect(within(grid).getAllByRole("columnheader")[0]).toHaveAttribute("abbr", "السبت");
     const focused = within(grid).getByRole("button", { name: "الاثنين، ١٤ ديسمبر ٢٠٢٦" });
-    expect(focused).toHaveFocus();
+    await waitFor(() => expect(focused).toHaveFocus());
     await user.keyboard("{ArrowLeft}");
     expect(within(grid).getByRole("button", { name: "الثلاثاء، ١٥ ديسمبر ٢٠٢٦" })).toHaveFocus();
   });
@@ -209,7 +210,7 @@ describe("DatePicker", () => {
     const highlight = document.querySelector(".eulen-calendar-highlight");
     expect(highlight).toHaveAttribute("aria-hidden", "true");
     // It opens on the range's first day, on the band.
-    expect(day("Monday, December 14, 2026")).toHaveFocus();
+    await waitFor(() => expect(day("Monday, December 14, 2026")).toHaveFocus());
     expect(highlight).toHaveAttribute("data-visible");
     expect(highlight).toHaveAttribute("data-variant", "band");
     // Off the band, it takes the plain fill.
