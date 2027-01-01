@@ -7,6 +7,7 @@ import { fileKind } from "../../components/attachment";
 import { FileTypeIcon } from "../../components/attachment/FileTypeIcon";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { Spinner } from "../../components/spinner/Spinner";
 import { isPlainClick } from "../../lib/layout/click";
 import type { Filed } from "../courses/filing";
@@ -184,6 +185,7 @@ export function LibraryList({
                       {intl.formatMessage({ id: "library.readFailed" })}
                     </span>
                   ) : null}
+                  {item.source_retracted ? <RetractedBadge /> : null}
                   <span dir="auto">{details}</span>
                 </span>
                 {item.tags.length > 0 ? (

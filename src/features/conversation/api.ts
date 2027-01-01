@@ -30,6 +30,8 @@ export const citationSchema = z.object({
   bbox: z.record(z.string(), z.number()).nullable(),
   char_start: z.number().int(),
   char_end: z.number().int(),
+  /** Its paper is known to have been retracted. False says nothing about it. */
+  source_retracted: z.boolean().default(false),
 });
 export type Citation = z.output<typeof citationSchema>;
 

@@ -17,6 +17,8 @@ export interface ScopeItem {
   id: string;
   kind: string;
   title: string;
+  /** A paper known to have been retracted. */
+  retracted: boolean;
 }
 
 /** How many matches the Sources panel lists: it is for choosing several. */

@@ -20,6 +20,7 @@ function documentAt(version: number, content: DocContent): WriterDocument {
     version,
     updated_at: "2026-12-10T10:00:00Z",
     course_id: null,
+    retracted_sources: [],
   };
 }
 

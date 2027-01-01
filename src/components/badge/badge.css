@@ -40,6 +40,8 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: var(--badge-tracking);
+  /* Its own, whatever line it stands in: a hanging indent would draw its words over its icon. */
+  text-indent: 0;
   white-space: nowrap;
   color: var(--badge-fg);
 

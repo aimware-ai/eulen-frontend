@@ -8,7 +8,7 @@ import type { SourceListProps } from "./index";
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
-const { SourceChip, SourceList } = await import("./index");
+const { SourceChip, SourceList, SourcePanel } = await import("./index");
 
 beforeEach(() => {
   cue.mockClear();
@@ -28,6 +28,54 @@ function Listing({ expanded = false, ...props }: Partial<SourceListProps>) {
   const [open, setOpen] = useState(expanded);
   return <SourceList sources={SOURCES} {...props} expanded={open} onExpandedChange={setOpen} />;
 }
+
+const RETRACTED = SOURCES.map((source) => ({ ...source, retracted: source.id === "2" }));
+
+describe("a retracted paper", () => {
+  it("is said on the closed line, and beside its own title alone once opened", async () => {
+    renderIn(<Listing sources={RETRACTED} onOpen={vi.fn<(id: string) => void>()} />);
+    await userEvent.click(screen.getByRole("button", { name: "2 sources, 1 retracted" }));
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(first).not.toHaveTextContent("Retracted paper");
+    expect(second).toHaveTextContent("Retracted paper");
+    // Reached by its button alone, a source still says it.
+    expect(
+      screen.getByRole("button", { name: "Cell Biology, 3rd edition" }),
+    ).toHaveAccessibleDescription("Retracted paper");
+    expect(
+      screen.getByRole("button", { name: "Chilling Injury of Grapefruit" }),
+    ).not.toHaveAccessibleDescription();
+  });
+
+  it.each([
+    [1, 1, "مصدر واحد مسحوب"],
+    [2, 1, "مصدران، أحدهما مسحوب"],
+    [2, 2, "مصدران، كلاهما مسحوب"],
+    [5, 2, "٥ مصادر، منها مصدران مسحوبان"],
+    [12, 3, "١٢ مصدرًا، منها ٣ مصادر مسحوبة"],
+  ])("counts %i sources, %i retracted, as Arabic does", (count, retracted, words) => {
+    const sources = Array.from({ length: count }, (_, index) => ({
+      id: String(index),
+      title: "Cell Biology",
+      retracted: index < retracted,
+    }));
+    renderIn(<Listing sources={sources} />, "ar");
+    expect(screen.getByRole("button", { name: words })).toBeInTheDocument();
+  });
+
+  it("opened by itself, says what that means; any other source says nothing of it", () => {
+    const panel = {
+      title: "Cell Biology",
+      quote: "pits form",
+      picture: { status: "none" },
+    } as const;
+    const view = renderIn(<SourcePanel {...panel} retracted />);
+    expect(screen.getByText(/^This paper was retracted after it was published/)).toBeVisible();
+    view.unmount();
+    renderIn(<SourcePanel {...panel} />);
+    expect(screen.queryByText(/retracted/i)).toBeNull();
+  });
+});
 
 describe("SourceList", () => {
   it("is closed to one line that counts the sources, and opens to all of them", async () => {

@@ -9,6 +9,7 @@ import {
   useReadOnly,
 } from "platejs/react";
 import { asInline, ClosedPlugin, endsClosed, typeOf } from "./closed";
+import { CopyPlugin } from "./copying";
 import { isListNode, isTextBlock } from "./commands";
 import { type Citation, citationSchema, isInline, type ReferenceElement } from "./content";
 import { DiagramPicture } from "./DiagramPicture";
@@ -25,6 +26,7 @@ import {
   Table,
 } from "./objects";
 import { PastePlugin } from "./pasting";
+import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
 /**
@@ -115,6 +117,7 @@ function CitedLeaf(props: PlateLeafProps) {
     "citation" in leaf && typeof leaf.citation === "object" && leaf.citation !== null
       ? citationSchema.safeParse(leaf.citation).data
       : undefined;
+  const retracted = useRetractedSources().has(citation?.chunk_id ?? "");
   return (
     <PlateLeaf
       {...props}
@@ -122,6 +125,7 @@ function CitedLeaf(props: PlateLeafProps) {
       attributes={{
         ...props.attributes,
         ...(citation === undefined ? {} : { "data-quote": citation.quote }),
+        ...(retracted ? { "data-retracted": "" } : {}),
       }}
     />
   );
@@ -506,4 +510,5 @@ export const WRITER_PLUGINS = [
   Normalizer,
   PastePlugin,
   ClosedPlugin,
+  CopyPlugin,
 ];

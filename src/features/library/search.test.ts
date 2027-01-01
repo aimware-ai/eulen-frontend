@@ -6,6 +6,7 @@ import { pageOf } from "../chat/routing";
 import type { LibraryItem } from "./api";
 import { LIBRARY_MESSAGES } from "./messages";
 import { itemsQueryOf, validateImportSearch, validateLibrarySearch } from "./search";
+import { isolate } from "../../lib/i18n/isolate";
 import { detailLine } from "./words";
 
 describe("the Library's addresses", () => {
@@ -61,6 +62,7 @@ const ITEM: LibraryItem = {
   passage: null,
   reference: null,
   has_references: false,
+  source_retracted: false,
   course_ids: [],
   url: null,
 };
@@ -112,6 +114,6 @@ describe("an item's detail line", () => {
         },
         intl,
       ),
-    ).toBe("Reference · Kahneman, D. and Tversky, A. (1979)");
+    ).toBe(`Reference · ${isolate("Kahneman, D.")} and ${isolate("Tversky, A.")} (1979)`);
   });
 });

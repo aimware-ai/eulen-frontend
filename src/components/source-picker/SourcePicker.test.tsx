@@ -210,6 +210,20 @@ describe("SourcePicker", () => {
     expect(within(panel).getByRole("checkbox", { name: /Campbell Biology/ })).toBeChecked();
   });
 
+  // Retracted since it was chosen: what the Library says now stands; where it is not listed, what it said.
+  it.each([
+    ["listed", BOOK, [{ ...BOOK, description: "Retracted paper" }]],
+    ["not listed", { ...BOOK, description: "Retracted paper" }, []],
+  ])("keeps saying what a chosen item is, %s", async (_, chosen, results) => {
+    renderIn(
+      <Picker initial={{ kind: "library_item", items: [chosen] }} search={library({ results })} />,
+    );
+    const panel = await open("Sources 1");
+    expect(
+      within(panel).getByRole("checkbox", { name: /Campbell Biology/ }),
+    ).toHaveAccessibleDescription("Retracted paper");
+  });
+
   it("says what is empty, what is loading and what failed, with a way to try again", async () => {
     const onRetry = vi.fn<() => void>();
     const { rerender } = renderIn(<Picker files={[]} search={library({ results: [] })} />);

@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import type { Path, TRange } from "platejs";
 import {
   Plate,
@@ -8,6 +9,7 @@ import {
 } from "platejs/react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Select } from "../../components/select";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { toast } from "../../components/toast/toast";
 import { useLocale } from "../../lib/i18n/preference";
 import { opening } from "./AskPanel";
@@ -37,6 +39,7 @@ import {
 import { handleObjectKey } from "./keys";
 import { ObjectActionsContext } from "./objects";
 import { findInText, showInText } from "./quotes";
+import { useRetractedSources } from "./retracted";
 import { WRITER_PLUGINS } from "./schema";
 import {
   OUTLINE_KEY,
@@ -261,6 +264,7 @@ function DocWorkspace({
           <>
             <WordCount count={words} />
             <CitationNote />
+            <RetractedLine />
             <WidthChoice value={pageWidth} onChange={setPageWidth} />
           </>
         }
@@ -335,6 +339,7 @@ function DocWorkspace({
 function CitationNote() {
   const t = useT();
   const { editing } = useWorkspaceLayout();
+  const retracted = useRetractedSources();
   const citation = useEditorSelector(
     (current) => {
       const marks = current.api.marks();
@@ -352,6 +357,24 @@ function CitationNote() {
         : citation.page === null || citation.page === undefined
           ? t("writer.cited", { quote: isolate(citation.quote) })
           : t("writer.citedPage", { quote: isolate(citation.quote), page: String(citation.page) })}
+      {citation !== null && editing && retracted.has(citation.chunk_id) ? (
+        <>
+          {" "}
+          <RetractedBadge />
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/** Said for as long as the document cites a paper known to be retracted; each place is marked in the text. */
+function RetractedLine() {
+  const t = useT();
+  if (useRetractedSources().size === 0) return null;
+  return (
+    <p className="eulen-studio-retracted">
+      <TriangleAlert strokeWidth={2} aria-hidden="true" />
+      {t("writer.retracted")}
     </p>
   );
 }

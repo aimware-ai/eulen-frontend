@@ -13,6 +13,8 @@ import type {
 import { withDirection } from "./direction";
 import { directionOfText } from "../answer/direction";
 import { Formula } from "../answer/Formula";
+import { RetractedBadge, RetractedMark } from "../../components/source/Retracted";
+import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
 /**
@@ -168,7 +170,8 @@ export function DisplayFormula(props: PlateElementProps) {
 
 export function Reference(props: PlateElementProps) {
   const attributes = useMarked(props);
-  const { runs } = elementAs<ReferenceElement>(props.element);
+  const { runs, reference } = elementAs<ReferenceElement>(props.element);
+  const retracted = useRetractedSources().has(reference);
   return (
     <PlateElement
       {...props}
@@ -178,6 +181,7 @@ export function Reference(props: PlateElementProps) {
     >
       <bdi>
         <Written runs={runs} />
+        {retracted ? <RetractedMark /> : null}
       </bdi>
       {props.children}
     </PlateElement>
@@ -187,6 +191,7 @@ export function Reference(props: PlateElementProps) {
 /** The references as their style lists them, each on its own line, the lines after the first set in. */
 export function Entries({ entries }: { entries: BibliographyElement["entries"] }) {
   const t = useT();
+  const retracted = useRetractedSources();
   if (entries.length === 0) {
     return <p className="eulen-writer-muted">{t("writer.bibliography.empty")}</p>;
   }
@@ -195,6 +200,12 @@ export function Entries({ entries }: { entries: BibliographyElement["entries"] }
       {entries.map((entry) => (
         <li key={entry.reference} dir="auto">
           <Written runs={entry.runs} />
+          {retracted.has(entry.reference) ? (
+            <>
+              {" "}
+              <RetractedBadge />
+            </>
+          ) : null}
         </li>
       ))}
     </ul>

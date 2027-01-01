@@ -60,6 +60,7 @@ import { SLIDES_EDITOR } from "./SlidesEditor";
 import { SLIDES_LIMITS } from "./slides";
 import { InBar } from "./studio/bar";
 import { unsavedKey } from "./unsaved";
+import { RetractedSourcesContext } from "./retracted";
 import { WriterI18n } from "./WriterI18n";
 import { isolate } from "../../lib/i18n/isolate";
 import { kindWords, type T, useT } from "./words";
@@ -704,6 +705,12 @@ function OpenDocument<C, U>({
     </Banner>
   ) : null;
   const shell = { banner, status: roomy ? null : status };
+  // Read again with each save; the set changes only when what it holds does.
+  const retractedIds = document.retracted_sources.join(" ");
+  const retracted = useMemo(
+    () => new Set(retractedIds === "" ? [] : retractedIds.split(" ")),
+    [retractedIds],
+  );
 
   return (
     <>
@@ -731,24 +738,26 @@ function OpenDocument<C, U>({
         />
       </InBar>
       <WorkspaceShellContext value={shell}>
-        <Area
-          key={generation.key}
-          locked={locked}
-          document={document}
-          content={generation.content}
-          autosave={autosave}
-          state={state}
-          mode={mode}
-          setMode={setMode}
-          panel={panel}
-          setPanel={setPanel}
-          onReset={reset}
-          proposal={proposal}
-          stale={stale}
-          staleReason={staleReason}
-          onProposal={onProposal}
-          settling={settling}
-        />
+        <RetractedSourcesContext value={retracted}>
+          <Area
+            key={generation.key}
+            locked={locked}
+            document={document}
+            content={generation.content}
+            autosave={autosave}
+            state={state}
+            mode={mode}
+            setMode={setMode}
+            panel={panel}
+            setPanel={setPanel}
+            onReset={reset}
+            proposal={proposal}
+            stale={stale}
+            staleReason={staleReason}
+            onProposal={onProposal}
+            settling={settling}
+          />
+        </RetractedSourcesContext>
       </WorkspaceShellContext>
     </>
   );

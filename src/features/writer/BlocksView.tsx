@@ -17,6 +17,8 @@ import { Formula } from "../answer/Formula";
 import { Entries } from "./objects";
 import type { KindViews } from "./views";
 import { isolate } from "../../lib/i18n/isolate";
+import { RetractedMark } from "../../components/source/Retracted";
+import { useRetractedSources } from "./retracted";
 import { useT } from "./words";
 
 /**
@@ -27,16 +29,20 @@ import { useT } from "./words";
  * each also said in words to assistive technology and marked by more than color.
  */
 
-function RunView({ run }: { run: Run }) {
+/** `ends`: the run is the last of its reference, which a style can write in several. */
+function RunView({ run, ends }: { run: Run; ends: boolean }) {
   const t = useT();
+  const sources = useRetractedSources();
+  const retracted = sources.has(run.citation?.chunk_id ?? "");
   let node: ReactNode = run.math ? <Formula tex={run.text} /> : run.text;
   if (run.bold) node = <strong>{node}</strong>;
   if (run.italic) node = <em>{node}</em>;
   if (run.citation) {
     const { quote, page } = run.citation;
     node = (
-      <span className="eulen-writer-cited">
+      <span className="eulen-writer-cited" data-retracted={retracted ? "" : undefined}>
         {node}
+        {retracted ? <RetractedMark /> : null}
         <span className="eulen-visually-hidden">
           {page === null || page === undefined
             ? t("writer.cited", { quote: isolate(quote) })
@@ -46,11 +52,21 @@ function RunView({ run }: { run: Run }) {
     );
   }
   if (run.link) node = <span className="eulen-writer-link">{node}</span>;
+  if (run.reference && ends && sources.has(run.reference)) {
+    return (
+      <>
+        {node}
+        <RetractedMark />
+      </>
+    );
+  }
   return node;
 }
 
 function Runs({ runs }: { runs: readonly Run[] }) {
-  return runs.map((run, index) => <RunView key={index} run={run} />);
+  return runs.map((run, index) => (
+    <RunView key={index} run={run} ends={runs[index + 1]?.reference !== run.reference} />
+  ));
 }
 
 export function BlockView({ block }: { block: Block }) {

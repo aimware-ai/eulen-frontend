@@ -752,6 +752,7 @@ export function Conversation({
                         title: citation.document_title,
                         page: citation.page,
                         quote: citation.quote,
+                        retracted: citation.source_retracted,
                       }))}
                       onOpen={openSource}
                       expanded={shownParts.get(message.id) ?? false}

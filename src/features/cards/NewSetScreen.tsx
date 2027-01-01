@@ -9,6 +9,7 @@ import { NumberField } from "../../components/number-field";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
 import { SearchField } from "../../components/search-field";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { Spinner } from "../../components/spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { Textarea } from "../../components/textarea";
@@ -55,7 +56,7 @@ const SEARCH_PAUSE_MS = 250;
 
 /** Where a set is made from, as the student knows it. */
 type Source =
-  | { kind: "library_item"; id: string; title: string; pages: number | null }
+  | { kind: "library_item"; id: string; title: string; pages: number | null; retracted: boolean }
   | { kind: "document"; id: string; title: string }
   | { kind: "message"; id: string };
 
@@ -123,6 +124,7 @@ function LibraryPicker({
               id: item.id,
               title: itemTitle(item, untitled),
               pages: item.page_count,
+              retracted: item.source_retracted,
             });
           }
         }}
@@ -130,7 +132,12 @@ function LibraryPicker({
         {...(error === null ? {} : { error })}
       >
         {usable.map((item) => (
-          <Radio key={item.id} value={item.id} label={<bdi>{itemTitle(item, untitled)}</bdi>} />
+          <Radio
+            key={item.id}
+            value={item.id}
+            label={<bdi>{itemTitle(item, untitled)}</bdi>}
+            {...(item.source_retracted ? { description: t("source.retracted") } : {})}
+          />
         ))}
       </RadioGroup>
     );
@@ -162,6 +169,7 @@ function ChosenSource({ source, onChange }: { source: Source; onChange: () => vo
       <span className="eulen-cards-source-name" dir="auto">
         {source.kind === "message" ? t("cards.make.source.answer") : source.title}
       </span>
+      {source.kind === "library_item" && source.retracted ? <RetractedBadge /> : null}
       <Button variant="ghost" size="sm" onClick={onChange}>
         {t("cards.make.source.change")}
       </Button>
@@ -187,10 +195,14 @@ function LinkedSource({
     queryKey: ["cards", "source", from, id],
     queryFn: async ({ signal }) => {
       if (from === "document") {
-        return { title: (await fetchDocument(client, id, signal)).title, pages: null };
+        return {
+          title: (await fetchDocument(client, id, signal)).title,
+          pages: null,
+          retracted: false,
+        };
       }
-      const { title, page_count } = await fetchItem(client, id, signal);
-      return { title, pages: page_count };
+      const { title, page_count, source_retracted } = await fetchItem(client, id, signal);
+      return { title, pages: page_count, retracted: source_retracted };
     },
   });
   const untitled = t("cards.make.source.untitled");
@@ -201,7 +213,7 @@ function LinkedSource({
     onRead(
       from === "document"
         ? { kind: "document", id, title }
-        : { kind: "library_item", id, title, pages: data.pages },
+        : { kind: "library_item", id, title, pages: data.pages, retracted: data.retracted },
     );
   }, [data, from, id, untitled, onRead]);
   // Gone, or never this student's: choose from the Library instead.

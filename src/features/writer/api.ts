@@ -36,6 +36,11 @@ export const documentSchema = z.object({
   version: z.number().int().positive(),
   updated_at: timestamp,
   course_id: z.uuid().nullable().default(null),
+  /**
+   * The sources the content cites that are papers known to have been retracted, each by the id it is
+   * cited by. Nothing is said of a source that is not here.
+   */
+  retracted_sources: z.array(z.uuid()).default([]),
 });
 export type WriterDocument = z.output<typeof documentSchema>;
 

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../button";
 import { Placeholder } from "../placeholder";
+import { RetractedNote } from "./Retracted";
 import "./source.css";
 
 /**
@@ -46,6 +47,8 @@ export interface SourcePanelProps {
   page?: number | null | undefined;
   /** The verified quoted words. */
   quote?: string | null | undefined;
+  /** It is a paper known to have been retracted: said, with what that means, above the quote. */
+  retracted?: boolean | undefined;
   /** Only a source with a page has a picture. */
   picture: SourcePagePicture;
   /** One action under the quote: Save to Library (26-library.md §4.5). */
@@ -67,7 +70,15 @@ function clampFraction(value: number): number {
  * where the backend has one. The workspace frame supplies its heading (the title) and its close, beside
  * the conversation or in a sheet.
  */
-export function SourcePanel({ title, page, quote, picture, action, document }: SourcePanelProps) {
+export function SourcePanel({
+  title,
+  page,
+  quote,
+  retracted = false,
+  picture,
+  action,
+  document,
+}: SourcePanelProps) {
   const intl = useIntl();
   const pageText =
     page === undefined || page === null
@@ -76,6 +87,7 @@ export function SourcePanel({ title, page, quote, picture, action, document }: S
   return (
     <div className="eulen-source-panel" data-document={document === undefined ? undefined : ""}>
       {pageText ? <p className="eulen-source-panel-page">{pageText}</p> : null}
+      {retracted ? <RetractedNote /> : null}
       {quote ? (
         <blockquote className="eulen-source-quote eulen-source-panel-quote" dir="auto">
           {quote}
