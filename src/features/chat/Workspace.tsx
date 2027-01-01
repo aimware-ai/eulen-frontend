@@ -205,6 +205,7 @@ function useSourcePanel(place: WorkspacePlace) {
           title={citation.document_title}
           page={citation.page}
           quote={citation.quote}
+          retracted={citation.source_retracted}
           // Keyed by the citation: another source opens unsaved.
           action={<SaveToLibrary key={citation.id} citationId={citation.id} />}
           {...(own !== null && place.threadId !== null

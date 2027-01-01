@@ -434,6 +434,15 @@ describe("what a search finds besides conversations", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/cards/${SET}`));
   });
 
+  it("says which saved paper was retracted", async () => {
+    others["/v1/library/items"] = [{ ...fileNamed(1), source_retracted: true }, fileNamed(2)];
+    setup();
+    expect(
+      await screen.findByRole("link", { name: /Krebs notes 1.*Retracted paper/u }),
+    ).toBeVisible();
+    expect(screen.getAllByText("Retracted paper")).toHaveLength(1);
+  });
+
   it("does not say nothing matches while something does, or while a kind could not be searched", async () => {
     threads = [];
     others["/v1/library/items"] = [fileNamed(1)];

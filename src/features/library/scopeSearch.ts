@@ -1,5 +1,6 @@
 import type { ApiClient } from "../../lib/api";
 import { z } from "../../lib/api/zod";
+import type { ScopeItem } from "./scope";
 
 /**
  * The search behind the composer's `@` list (`scope.ts`), in its own chunk: loaded the first time a
@@ -11,6 +12,7 @@ const scopeItemSchema = z.object({
   kind: z.string(),
   title: z.string(),
   ingest_status: z.string().nullable().default(null),
+  source_retracted: z.boolean().default(false),
 });
 
 /** A file read and ready to answer from; items that are not files carry no status. */
@@ -27,7 +29,7 @@ export async function searchScope(
   query: string,
   limit: number,
   signal: AbortSignal,
-): Promise<{ items: { id: string; kind: string; title: string }[]; waiting: boolean }> {
+): Promise<{ items: ScopeItem[]; waiting: boolean }> {
   const params = new URLSearchParams({ limit: String(limit) });
   if (query.trim() !== "") params.set("query", query.trim());
   const page = await client.requestPage({
@@ -39,7 +41,12 @@ export async function searchScope(
   return {
     items: page.body
       .filter((item) => ready(item.ingest_status))
-      .map(({ id, kind, title }) => ({ id, kind, title })),
+      .map(({ id, kind, title, source_retracted }) => ({
+        id,
+        kind,
+        title,
+        retracted: source_retracted,
+      })),
     waiting: page.body.some(
       (item) => !ready(item.ingest_status) && item.ingest_status !== "failed",
     ),

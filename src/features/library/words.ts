@@ -1,5 +1,6 @@
 import type { IntlShape } from "react-intl";
 import { formatFileSize, splitName } from "../../components/attachment";
+import { isolate } from "../../lib/i18n/isolate";
 import type { LibraryItem } from "./api";
 import type { MessageId } from "./messages";
 
@@ -23,11 +24,15 @@ export function kindWords(kind: string): MessageId {
   }
 }
 
-/** The authors as the interface's list ("A, B and C"), and the year, as the backend has them. */
+/**
+ * The authors as the interface's list ("A, B and C"), and the year, as the backend has them. Each name is
+ * isolated: "Hale, R." in an Arabic line would otherwise lose its full stop to the wrong side.
+ */
 export function authorsLine(item: LibraryItem, intl: IntlShape): string | null {
   const reference = item.reference;
   if (reference === null) return null;
-  const authors = reference.authors.length === 0 ? null : intl.formatList(reference.authors);
+  const authors =
+    reference.authors.length === 0 ? null : intl.formatList(reference.authors.map(isolate));
   if (authors !== null && reference.year !== null) {
     return intl.formatMessage({ id: "library.authorsYear" }, { authors, year: reference.year });
   }

@@ -18,6 +18,10 @@
   line-height: var(--type-subhead-leading);
 }
 
+.eulen-source-heading > .eulen-badge {
+  align-self: center;
+}
+
 .eulen-source-heading:last-child {
   margin-block-end: 0;
 }
@@ -36,6 +40,49 @@
   line-height: var(--type-reading-quote-leading);
   margin: 0;
   padding-inline-start: var(--space-3);
+}
+
+/* ---------- A retracted paper ---------- */
+
+/* What it means, where the source is opened by itself: the sign beside the words, so not by color alone. */
+.eulen-source-retracted {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-warning);
+}
+
+.eulen-source-retracted > svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  /* On the middle of the first line. */
+  margin-block-start: calc((var(--type-footnote-leading) - 1rem) / 2);
+}
+
+.eulen-source-retracted > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-source-retracted-sign {
+  color: var(--color-status-warning);
+}
+
+/* In a line of text: as tall as its letters, and never parted from the words before it. */
+.eulen-source-retracted-mark {
+  margin-inline-start: 0.2em;
+  color: var(--color-status-warning);
+  white-space: nowrap;
+}
+
+.eulen-source-retracted-mark > svg {
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  vertical-align: -0.1em;
 }
 
 /* The title as the row's one button: drawn as its words; its reach covers the row. */

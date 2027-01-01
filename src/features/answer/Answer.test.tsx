@@ -248,9 +248,22 @@ const CITED: Citation = {
   bbox: null,
   char_start: 10,
   char_end: 35,
+  source_retracted: false,
 };
 
 describe("citations", () => {
+  it("says beside a retracted paper that it was retracted", async () => {
+    const content = "Cells divide [1, p. 14].";
+    const start = content.indexOf("[1, p. 14]");
+    await renderAnswer({
+      content,
+      citations: [{ ...CITED, source_retracted: true }],
+      citationMarkers: [{ start, end: start + "[1, p. 14]".length, citation_ids: [CITED.id] }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Cell Biology/ }));
+    expect(await screen.findByText("Retracted paper")).toBeInTheDocument();
+  });
+
   it("turns a resolved marker into a control that shows its verified source", async () => {
     const content = 'Mitosis means "the cell divides into two" [1, p. 14].';
     const start = content.indexOf("[1, p. 14]");

@@ -75,6 +75,7 @@ export function CitationMarker({
                     title={citation.document_title}
                     page={citation.page}
                     quote={citation.quote}
+                    retracted={citation.source_retracted}
                     onOpen={
                       onOpenSource === undefined
                         ? undefined

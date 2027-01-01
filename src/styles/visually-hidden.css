@@ -10,4 +10,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+  /* Never part of what a selection copies: the reader would paste words they did not see. */
+  -webkit-user-select: none;
+  user-select: none;
 }

@@ -15,6 +15,7 @@ import {
 import { ConfirmModal } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
 import { SearchField } from "../../components/search-field";
+import { RetractedBadge } from "../../components/source/Retracted";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { toast } from "../../components/toast/toast";
@@ -121,6 +122,12 @@ function ItemSource({ source }: { source: SetSource }) {
           {words}
         </Link>
       )}
+      {source.source_retracted ? (
+        <>
+          {" "}
+          <RetractedBadge />
+        </>
+      ) : null}
     </p>
   );
 }

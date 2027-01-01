@@ -4,10 +4,11 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
-import { useIntl } from "react-intl";
+import { IntlProvider, useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { ConfirmModal } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
@@ -17,6 +18,7 @@ import { Switch } from "../../components/switch";
 import { Textarea } from "../../components/textarea";
 import { toast } from "../../components/toast/toast";
 import { ApiError } from "../../lib/api";
+import { useLocale } from "../../lib/i18n/preference";
 import { failureToast } from "../chat/failures";
 import {
   MAX_FACT_LENGTH,
@@ -29,8 +31,15 @@ import {
   useMemories,
 } from "../memory";
 import type { Me } from "../preferences";
+import { MEMORY_MESSAGES, type MessageId } from "./memory-messages";
 import "./memory.css";
-import { SettingsBlock, useT } from "./parts";
+import { SettingsBlock } from "./parts";
+
+/** `t(id, values)`, typed to the app's words and Memory's own. */
+function useT(): (id: MessageId, values?: Record<string, string | number>) => string {
+  const intl = useIntl();
+  return (id, values) => intl.formatMessage({ id }, values);
+}
 
 /** What the backend said about a fact it would not take, in its words where it gave them. */
 function refusal(error: unknown, t: ReturnType<typeof useT>): string | null {
@@ -435,6 +444,20 @@ function MemoryItem({
  * the limit. Linked to as `/settings#memory`.
  */
 export function MemorySection({ me }: { me: Me }) {
+  const intl = useIntl();
+  const locale = useLocale();
+  const messages = useMemo(
+    () => ({ ...intl.messages, ...MEMORY_MESSAGES[locale] }),
+    [intl.messages, locale],
+  );
+  return (
+    <IntlProvider locale={intl.locale} messages={messages} defaultLocale={intl.defaultLocale}>
+      <MemoryBlock me={me} />
+    </IntlProvider>
+  );
+}
+
+function MemoryBlock({ me }: { me: Me }) {
   const t = useT();
   const intl = useIntl();
   const memories = useMemories();

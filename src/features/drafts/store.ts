@@ -46,6 +46,8 @@ export interface DraftAttachment {
 export interface DraftSource {
   id: string;
   label: string;
+  /** What else was said of it when it was chosen: its kind, or that it is a retracted paper. */
+  description?: string | undefined;
 }
 
 /**
@@ -201,7 +203,11 @@ const storedDraftSchema = z.object({
     .union([
       z.object({
         kind: z.enum(["attachment", "library_item", "document"]),
-        items: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
+        items: z
+          .array(
+            z.object({ id: z.string(), label: z.string(), description: z.string().optional() }),
+          )
+          .min(1),
       }),
       z.object({
         kind: z.literal("course"),

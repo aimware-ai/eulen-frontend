@@ -95,6 +95,8 @@ export const itemSchema = z.object({
   passage: passageSchema.nullable().default(null),
   reference: referenceSchema.nullable().default(null),
   has_references: z.boolean().default(false),
+  /** It is, or was taken from, a paper known to have been retracted. False says nothing about it. */
+  source_retracted: z.boolean().default(false),
   /** The catalogue courses the item is in (46-courses.md), however many. */
   course_ids: z.array(z.uuid()).default([]),
   /** A presigned read address (300 s), on a ready file's own read only. */

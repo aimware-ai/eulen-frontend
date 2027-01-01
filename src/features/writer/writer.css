@@ -255,6 +255,11 @@
   text-underline-offset: 0.25em;
 }
 
+/* Of a retracted paper: another line as well as another color; the strip under the page says it in words. */
+.eulen-writer-cited[data-retracted] {
+  text-decoration: underline wavy var(--color-status-warning);
+}
+
 .eulen-writer-diagram-figure {
   display: grid;
   gap: var(--space-2);

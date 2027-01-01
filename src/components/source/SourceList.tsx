@@ -1,4 +1,4 @@
-import { ChevronUp } from "lucide-react";
+import { ChevronUp, TriangleAlert } from "lucide-react";
 import { type MouseEvent, useRef } from "react";
 import { useIntl } from "react-intl";
 import { cue, soundInput } from "../../lib/sound/sound";
@@ -20,6 +20,8 @@ export interface SourceItem {
   page?: number | null | undefined;
   /** The quoted words, shown beneath, two lines at most. */
   quote?: string | undefined;
+  /** It is a paper known to have been retracted. */
+  retracted?: boolean | undefined;
 }
 
 export interface SourceListProps {
@@ -46,6 +48,7 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
   const trigger = useRef<HTMLButtonElement>(null);
   if (sources.length === 0) return null;
   const openable = onOpen !== undefined;
+  const retracted = sources.filter((source) => source.retracted === true).length;
 
   const open = (id: string) => (event: MouseEvent<HTMLButtonElement>) => {
     // Opening a source shows its passage: `open`, subtle (12-design-system.md §8).
@@ -65,7 +68,20 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
   return (
     <section className="eulen-source-list" aria-label={intl.formatMessage({ id: "source.list" })}>
       <Disclosure
-        label={intl.formatMessage({ id: "source.count" }, { count: sources.length })}
+        // Said on the line itself: the list is closed until it is asked for.
+        label={
+          retracted === 0
+            ? intl.formatMessage({ id: "source.count" }, { count: sources.length })
+            : intl.formatMessage(
+                { id: "source.count.retracted" },
+                { count: sources.length, retracted },
+              )
+        }
+        icon={
+          retracted === 0 ? undefined : (
+            <TriangleAlert className="eulen-source-retracted-sign" strokeWidth={2} />
+          )
+        }
         open={expanded}
         onOpenChange={onExpandedChange}
         triggerRef={trigger}
@@ -86,6 +102,7 @@ export function SourceList({ sources, onOpen, expanded, onExpandedChange }: Sour
                     title={source.title}
                     page={source.page}
                     quote={source.quote}
+                    retracted={source.retracted}
                     onOpen={openable ? open(source.id) : undefined}
                   />
                 </div>

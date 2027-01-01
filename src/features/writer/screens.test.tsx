@@ -144,6 +144,12 @@ function document(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Words quoted from a source, as a document holds them. */
+const quoted = (text: string, chunk: string) => ({
+  text,
+  citation: { chunk_id: chunk, quote: text, page: null },
+});
+
 const matrix = (drafting: boolean, writer = "document") => ({
   reasoning_levels: ["low"],
   deep_research: "none",
@@ -444,6 +450,40 @@ describe("a document", () => {
       "/plans",
     );
     expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
+  it("marks each source known to be retracted, and says so under the page", async () => {
+    on("GET", `/v1/documents/${DOC}`, () =>
+      json(
+        200,
+        document({
+          content: {
+            blocks: [
+              {
+                type: "paragraph",
+                runs: [quoted("Withdrawn words.", OTHER), quoted("Sound.", PROPOSAL)],
+              },
+              {
+                type: "bibliography",
+                style: "apa",
+                entries: [{ reference: OTHER, runs: [{ text: "Smith, 2020." }], listed: true }],
+              },
+            ],
+          },
+          retracted_sources: [OTHER],
+        }),
+      ),
+    );
+    on("GET", `/v1/documents/${DOC}/proposals`, () => json(200, []));
+    serveCapabilities(false);
+    setup(Open, `/writer/${DOC}`);
+    const editor = await screen.findByRole("textbox", { name: "Document text" });
+    expect(screen.getByText("Cites a retracted paper")).toBeInTheDocument();
+    const marked = [...editor.querySelectorAll(".eulen-writer-cited[data-retracted]")];
+    expect(marked.map((each) => each.textContent)).toEqual(["Withdrawn words."]);
+    expect(within(editor).getByText("Smith, 2020.").closest("li")).toHaveTextContent(
+      "Retracted paper",
+    );
   });
 
   it("opens a suggestion left waiting for review, without changing the document", async () => {
