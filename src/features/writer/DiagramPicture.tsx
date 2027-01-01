@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/button";
 import { useApiClient } from "../../lib/api";
 import { previewDiagram } from "../answer/api";
@@ -45,6 +45,14 @@ export function DiagramPicture({
         : false;
     },
   });
+  const invalid = preview.data?.status === "invalid";
+  const source = useRef<HTMLDetailsElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Opened where there is no picture to read, and closed by the student alone: closing it once the source
+  // is drawn would take the focus from under them.
+  useEffect(() => {
+    if (invalid && source.current) source.current.open = true;
+  }, [invalid]);
   const pictures = preview.data?.status === "valid" ? preview.data.pictures : null;
   const name = t(format === "chart" ? "writer.diagram.chart" : "writer.diagram.mermaid");
   return (
@@ -65,12 +73,12 @@ export function DiagramPicture({
             />
           ))}
         </div>
-      ) : preview.data?.status === "invalid" ? (
+      ) : invalid ? (
         <figcaption className="eulen-writer-muted">{t("writer.diagram.notDrawn")}</figcaption>
       ) : null}
       <details
         className="eulen-writer-diagram-source"
-        open={preview.data?.status === "invalid"}
+        ref={source}
         // The mark of an editor within a document's: the document's leaves what is done in it alone.
         // Without it, a click in the source put the caret back in the document, and Backspace there
         // deleted the diagram.
@@ -81,6 +89,7 @@ export function DiagramPicture({
           {t("writer.diagram.source")}
         </label>
         <textarea
+          ref={field}
           id={sourceId}
           dir="ltr"
           className="eulen-writer-diagram-code"
@@ -97,7 +106,10 @@ export function DiagramPicture({
             className="eulen-writer-diagram-update"
             disabled={draft === spec}
             onClick={() => {
-              if (draft !== spec) onUpdate(draft);
+              if (draft === spec) return;
+              onUpdate(draft);
+              // This button is now disabled, and cannot hold it.
+              field.current?.focus();
             }}
           >
             {t("writer.diagram.update")}
