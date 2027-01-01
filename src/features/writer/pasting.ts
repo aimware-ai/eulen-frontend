@@ -97,14 +97,20 @@ function fragmentIn(encoded: string): Descendant[] | undefined {
 /** Every object the editor draws whole (`isVoid` in `schema.tsx`): the page shows more than its text. */
 const OBJECTS = new Set(["formula", "reference", "diagram", "math", "bibliography", "other"]);
 
-/** The words the student typed in `nodes`, without what an object in them says. */
-function wordsOf(nodes: readonly Descendant[]): string {
-  return nodes
-    .map((node) => {
-      if (TextApi.isText(node)) return node.text;
-      return OBJECTS.has(node.type) ? "" : wordsOf(node.children);
-    })
-    .join("");
+/** The words the student typed in `nodes`, and how many objects stand among them. */
+function heldIn(nodes: readonly Descendant[]): { words: string; objects: number } {
+  let words = "";
+  let objects = 0;
+  for (const node of nodes) {
+    if (TextApi.isText(node)) words += node.text;
+    else if (OBJECTS.has(node.type)) objects += 1;
+    else {
+      const held = heldIn(node.children);
+      words += held.words;
+      objects += held.objects;
+    }
+  }
+  return { words, objects };
 }
 
 /** `words` without their spaces, which a browser may change in HTML, and the editor's unseen ones. */
@@ -116,12 +122,18 @@ const unspaced = (words: string) => words.replace(/[\s\u200B\uFEFF]/g, "");
  * written, changed or deleted around it, so the fragment alone would lose that without a word.
  */
 function carriedBy(html: string): Descendant[] | undefined {
-  const { body } = inertDocument(html);
-  const mark = body.querySelector("[data-slate-fragment]");
-  const fragment = fragmentIn(mark?.getAttribute("data-slate-fragment") ?? "");
+  // Read from the string, as cells copied without their table lose their elements when parsed. It is
+  // base64, so never escaped.
+  const mark = /\sdata-slate-fragment="([\w+/=]+)"/.exec(html)?.[1];
+  const fragment = mark === undefined ? undefined : fragmentIn(mark);
   if (fragment === undefined) return undefined;
-  for (const each of body.querySelectorAll('[data-slate-void="true"]')) each.remove();
-  return unspaced(body.textContent) === unspaced(wordsOf(fragment)) ? fragment : undefined;
+  const { body } = inertDocument(html);
+  const objects = body.querySelectorAll('[data-slate-void="true"]');
+  for (const each of objects) each.remove();
+  const held = heldIn(fragment);
+  const same =
+    objects.length === held.objects && unspaced(body.textContent) === unspaced(held.words);
+  return same ? fragment : undefined;
 }
 
 /**

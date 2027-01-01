@@ -140,6 +140,39 @@ describe("pasting", () => {
     expect(paste(copied).blocks).toEqual(blocks);
   });
 
+  const REFERENCE = "0b9d5c52-2a4e-4b57-8f0e-1c9f6f0f7a10";
+  const cited: Block[] = [
+    {
+      type: "table",
+      header: false,
+      rows: [[[{ text: "Hours" }], [{ text: "(Hale)", reference: REFERENCE }]]],
+    },
+  ];
+  const drawn = '<span data-slate-inline="true" data-slate-void="true">(Hale)</span>';
+
+  it("keeps a row copied from a table, which the browser gives without the table", () => {
+    const fragment = fragmentOf(toEditor({ blocks: cited }).slice(0, 1));
+    const copied = `<tr data-slate-fragment="${fragment}"><td>Hours</td><td>${drawn}</td></tr>`;
+    expect(paste(copied).blocks).toEqual(cited);
+  });
+
+  it.each([
+    ["taken out", "", "As say."],
+    ["added", drawn + drawn, "As (Hale)(Hale) say."],
+  ])("pastes what another page holds where a citation was %s", (_, held, text) => {
+    const blocks: Block[] = [
+      {
+        type: "paragraph",
+        runs: [{ text: "As " }, { text: "(Hale)", reference: REFERENCE }, { text: "say." }],
+      },
+    ];
+    const fragment = fragmentOf(toEditor({ blocks }));
+    const pasted = paste(
+      line(`As ${held}${held === "" ? "" : " "}say.`, ` data-slate-fragment="${fragment}"`),
+    );
+    expect(pasted.blocks).toEqual([{ type: "paragraph", runs: [{ text }] }]);
+  });
+
   it("puts another editor's words in the cell they are pasted into", () => {
     const pasted = paste(line("Two.", `${OTHERS} data-slate-fragment="JTVCJTVE"`), {
       into: [{ type: "table", header: false, rows: [[[{ text: "One." }], [{ text: "Side" }]]] }],

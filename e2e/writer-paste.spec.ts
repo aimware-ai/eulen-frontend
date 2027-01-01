@@ -99,6 +99,24 @@ async function afterTheText(page: Page): Promise<void> {
   await page.keyboard.press("End");
 }
 
+/** Copies from the start of the first place to the end of the last, each a place the caret can stand. */
+async function copyBetween(page: Page, first: string, last: string): Promise<void> {
+  await page.getByRole("textbox", { name: "Document text" }).evaluate(
+    (editor, [from, to]) => {
+      const start = editor.querySelector(from)?.firstChild;
+      const end = [...editor.querySelectorAll(to)].at(-1)?.firstChild;
+      if (!(start instanceof Text) || !(end instanceof Text)) throw new Error("No such place");
+      // An object's one place is a character the page never shows: the caret stands before it.
+      const at = end.parentElement?.closest("[data-slate-void]") === null ? end.length : 0;
+      getSelection()?.setBaseAndExtent(start, 0, end, at);
+    },
+    [first, last] as const,
+  );
+  // The editor learns what is selected up to 100 ms later, and says nothing when it has.
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ControlOrMeta+c");
+}
+
 /** The essay open, with the caret after its last words: what is saved of it, and what broke the policy. */
 async function open(page: Page, browserName: string) {
   await guardFirefoxAriaReflection(page, browserName);
@@ -161,15 +179,7 @@ test("text copied in Writer is pasted there as it was", async ({ page, browserNa
   );
   const { broken, saved } = await open(page, browserName);
   // All of it, to the object it ends in and no further: there the editor makes its copy anew.
-  await page.getByRole("textbox", { name: "Document text" }).evaluate((editor) => {
-    const first = editor.querySelector("[data-slate-string]")?.firstChild;
-    const objects = editor.querySelectorAll("[data-slate-void] [data-slate-zero-width]");
-    const last = [...objects].at(-1)?.firstChild;
-    if (first && last) getSelection()?.setBaseAndExtent(first, 0, last, 0);
-  });
-  // The editor reads a selection made for it up to 100 ms later, and says nothing when it has.
-  await page.waitForTimeout(300);
-  await page.keyboard.press("ControlOrMeta+c");
+  await copyBetween(page, "[data-slate-string]", "[data-slate-void] [data-slate-zero-width]");
   await afterTheText(page);
   await page.keyboard.press("Enter");
   await page.keyboard.press("ControlOrMeta+v");
@@ -177,6 +187,20 @@ test("text copied in Writer is pasted there as it was", async ({ page, browserNa
   await expect(page.getByText("Something went wrong")).toBeHidden();
   await expect.poll(saved).toMatchObject({
     content: { blocks: [...blocks, ...blocks, references, references] },
+  });
+  expect(broken).toEqual([]);
+});
+
+test("cells copied from a table are pasted as a table", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "As above");
+  const { broken, saved } = await open(page, browserName);
+  await copyBetween(page, "tr [data-slate-string]", "tr [data-slate-string]");
+  await afterTheText(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByText("Hours", { exact: true })).toHaveCount(2);
+  await expect.poll(saved).toMatchObject({
+    content: { blocks: [...blocks, { type: "table", rows: blocks[3]?.rows }, references] },
   });
   expect(broken).toEqual([]);
 });
