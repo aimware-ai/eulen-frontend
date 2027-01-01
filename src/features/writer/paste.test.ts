@@ -161,6 +161,12 @@ describe("pasting", () => {
     expect(code("<span>a\n\n</span><span>b<br>\nc</span>")).toEqual(coded("a\n\nb\n\nc"));
   });
 
+  it("keeps code as written in a box that Chromium marks as it copies it", () => {
+    expect(
+      said("<div style='white-space: normal'><div><pre><code>a\n\n  b</code></pre></div></div>"),
+    ).toEqual(coded("a\n\n  b"));
+  });
+
   it("keeps the indentation of code copied from an editor", () => {
     const html =
       "<div style='white-space: pre;'><div><span>def f(x):</span></div><div><span>    </span><span>if</span><span> x:</span></div><div><span>        return 1</span></div><br><div><span>f(1)</span></div></div>";
