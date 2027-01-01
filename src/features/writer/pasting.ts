@@ -148,6 +148,16 @@ export const PasteHtmlPlugin = toPlatePlugin(
         // Code and styles are not words of the page.
         for (const each of body.querySelectorAll("script, style, noscript, template"))
           each.remove();
+        // Plate takes what has an editor's marks for its own and reads it by no rule of ours: the
+        // headings, lists and tables of Writer's text changed in another page became one line, and a
+        // citation, or any element with its class name, an object with nothing in it.
+        for (const each of body.querySelectorAll("[data-slate-spacer], [data-slate-zero-width]"))
+          each.remove();
+        for (const each of body.querySelectorAll("*")) {
+          for (const name of each.getAttributeNames())
+            if (name.startsWith("data-slate-")) each.removeAttribute(name);
+          each.classList.remove(...[...each.classList].filter((name) => name.startsWith("slate-")));
+        }
         return api.html.deserialize({ element: body });
       },
     },

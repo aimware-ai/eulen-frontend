@@ -11,8 +11,7 @@ import { useT } from "./words";
  * says (31-writer-architecture.md §10.4). Where it cannot be drawn, the source is what is shown. Shared
  * by a document's diagram block (`schema.tsx`) and a slide's diagram (`SlidesEditor.tsx`).
  *
- * The source being edited starts from `spec`: a caller whose `spec` can change from outside (an undo)
- * remounts it with a `key` naming the spec.
+ * The source being edited starts from `spec`, and again when `spec` changes (an update, an undo).
  */
 export function DiagramPicture({
   format,
@@ -29,6 +28,11 @@ export function DiagramPicture({
   const t = useT();
   const client = useApiClient();
   const [draft, setDraft] = useState(spec);
+  const [from, setFrom] = useState(spec);
+  if (from !== spec) {
+    setFrom(spec);
+    setDraft(spec);
+  }
   const sourceId = useId();
   const preview = useQuery({
     queryKey: ["writer", "diagram", format, spec],
@@ -44,7 +48,8 @@ export function DiagramPicture({
   const pictures = preview.data?.status === "valid" ? preview.data.pictures : null;
   const name = t(format === "chart" ? "writer.diagram.chart" : "writer.diagram.mermaid");
   return (
-    <figure contentEditable={false} className="eulen-writer-diagram-figure">
+    // What is copied of it is read from `data-spec` (`copying.ts`).
+    <figure contentEditable={false} className="eulen-writer-diagram-figure" data-spec={spec}>
       {pictures ? (
         <div className="eulen-answer-diagram-plate">
           {(["light", "dark"] as const).map((scheme) => (

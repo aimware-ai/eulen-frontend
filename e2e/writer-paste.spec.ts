@@ -206,6 +206,78 @@ test("cells copied from a table are pasted as a table", async ({ page, browserNa
   expect(broken).toEqual([]);
 });
 
+test("text changed in another page keeps its structure", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "As above");
+  const held = content.blocks;
+  const kinds = [
+    { type: "heading", level: 2, text: "Method" },
+    {
+      type: "paragraph",
+      runs: [
+        { text: "Rest " },
+        { text: "helps", bold: true },
+        { text: ", see " },
+        { text: "the study", link: "https://example.org/" },
+        { text: " " },
+        { text: "(Hale & Osei, 2021)", reference: REFERENCE },
+        { text: "." },
+      ],
+    },
+    { type: "numbered_list", items: [[{ text: "One" }], [{ text: "Two" }]] },
+    {
+      type: "table",
+      header: true,
+      rows: [
+        [[{ text: "Hours" }], [{ text: "Score" }]],
+        [[{ text: "8" }], [{ text: "90" }]],
+      ],
+    },
+    { type: "code", text: "a = 1\nb = 2" },
+  ];
+  const all = [...kinds, { type: "paragraph", runs: [{ text: "End." }] }];
+  content.blocks = all;
+  try {
+    const { broken, saved } = await open(page, browserName);
+    await copyBetween(page, "[data-slate-string]", "[data-slate-string]");
+    const other = await page.context().newPage();
+    await other.setContent("<div contenteditable style='min-height:20px'></div>");
+    const field = other.locator("div").first();
+    await field.click();
+    await other.keyboard.press("ControlOrMeta+v");
+    await expect(field).toContainText("End.");
+    await other.keyboard.press("ControlOrMeta+End");
+    await other.keyboard.type(" Changed.");
+    await other.keyboard.press("ControlOrMeta+a");
+    await other.keyboard.press("ControlOrMeta+c");
+    await other.close();
+    await page.bringToFront();
+    await afterTheText(page);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByText("Changed.")).toBeVisible();
+    // A citation comes back as its words: they are all the other page could change.
+    const [heading, said, ...rest] = kinds;
+    const words = {
+      type: "paragraph",
+      runs: [...(said?.runs?.slice(0, 4) ?? []), { text: " (Hale & Osei, 2021)." }],
+    };
+    await expect.poll(saved).toMatchObject({
+      content: {
+        blocks: [
+          ...all,
+          heading,
+          words,
+          ...rest,
+          { type: "paragraph", runs: [{ text: "End. Changed." }] },
+        ],
+      },
+    });
+    expect(broken).toEqual([]);
+  } finally {
+    content.blocks = held;
+  }
+});
+
 test("another page's text is pasted with its structure, and nothing in it runs", async ({
   page,
   browserName,
@@ -272,6 +344,31 @@ const place = (kind: string) => `.eulen-writer-${kind} [data-slate-zero-width]`;
 /** The same words as plain text and as HTML. */
 const both = (words: string) => [words, words];
 
+test("the source of a diagram is the document's again after an undo", async ({
+  page,
+  browserName,
+}) => {
+  const held = content.blocks;
+  const spec = "graph TD; A-->B";
+  content.blocks = [
+    { type: "diagram", format: "mermaid", spec },
+    { type: "paragraph", runs: [{ text: "End." }] },
+  ];
+  try {
+    await open(page, browserName);
+    await page.getByText("Diagram source").first().click();
+    const source = page.getByRole("textbox", { name: "Diagram source" });
+    await source.fill("graph TD; A-->C");
+    await page.getByRole("button", { name: "Update diagram" }).click();
+    await expect(page.getByRole("button", { name: "Update diagram" })).toBeDisabled();
+    await afterTheText(page);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(source).toHaveValue(spec);
+  } finally {
+    content.blocks = held;
+  }
+});
+
 /** What each object of a document says in another app, copied alone and with the words before it. */
 test("an object copied from Writer says in another app what it says here", async ({
   page,
@@ -291,6 +388,7 @@ test("an object copied from Writer says in another app what it says here", async
       ],
     },
     { type: "math", tex: "x^2" },
+    { type: "math", tex: "y^2" },
     { type: "diagram", format: "mermaid", spec: "graph TD; A-->B" },
     { type: "of_a_later_version" },
     { type: "paragraph", runs: [{ text: "End." }] },
@@ -298,7 +396,11 @@ test("an object copied from Writer says in another app what it says here", async
   ];
   try {
     await open(page, browserName);
-    await expect(page.locator(".katex")).toHaveCount(2);
+    await expect(page.locator(".katex")).toHaveCount(3);
+    // Typed and not put in the document: what is copied is what the document holds.
+    await page.getByText("Diagram source").first().click();
+    const source = page.getByRole("textbox", { name: "Diagram source" });
+    await source.fill("a draft");
     await page.evaluate(() => {
       document.addEventListener(
         "paste",
@@ -321,18 +423,28 @@ test("an object copied from Writer says in another app what it says here", async
         const copied = document.body.dataset;
         return [copied["plain"] ?? "", copied["html"] ?? ""] as const;
       });
-      const words = await reader.evaluate(
-        (copied) => new DOMParser().parseFromString(copied, "text/html").body.textContent,
-        html,
-      );
+      const words = await reader.evaluate((copied) => {
+        const { body } = new DOMParser().parseFromString(copied, "text/html");
+        // As an Arabic page shows it: source, which reads from left to right, and blocks on lines.
+        document.body.dir = "rtl";
+        document.body.replaceChildren(...body.childNodes);
+        const directions = [...document.querySelectorAll("[dir='ltr']")];
+        document.body.dataset["ltr"] = directions.map((each) => each.textContent).join("|");
+        return document.body.innerText;
+      }, html);
       return [plain.trim(), words.replaceAll("\uFEFF", "").trim()];
     };
+    const leftToRight = () => reader.evaluate(() => document.body.dataset["ltr"]);
     const formula =
       '[class*="eulen-writer-inline"]:not(.eulen-writer-reference) [data-slate-zero-width]';
     expect(await said(place("reference"), place("reference"))).toEqual(both("(Hale & Osei, 2021)"));
     expect(await said(formula, formula)).toEqual(both("E=mc^2"));
-    expect(await said(place("math"), place("math"))).toEqual(both("x^2"));
+    expect(await leftToRight()).toBe("E=mc^2");
+    const [, apart] = await said(place("math"), place("math"));
+    expect(apart).toMatch(/^x\^2\n+y\^2$/);
+    expect(await leftToRight()).toBe("x^2|y^2");
     expect(await said(place("diagram"), place("diagram"))).toEqual(both("graph TD; A-->B"));
+    expect(await leftToRight()).toBe("graph TD; A-->B");
     expect(await said(place("bibliography"), place("bibliography"))).toEqual(
       both("Hale & Osei. Sleep and rest."),
     );

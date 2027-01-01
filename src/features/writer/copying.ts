@@ -1,23 +1,31 @@
 import { createPlatePlugin } from "platejs/react";
 
-/** What the editor says about the text rather than what the student wrote: unseen words, badges, notes. */
+/**
+ * What the editor says about the text rather than what the student wrote: unseen words, badges, notes,
+ * and the places it keeps for the caret, which break a line in another app.
+ */
 const SAID =
-  ".eulen-visually-hidden, .eulen-source-retracted-mark, .eulen-badge, .eulen-writer-muted";
+  ".eulen-visually-hidden, .eulen-source-retracted-mark, .eulen-badge, .eulen-writer-muted, [data-slate-spacer]";
 
 /**
  * Leaves in `copied` what another app should read. A formula is its TeX, as the student wrote it: drawn,
- * it is the same formula three times over, two of them unseen here. A diagram is its source, without the
- * words of its controls: its picture is the server's, in two colours, one of them unseen.
+ * it is the same formula three times over, two of them unseen here. A diagram is its source as the
+ * document holds it, without the words of its controls: its picture is the server's, in two colours, one
+ * of them unseen. Both are read from left to right, inside Arabic text too.
  */
 function asWritten(copied: Element): void {
   for (const each of copied.querySelectorAll(SAID)) each.remove();
   for (const formula of copied.querySelectorAll(".eulen-formula")) {
     const tex = formula.querySelector("annotation") ?? formula;
-    (formula.closest("button") ?? formula).replaceWith(tex.textContent);
+    const written = document.createElement(formula.hasAttribute("data-display") ? "p" : "span");
+    written.dir = "ltr";
+    written.textContent = tex.textContent;
+    (formula.closest("button") ?? formula).replaceWith(written);
   }
-  for (const diagram of copied.querySelectorAll(".eulen-writer-diagram-figure")) {
+  for (const diagram of copied.querySelectorAll<HTMLElement>(".eulen-writer-diagram-figure")) {
     const source = document.createElement("pre");
-    source.textContent = diagram.querySelector("textarea")?.defaultValue ?? "";
+    source.dir = "ltr";
+    source.textContent = diagram.dataset["spec"] ?? "";
     diagram.replaceWith(source);
   }
 }
